@@ -1,0 +1,4 @@
+# Frantic
+Give a fast word hunt the personality of a vintage sprint poster. An original sprinting stopwatch, heavy forward-leaning display type, butter yellow, electric blue, near-black navy, speed lines and ink shadows. Keep letter shapes clean on pressable chunky tiles. Let the trail track your finger. Bring the runner and its speed marks back at the bell. Use Manaburn for type, theme behavior and the physical response of controls with two complete system-aware palettes.
+
+An immediate tick on each selection, a rising pitched run with room for long words, soft landings for misses, a distinct reward for a valid word and one unmistakable final bell. Let players mute or reduce motion. Make the clock, current word and last result easy to read without moving the board. Include tap and keyboard play. Make the reveal skippable. No one should wait on a decorative transition.
