@@ -1,0 +1,321 @@
+import {
+  $,
+  esc,
+  btn,
+  ib,
+  clock,
+  pop,
+  update,
+  person,
+  wordOf,
+  tileGrid,
+  trace,
+  icon,
+  reduce,
+} from "./ui.js";
+import { cue } from "./feel.js";
+import { wireBoard } from "./board.js";
+import { valid } from "./rules.js";
+
+let handler,
+  path = [],
+  pending = new Set(),
+  orientation = 0,
+  seen = 0,
+  sayTimer,
+  lastTime,
+  lastKey = "",
+  lastClaim;
+export function stopPlay() {
+  clearTimeout(sayTimer);
+  handler?.destroy();
+  handler = null;
+  lastTime = null;
+  lastKey = "";
+  pending = new Set();
+  orientation = 0;
+  seen = 0;
+  path = [];
+}
+function say(text, kind, word = "") {
+  const el = $("#phrase");
+  if (!el || path.length) return;
+  clearTimeout(sayTimer);
+  el.innerHTML = (word ? "<b>" + esc(word) + "</b> " : "") + esc(text);
+  el.className = kind;
+  pop(el, 0.9);
+  sayTimer = setTimeout(() => {
+    if (!path.length && el.isConnected) el.textContent = "";
+  }, 1550);
+}
+function celebrate(r, w) {
+  if (!w || r.phase !== "playing") return;
+  cue(w.bounty || w.golden ? "bonus" : "success", w.word.length);
+  say((w.bounty ? "Bounty! " : "") + "+" + w.points, "hit", w.word);
+  pop($("#points"));
+  const board = $(".live");
+  if (reduce.matches || !board || path.length) return;
+  const last = board.querySelector('[data-i="' + w.path.at(-1) + '"]').getBoundingClientRect();
+  const reward = document.createElement("div");
+  reward.className = "float";
+  reward.textContent = "+" + w.points;
+  reward.style.left = last.left + last.width / 2 + "px";
+  reward.style.top = last.top + "px";
+  document.body.append(reward);
+  reward.animate(
+    [
+      { opacity: 0, transform: "translate(-50%,0) scale(.65)" },
+      { opacity: 1, offset: 0.25, transform: "translate(-50%,-19px) scale(1.1)" },
+      { opacity: 1, offset: 0.72, transform: "translate(-50%,-41px) scale(1)" },
+      { opacity: 0, transform: "translate(-50%,-55px) scale(.93)" },
+    ],
+    { duration: 610 },
+  ).onfinish = () => reward.remove();
+  w.path.forEach((v, i) => {
+    const tile = board.querySelector('[data-i="' + v + '"]');
+    tile?.querySelector("span").animate(
+      [
+        { color: "#2643e8", transform: "translateY(-8%)" },
+        { color: "#10162d", transform: "translateY(0)" },
+      ],
+      { duration: 260, delay: i * 16 },
+    );
+  });
+}
+export function play(r, now, submit) {
+  const hot = r.kind === "pass",
+    me = person(r, r.me);
+  const spectate = !me?.playing;
+  const solo = r.kind === "solo";
+  let n = Math.max(0, Math.ceil((r.ends - now) / 1000));
+  const until = Math.max(0, Math.ceil((r.starts - now) / 1000));
+  const stage = until || !r.board.length ? "count" : "live";
+  const key = [stage, r.roundId, r.quaked, r.me, me?.playing].join("/");
+  const fresh = key !== lastKey;
+  if (fresh) {
+    const shaking = !!lastKey && r.quaked && !!handler;
+    stopPlay();
+    lastKey = key;
+    if (shaking) cue("quake");
+    const main = $("main");
+    if (stage === "count") {
+      main.innerHTML =
+        '<section class="count"><img src="/runner.webp" alt="" class="start-racer"><div class="label">' +
+        (hot ? esc(me.name) + " · 8 seconds" : "Round " + r.round + " of " + r.settings.rounds) +
+        '</div><h1 id="countdown"></h1><p>' +
+        (hot
+          ? "Find one word, then pass the phone."
+          : r.settings.mode === "dibs"
+            ? "First Dibs · Claim words before anyone else."
+            : solo
+              ? "Race the clock."
+              : "Only unique words score.") +
+        "</p></section>";
+    } else {
+      const fog =
+        r.settings.fog && (r.round > 1 || r.settings.rounds === 1)
+          ? [1, r.settings.size * 2, r.board.length - 2]
+          : [];
+      const meta = hot
+        ? esc(me.name)
+        : solo
+          ? "Solo"
+          : spectate
+            ? "Watching"
+            : "Round " + r.round + "/" + r.settings.rounds;
+      main.innerHTML =
+        '<section class="game"><div class="stats"><div><small>' +
+        meta +
+        '</small><b id="found"></b></div><div id="clock"></div><div><small>' +
+        (hot ? "Still in" : r.settings.mode === "classic" && !solo ? "In play" : "Points") +
+        '</small><b id="points"></b></div></div>' +
+        '<div class="meter"><i></i><img src="/runner.webp" alt=""></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
+        '<div class="tray">' +
+        tileGrid(r.board, true, r.gold) +
+        '</div><div id="perks"></div>' +
+        '<div class="tools"><div class="empty" id="hint"></div>' +
+        ib("rotate", "rotate", "Rotate board") +
+        "</div>" +
+        '<div id="list"></div><div id="field"></div><div id="finish"></div></section>';
+      if (shaking) {
+        say("Board quake!", "bad");
+        if (!reduce.matches)
+          $(".tray").animate(
+            [
+              { transform: "rotate(-4deg)" },
+              { transform: "rotate(3deg)" },
+              { transform: "rotate(-1deg)" },
+              { transform: "none" },
+            ],
+            350,
+          );
+      } else cue("start");
+      const grid = $(".live");
+      function change(next) {
+        const prev = path;
+        path = next;
+        if (next.length) {
+          clearTimeout(sayTimer);
+          $("#phrase").className = "drawing";
+          $("#phrase").textContent = wordOf(r.board, path);
+          $("#phrase").classList.toggle("long", path.length > 12);
+          cue(next.length > prev.length ? "tile" : "back", path.length - 1);
+          if (next.length > prev.length)
+            pop(grid.querySelector('[data-i="' + path.at(-1) + '"] span'), 1.25);
+        } else if ($("#phrase").classList.contains("drawing")) $("#phrase").textContent = "";
+        trace(grid, path, fog);
+      }
+      trace(grid, [], fog);
+      seen = r.words.length;
+      if (!spectate)
+        handler = wireBoard(grid, {
+          onChange: change,
+          onCancel: () => cue("back"),
+          onSubmit: async (p) => {
+            path = [];
+            const word = wordOf(r.board, p);
+            function reject(reason, dup = false) {
+              if (!grid.isConnected) return;
+              say(reason, "bad", word);
+              cue(dup ? "duplicate" : "miss");
+              if (!reduce.matches)
+                $("#phrase").animate(
+                  [
+                    { translate: "-5px 0" },
+                    { translate: "4px 0" },
+                    { translate: "-2px 0" },
+                    { translate: "0 0" },
+                  ],
+                  180,
+                );
+            }
+            if (word.length < r.settings.min) return reject("Min. " + r.settings.min + " letters");
+            if (!valid(word)) return reject("Not in dictionary");
+            const queue = pending;
+            if (queue.has(word)) return reject("Already sent", true);
+            queue.add(word);
+            say("…", "sending", word);
+            try {
+              const result = await submit(p, word);
+              if (grid.isConnected) celebrate(r, result);
+            } catch (err) {
+              reject(err.message, /already/i.test(err.message));
+            } finally {
+              queue.delete(word);
+            }
+          },
+        });
+      if (hot) say("Go!", "hit");
+    }
+  }
+  if (stage === "count") {
+    if (lastTime !== until) {
+      const e = $("#countdown");
+      e.textContent = until || "Go!";
+      pop(e, 0.4);
+      if (until) cue("countdown", 3 - until);
+      lastTime = until;
+    }
+    return;
+  }
+  if (lastTime !== n) {
+    $("#clock").textContent = clock(n);
+    $("#clock").classList.toggle("low", n <= 10);
+    if (n <= 5 && n > 0) {
+      cue("tick", n);
+      pop($("#clock"), 1.1);
+    }
+    if (n === 0) {
+      handler?.destroy();
+      handler = null;
+      path = [];
+      say("Time’s up!", "bad");
+    }
+    lastTime = n;
+  }
+  $(".meter").style.setProperty("--left", Math.max(0, (r.ends - now) / (r.ends - r.starts)));
+  const active = r.players.filter((p) => p.playing);
+  update($("#found"), hot ? "Turn " + r.roundId : me.count + " word" + (me.count === 1 ? "" : "s"));
+  update($("#points"), hot ? String(active.length) : String(me.points));
+  update(
+    $("#perks"),
+    [
+      r.bountyLength
+        ? r.words.some((w) => w.bounty)
+          ? "Bounty found"
+          : "Bounty +10  " + "_ ".repeat(r.bountyLength)
+        : "",
+      r.gold !== -1 ? "Gold ×2" : "",
+      r.quakeAt && !r.quaked
+        ? "Quake in " + Math.max(0, Math.ceil((r.quakeAt - now) / 1000)) + "s"
+        : "",
+    ]
+      .filter(Boolean)
+      .map((t) => "<b>" + t + "</b>")
+      .join(""),
+  );
+  if (!hot && r.settings.mode === "dibs" && r.words.length > seen) {
+    const w = r.words.at(-1);
+    if (w.seat !== r.me) say(escName(r, w) + " claimed", "bad", w.word);
+  }
+  seen = r.words.length;
+  const hint = path.length
+    ? btn("clear", icon("close", 18) + "Clear", "text") +
+      btn("submit", "Submit " + icon("check", 18), "text")
+    : spectate
+      ? "You’re in next round."
+      : hot
+        ? "Find a new word!"
+        : r.words.length
+          ? r.settings.mode === "dibs"
+            ? "Claimed words"
+            : "Your words"
+          : "Swipe or tap · " + r.settings.min + "+ letters";
+  update($("#hint"), hint);
+  const listKey = [r.roundId, r.me, r.words.length, r.words.at(-1)?.word].join(":");
+  if (fresh || lastClaim !== listKey) {
+    lastClaim = listKey;
+    update(
+      $("#list"),
+      r.words
+        .slice()
+        .reverse()
+        .map(
+          (w) =>
+            '<span class="find ' +
+            (w.seat !== r.me ? "other" : "") +
+            '">' +
+            w.word +
+            (w.seat !== r.me ? " · " + esc(escName(r, w)) : "") +
+            "</span>",
+        )
+        .join(""),
+    );
+  }
+  if (!hot && active.length > 1)
+    update(
+      $("#field"),
+      active
+        .filter((p) => p.seat !== r.me)
+        .map((p) => "<small>" + esc(p.name) + " <b>" + p.count + "</b></small>")
+        .join(""),
+    );
+  update(
+    $("#finish"),
+    !hot && (solo || (active.length === 1 && r.me === r.host))
+      ? btn("finish", "Finish round", "text")
+      : "",
+  );
+}
+function escName(r, w) {
+  return person(r, w.seat)?.name || "Player";
+}
+export function controls(action) {
+  if (action === "submit") handler?.submit();
+  if (action === "clear") handler?.reset();
+  if (action === "rotate") {
+    handler?.reset();
+    orientation += 90;
+    $(".tray").style.setProperty("--turn", orientation + "deg");
+  }
+}
