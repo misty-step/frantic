@@ -221,12 +221,13 @@ function settings(s, solo) {
   draft = structuredClone(s);
   popup(
     solo ? "Play solo" : "Game settings",
-    rulesForm(draft, solo) +
+    '<div class="rule-options">' + rulesForm(draft, solo) + "</div>" +
       btn(
         solo ? "practice" : "saveRules",
         solo ? "Start practice" : "Save settings",
         "btn primary",
       ),
+    "rulebook",
   );
   refreshOptions(draft);
 }
@@ -252,17 +253,24 @@ function passForm() {
       btn("more", icon("plus") + "Add player", "text") +
       '</div><div class="error" role="alert"></div><button class="btn primary">Start game</button></form>',
   );
-  addPerson();
-  addPerson();
+  addPerson(false);
+  addPerson(false);
+  $("#people").firstElementChild.focus();
 }
-function addPerson() {
+function playerLimits() {
+  const count = $("#people").childElementCount;
+  $('[data-action="fewer"]').disabled = count <= 2;
+  $('[data-action="more"]').disabled = count >= 8;
+}
+function addPerson(focus = true) {
   const index = $("#people").childElementCount + 1;
   if (index <= 8)
     $("#people").insertAdjacentHTML(
       "beforeend",
       '<input aria-label="Player ' + index + '" maxlength="16" placeholder="Player ' + index + '">',
     );
-  $("#people").lastChild.focus();
+  playerLimits();
+  if (focus) $("#people").lastChild.focus();
 }
 function passStart(players) {
   const names = players.map((name, seat) => ({ name, seat, count: 0, points: 0, playing: true }));
@@ -379,7 +387,10 @@ async function action(id, button) {
   if (id === "host" || id === "join") return entry(id);
   if (id === "pass") return passForm();
   if (id === "more") return addPerson();
-  if (id === "fewer" && $("#people").childElementCount > 2) $("#people").lastChild.remove();
+  if (id === "fewer" && $("#people").childElementCount > 2) {
+    $("#people").lastChild.remove();
+    return playerLimits();
+  }
   if (id === "solo") {
     const gen = activeSession;
     await load();

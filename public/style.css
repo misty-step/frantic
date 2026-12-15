@@ -492,6 +492,21 @@ dialog {
 dialog[open] {
   animation: rise 0.2s var(--mb-ease-out);
 }
+dialog.rulebook[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.rulebook > .row,
+.rulebook > .btn {
+  flex: none;
+}
+.rule-options {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: -4px;
+}
 dialog::backdrop {
   background: #0a0e27a8;
   backdrop-filter: blur(4px);
@@ -1385,6 +1400,7 @@ li strong {
   font-size: clamp(18px, 6vw, 30px);
 }
 #phrase {
+  width: 100%;
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -1402,7 +1418,8 @@ li strong {
   font-size: 19px;
 }
 #phrase b {
-  max-width: 64%;
+  flex: none;
+  max-width: 72%;
 }
 .tile {
   margin: 7.2%;
