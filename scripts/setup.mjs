@@ -48,6 +48,12 @@ try {
   const footer = await page.locator("footer").boundingBox();
   assert.equal(footer.width, viewport.width);
   assert.ok(footer.y >= viewport.height);
+  for (const height of [700, 915, viewport.height]) {
+    await page.setViewportSize({ width: viewport.width, height });
+    const edge = await page.locator("footer .flags").boundingBox();
+    assert.ok(edge.y >= height, "The checkerboard belongs below the fold");
+    assert.ok((await page.locator(".stage").boundingBox()).height >= height);
+  }
   assert.equal(await page.locator("header .studio").count(), 0);
   await snap("home", true);
   await page.locator("footer").scrollIntoViewIfNeeded();

@@ -46,7 +46,9 @@ body {
   min-height: 100svh;
 }
 .front .stage {
+  min-height: 100vh;
   min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .front header {
   justify-content: flex-end;
@@ -375,15 +377,17 @@ dialog h2,
 }
 .flags {
   height: 26px;
-  background: repeating-conic-gradient(var(--ink) 0% 25%, transparent 0% 50%) 50%/26px 26px;
+  background: repeating-conic-gradient(var(--ink) 0% 25%, var(--ground) 0% 50%) 50%/26px 26px;
 }
 footer {
+  /* Keep the edge below even the expanded viewport as phone toolbars retract. */
+  margin-top: max(0px, 100lvh - 100dvh);
   background: var(--night);
   color: var(--cream);
-  padding: 38px 5% calc(38px + env(safe-area-inset-bottom));
 }
 .credits {
-  max-width: 1100px;
+  padding: 38px 5% calc(38px + env(safe-area-inset-bottom));
+  max-width: 1220px;
   margin: auto;
   display: flex;
   flex-wrap: wrap;
@@ -399,7 +403,6 @@ footer {
 .credits a:hover {
   color: var(--yellow);
 }
-body:not(.front) .flags,
 body:not(.front) footer {
   display: none;
 }
@@ -1410,7 +1413,7 @@ li strong {
   .credits > div a {
     line-height: 44px;
   }
-  footer {
+  .credits {
     padding: 20px 24px calc(24px + env(safe-area-inset-bottom));
   }
   .flags {
