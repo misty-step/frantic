@@ -150,7 +150,7 @@ try {
   assert.equal(await action(guest, "start").count(), 0);
   await action(host, "edit").tap();
   for (const [field, value] of Object.entries({ mode: "classic", seconds: 30, rounds })) {
-    await host.locator('[data-field="' + field + '"][data-value="' + value + '"]').tap();
+    await host.locator('select[name="' + field + '"]').selectOption(String(value));
   }
   await action(host, "saveRules").tap();
   await guest

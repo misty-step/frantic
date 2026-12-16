@@ -15,7 +15,7 @@ import {
   icon,
 } from "./ui.js";
 import { cue } from "./feel.js";
-import { common, solve, rarity } from "./rules.js";
+import { solve, rarity } from "./rules.js";
 import { definition } from "./definitions.js";
 
 export function highlights(r) {
@@ -171,10 +171,7 @@ function group(r) {
     for (const [w, p] of solve(r.board, r.settings.min)) if (!combos.has(w)) combos.set(w, p);
   const missed = [...combos]
     .filter(([w]) => !found.has(w))
-    .sort(
-      ([a], [b]) =>
-        Number(common(b)) - Number(common(a)) || b.length - a.length || a.localeCompare(b),
-    );
+    .sort(([a], [b]) => b.length - a.length || a.localeCompare(b));
   wordSet = [
     ...r.words,
     ...missed.map(([word, path]) => ({
@@ -191,19 +188,40 @@ function words(r) {
     ...(r.players.length > 1 ? [["mine", "Yours"]] : []),
     ["missed", "Missed"],
   ];
-  const seen = new Set();
-  const results = wordSet
-    .map((w, i) => {
-      if (tab === "missed" ? !w.miss : w.miss || (tab === "mine" && w.seat !== r.me)) return "";
-      if (seen.has(w.word)) return "";
-      seen.add(w.word);
-      return btn(
-        "inspect-" + i,
-        "<b>" + w.word + "</b>" + (w.clash ? " ×" : w.miss ? "" : " +" + w.points),
-        "chip " + (w.clash ? "crossed" : ""),
+  const seen = new Set(),
+    groups = new Map();
+  for (const [index, w] of wordSet.entries()) {
+    if (tab === "missed" ? !w.miss : w.miss || (tab === "mine" && w.seat !== r.me)) continue;
+    if (seen.has(w.word)) continue;
+    seen.add(w.word);
+    const key = w.miss ? w.word.length : 0;
+    if (!groups.has(key)) groups.set(key, []);
+    groups
+      .get(key)
+      .push(
+        btn(
+          "inspect-" + index,
+          "<b>" + w.word + "</b>" + (w.clash ? " ×" : w.miss ? "" : " +" + w.points),
+          "chip " + (w.clash ? "crossed" : ""),
+        ),
       );
-    })
-    .filter(Boolean);
+  }
+  const results = [...groups].map(([length, chips]) => {
+    const body = '<div class="chips">' + chips.join("") + "</div>";
+    if (!length) return body;
+    return (
+      '<details class="word-group" open><summary>' +
+      length +
+      " letters<span>" +
+      chips.length +
+      (chips.length === 1 ? " word" : " words") +
+      "</span>" +
+      icon("chevron", 16) +
+      "</summary>" +
+      body +
+      "</details>"
+    );
+  });
   $("#archive").innerHTML =
     '<div class="segments">' +
     tabs
@@ -211,9 +229,8 @@ function words(r) {
       .join("") +
     "</div><small>" +
     (results.length ? "Tap a word for its path and meaning." : "No words here yet.") +
-    '</small><div class="chips">' +
-    results.join("") +
-    "</div>";
+    "</small>" +
+    results.join("");
 }
 export function results(r, show) {
   const solo = r.kind === "solo",

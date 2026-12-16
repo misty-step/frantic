@@ -37,6 +37,24 @@ test("Parlor seats, host permissions, capacity and recovery", () => {
   assert.throws(() => a("sync", {}, room.expires), /closed/);
 });
 
+test("the host can set 6×6 and six letters, and the room enforces both", () => {
+  const { a, b } = open();
+  b("join", { name: "Bea" });
+  for (const settings of [{ size: 3 }, { size: 7 }, { min: 2 }, { min: 7 }, { min: "6" }]) {
+    assert.throws(() => a("settings", { settings }), /settings/);
+  }
+  a("settings", { settings: { size: 6, min: 6 } });
+  assert.deepEqual(b("sync").settings, { ...defaults, size: 6, min: 6 });
+  a("start");
+  const { board } = b("sync", {}, 4000);
+  assert.equal(board.length, 36);
+  const [[word, path]] = solve(board, 6);
+  assert.throws(() => b("word", { path: path.slice(0, 3) }, 4100), /at least 6 letters/);
+  const accepted = b("word", { path }, 4200);
+  assert.equal(accepted.words[0].word, word);
+  assert.equal(accepted.words[0].points, score(word));
+});
+
 test("synchronized clock, frozen players, private words, clashes and cumulative scores", () => {
   const { room, a, b, command } = open({ seconds: 30 });
   b("join", { name: "Bea" });

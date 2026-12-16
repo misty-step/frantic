@@ -1,3 +1,4 @@
+import { avatar } from "./avatars.js";
 import {
   $,
   esc,
@@ -100,7 +101,9 @@ export function play(r, now, submit) {
     const main = $("main");
     if (stage === "count") {
       main.innerHTML =
-        '<section class="count"><img src="/runner.webp" alt="" class="start-racer"><div class="label">' +
+        '<section class="count">' +
+        (hot ? avatar(me.seat) : '<img src="/runner.webp" alt="" class="start-racer">') +
+        '<div class="label">' +
         (hot ? esc(me.name) + " · 8 seconds" : "Round " + r.round + " of " + r.settings.rounds) +
         '</div><h1 id="countdown"></h1><p>' +
         (hot
@@ -124,12 +127,14 @@ export function play(r, now, submit) {
             ? "Watching"
             : "Round " + r.round + "/" + r.settings.rounds;
       main.innerHTML =
-        '<section class="game"><div class="stats"><div><small>' +
+        '<section class="game"><div class="stats"><div class="player-stat">' +
+        (hot ? avatar(me.seat) : "") +
+        "<div><small>" +
         meta +
-        '</small><b id="found"></b></div><div id="clock"></div><div><small>' +
+        '</small><b id="found"></b></div></div><div id="clock"></div><div><small>' +
         (hot ? "Still in" : r.settings.mode === "classic" && !solo ? "In play" : "Points") +
         '</small><b id="points"></b></div></div>' +
-        '<div class="meter"><i></i><img src="/runner.webp" alt=""></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
+        '<div class="meter" aria-hidden="true"><i><img src="/runner.webp" alt=""></i></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
         '<div class="tray">' +
         tileGrid(r.board, true, r.gold) +
         '</div><div id="perks"></div>' +
@@ -233,7 +238,10 @@ export function play(r, now, submit) {
     }
     lastTime = n;
   }
-  $(".meter").style.setProperty("--left", Math.max(0, (r.ends - now) / (r.ends - r.starts)));
+  $(".meter").style.setProperty(
+    "--elapsed",
+    Math.min(1, Math.max(0, (now - r.starts) / (r.ends - r.starts))),
+  );
   const active = r.players.filter((p) => p.playing);
   update($("#found"), hot ? "Turn " + r.roundId : me.count + " word" + (me.count === 1 ? "" : "s"));
   update($("#points"), hot ? String(active.length) : String(me.points));
@@ -292,12 +300,12 @@ export function play(r, now, submit) {
         .join(""),
     );
   }
-  if (!hot && active.length > 1)
+  if (!hot)
     update(
       $("#field"),
       active
         .filter((p) => p.seat !== r.me)
-        .map((p) => "<small>" + esc(p.name) + " <b>" + p.count + "</b></small>")
+        .map((p) => "<small>" + avatar(p.seat) + esc(p.name) + " <b>" + p.count + "</b></small>")
         .join(""),
     );
   update(

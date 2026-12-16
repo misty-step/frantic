@@ -1,3 +1,4 @@
+import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
 import { $, icon, esc, btn, ib, modal, popup, get, save, toast, person } from "./ui.js";
 import { unlock, cue, setSound, setHaptics } from "./feel.js";
@@ -59,7 +60,7 @@ function chrome() {
   header.innerHTML =
     (r
       ? ib("home", "back", "Leave game") + '<img class="brand" src="/frantic.svg" alt="Frantic">'
-      : '<a class="studio" href="https://mistystep.io" target="_blank" rel="noopener"><img src="/manaburn/src/mark.svg" alt="">Misty Step</a>') +
+      : "") +
     "<nav>" +
     (!playing
       ? btn(
@@ -221,7 +222,9 @@ function settings(s, solo) {
   draft = structuredClone(s);
   popup(
     solo ? "Play solo" : "Game settings",
-    '<div class="rule-options">' + rulesForm(draft, solo) + "</div>" +
+    '<div class="rule-options">' +
+      rulesForm(draft, solo) +
+      "</div>" +
       btn(
         solo ? "practice" : "saveRules",
         solo ? "Start practice" : "Save settings",
@@ -230,6 +233,11 @@ function settings(s, solo) {
     "rulebook",
   );
   refreshOptions(draft);
+  const options = $(".rule-options");
+  $(".extras").addEventListener("toggle", (event) => {
+    options.scrollTop = event.target.open ? event.target.offsetTop : 0;
+    cue("tap");
+  });
 }
 function practice(opts) {
   const data = rules.deal({ ...opts, mode: "classic", rounds: 1 });
@@ -255,7 +263,7 @@ function passForm() {
   );
   addPerson(false);
   addPerson(false);
-  $("#people").firstElementChild.focus();
+  $("#people input").focus();
 }
 function playerLimits() {
   const count = $("#people").childElementCount;
@@ -267,10 +275,16 @@ function addPerson(focus = true) {
   if (index <= 8)
     $("#people").insertAdjacentHTML(
       "beforeend",
-      '<input aria-label="Player ' + index + '" maxlength="16" placeholder="Player ' + index + '">',
+      '<label class="pass-player">' +
+        avatar(index - 1) +
+        '<input aria-label="Player ' +
+        index +
+        '" maxlength="16" placeholder="Player ' +
+        index +
+        '"></label>',
     );
   playerLimits();
-  if (focus) $("#people").lastChild.focus();
+  if (focus) $("#people label:last-child input").focus();
 }
 function passStart(players) {
   const names = players.map((name, seat) => ({ name, seat, count: 0, points: 0, playing: true }));
@@ -300,7 +314,9 @@ function handoff(out) {
     wake();
     chrome();
     main.innerHTML =
-      '<section class="panel center"><img class="champ" src="/runner.webp" alt=""><div class="label">Last player standing</div><h1>' +
+      '<section class="panel center champion">' +
+      avatar(active[0].seat) +
+      '<div class="label">Last player standing</div><h1>' +
       esc(active[0].name) +
       " wins!</h1><p>" +
       esc(m.name) +
@@ -315,7 +331,9 @@ function handoff(out) {
   main.innerHTML =
     '<section class="count"><p>' +
     (out ? esc(m.name) + " is out!" : r.words.at(-1).word + " · Nice!") +
-    '</p><div class="label">Pass to</div><h1>' +
+    "</p>" +
+    avatar(next.seat) +
+    '<div class="label">Pass to</div><h1>' +
     esc(next.name) +
     "</h1></section>";
   r.me = next.seat;
@@ -406,8 +424,7 @@ async function action(id, button) {
     const { field, value } = button.dataset;
     if (field === "theme") theme.set(value);
     else {
-      draft[field] = field === "mode" ? value : Number(value);
-      if (draft.seconds <= 45) draft.quake = false;
+      draft[field] = Number(value);
       refreshOptions(draft);
     }
     for (const e of button.parentElement.children)
@@ -505,6 +522,13 @@ function sound(on) {
 }
 document.addEventListener("change", (e) => {
   const { name, checked } = e.target;
+  if (e.target.matches(".rule-options select")) {
+    draft[name] = name === "mode" ? e.target.value : Number(e.target.value);
+    if (draft.seconds <= 45) draft.quake = false;
+    refreshOptions(draft);
+    cue("tap");
+    return;
+  }
   if (e.target.type !== "checkbox") return;
   if (name === "sound") sound(checked);
   else if (name === "haptic") {
@@ -512,7 +536,11 @@ document.addEventListener("change", (e) => {
     setHaptics(checked);
     save("haptics", checked ? "on" : "off");
     cue("tap");
-  } else draft[name] = checked;
+  } else {
+    draft[name] = checked;
+    refreshOptions(draft);
+    cue("tap");
+  }
 });
 document.addEventListener("click", async (e) => {
   const button = e.target.closest("[data-action]");
@@ -581,7 +609,10 @@ main.innerHTML = home();
 if (code && /^[A-Z0-9]{4}$/.test(code)) {
   const stored = get("seat." + code);
   if (stored) {
-    main.innerHTML = '<p class="center">Returning to ' + code + "…</p>";
+    main.innerHTML =
+      '<section class="count"><img class="start-racer" src="/runner.webp" alt=""><p>Returning to ' +
+      code +
+      "…</p></section>";
     enter("sync", "", code, stored).catch((err) => {
       main.innerHTML = home();
       entry("join", code);

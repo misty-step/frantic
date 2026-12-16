@@ -24,8 +24,8 @@ export function settingsFor(change = {}, previous = defaults) {
   const values = { ...previous };
   for (const [key, value] of Object.entries(change)) {
     const options = {
-      size: [4, 5],
-      min: [3, 4],
+      size: [4, 5, 6],
+      min: [3, 4, 5, 6],
       seconds: [30, 45, 60, 90, 120, 180],
       rounds: [1, 3, 5],
       mode: ["classic", "dibs"],

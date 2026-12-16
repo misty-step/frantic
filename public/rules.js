@@ -21,9 +21,10 @@ export function rarity(word) {
 }
 
 export const valid = (word) => rarity(word) > 0;
+const familiarTier = 50;
 export function common(word) {
   const tier = rarity(word);
-  return tier > 0 && tier <= 50;
+  return tier > 0 && tier <= familiarTier;
 }
 
 export function score(word) {
@@ -65,26 +66,37 @@ function neighbors(size) {
   return cells.map((a) => cells.filter((b) => a !== b && touching(a, b, size)));
 }
 
-const edges = { 4: neighbors(4), 5: neighbors(5) };
+const edges = { 4: neighbors(4), 5: neighbors(5), 6: neighbors(6) };
 
-export function solve(board, min = 3) {
+// Stop the whole search if the visitor has enough words for a new deal.
+// Only the reveal and bounty need to collect every path.
+function search(board, min, onWord) {
   const adjacent = edges[Math.sqrt(board.length)];
-  if (!adjacent) throw new RangeError("Expected a 4×4 or 5×5 board.");
-  const found = new Map(),
-    path = [];
-  function visit(i, prefix, used) {
+  if (!adjacent) throw new RangeError("Expected a 4×4, 5×5 or 6×6 board.");
+  const path = [];
+  // A 6×6 board has more cells than a JavaScript bitmask has bits.
+  const used = new Uint8Array(board.length);
+  function visit(i, prefix) {
     const word = prefix + board[i];
     const tier = probe(word);
     if (tier < 0) return;
     path.push(i);
-    if (tier && word.length >= min && !found.has(word)) found.set(word, path.slice());
-    used |= 1 << i;
+    if (tier && word.length >= min && onWord(word, path, tier)) return true;
+    used[i] = 1;
     for (const next of adjacent[i]) {
-      if (!(used & (1 << next))) visit(next, word, used);
+      if (!used[next] && visit(next, word)) return true;
     }
+    used[i] = 0;
     path.pop();
   }
-  for (let i = 0; i < board.length; i++) visit(i, "", 0);
+  for (let i = 0; i < board.length; i++) if (visit(i, "")) return;
+}
+
+export function solve(board, min = 3) {
+  const found = new Map();
+  search(board, min, (word, path) => {
+    if (!found.has(word)) found.set(word, path.slice());
+  });
   return found;
 }
 
@@ -121,33 +133,45 @@ function roll(size) {
   return tiles;
 }
 
+// Targets count familiar words at each minimum length, from three through six.
+// Six-letter words are much scarcer, especially on the smallest board.
+const targets = {
+  4: [16, 16, 12, 8],
+  5: [40, 40, 28, 12],
+  6: [72, 72, 48, 24],
+};
+
 export function makeBoard(size = 4, min = 3) {
-  if (size !== 4 && size !== 5) throw new RangeError("Choose a 4×4 or 5×5 board.");
-  // Keep the first playable roll. Favor words people actually know, and
-  // include a long find for the bounty. Cap the work on a slow phone.
-  const target = size === 4 ? 16 : 40;
+  const target = targets[size]?.[min - 3];
+  if (!Number.isInteger(size) || !Number.isInteger(min) || !target)
+    throw new RangeError("Choose a board size of 4–6 and a minimum of 3–6 letters.");
   let best,
     high = -1;
   for (let attempt = 0; attempt < 10; attempt++) {
     const board = roll(size);
-    const answers = solve(board, min);
-    let familiar = 0,
-      stretch = false;
-    for (const word of answers.keys()) {
-      if (!common(word)) continue;
-      familiar++;
+    const familiar = new Set();
+    let stretch = false;
+    search(board, min, (word, path, tier) => {
+      if (tier > familiarTier) return false;
+      familiar.add(word);
       if (word.length >= 6) stretch = true;
-    }
-    if (stretch && familiar >= target && answers.size >= target * 2) return board;
-    const quality = familiar + (stretch ? target : 0);
+      return stretch && familiar.size >= target;
+    });
+    const quality = stretch ? familiar.size : 0;
+    if (quality >= target) return board;
     if (quality > high) {
       high = quality;
       best = board;
     }
   }
-  // A run of bad rolls must never strand a round. This patch alone gives
-  // dozens of common choices and several sixes such as SATIRE and SALTER.
-  best.splice(size, 4, ..."ATER");
-  best.splice(2 * size, 4, ..."SLIN");
+  if (high >= 6) return best;
+  // Each of these two-row patches has at least six familiar long words
+  // on its own. Vary the pattern and location on unusually barren rolls.
+  const patches = ["CPSDARET", "LCEDNART", "DELPTNIS", "HRNSTODE", "PATSRLEE"];
+  const patch = patches[Math.floor(Math.random() * patches.length)];
+  const start =
+    Math.floor(Math.random() * (size - 1)) * size + Math.floor(Math.random() * (size - 3));
+  best.splice(start, 4, ...patch.slice(0, 4));
+  best.splice(start + size, 4, ...patch.slice(4));
   return best;
 }

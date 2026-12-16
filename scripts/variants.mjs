@@ -26,7 +26,10 @@ const letters = async (p) =>
 async function word(page, path) {
   for (const i of path.concat(path.at(-1))) await page.locator('.live [data-i="' + i + '"]').tap();
 }
-const select = (p, k, v) => p.locator('[data-field="' + k + '"][data-value="' + v + '"]').tap();
+const select = (p, k, v) =>
+  k === "size"
+    ? p.locator('[data-field="size"][data-value="' + v + '"]').tap()
+    : p.locator('select[name="' + k + '"]').selectOption(String(v));
 const enter = async (p, n) => {
   await p.locator("#nickname").fill(n);
   await p.locator("#entry button").tap();
@@ -43,6 +46,7 @@ try {
   await action(a, "edit");
   for (const [k, v] of Object.entries({ size: 5, min: 4, mode: "dibs", rounds: 1, seconds: 60 }))
     await select(a, k, v);
+  await a.locator(".extras summary").tap();
   for (const k of ["fog", "golden", "bounty", "quake"]) await a.locator("[name=" + k + "]").check();
   await snap(a, "twists");
   await action(a, "saveRules");

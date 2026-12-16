@@ -33,9 +33,27 @@
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <header></header>
-    <main><noscript>Enable JavaScript to play Frantic.</noscript></main>
-    <footer><div class="flags"></div></footer>
+    <div class="stage">
+      <header></header>
+      <main><noscript>Enable JavaScript to play Frantic.</noscript></main>
+      <div class="flags" aria-hidden="true"></div>
+    </div>
+    <footer>
+      <div class="credits">
+        <a class="studio" href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
+          <img src="/manaburn/src/mark-dark.svg" alt="" />Misty Step
+        </a>
+        <div>
+          Built with
+          <a href="https://manaburn.mistystep.io" target="_blank" rel="noopener noreferrer"
+            >Manaburn</a
+          >
+          and
+          <a href="https://parlor.mistystep.io" target="_blank" rel="noopener noreferrer">Parlor</a>
+        </div>
+        <a href="/lexicon.txt" target="_blank" rel="noopener noreferrer">Dictionary credits</a>
+      </div>
+    </footer>
     <dialog id="modal"></dialog>
     <div id="notice" role="status"></div>
     <div id="sync" role="status"></div>

@@ -8,7 +8,9 @@
 
 Trace through touching tiles in any direction. A tile can appear once per word. Qu counts as two letters. Slide back one tile to undo and lift to submit. For tap play, tap the last tile twice. For keyboard play, use the arrow keys, Space to select, Enter to play, Backspace to undo and Escape to clear.
 
-The default game has three two-minute rounds on a 4 × 4 grid. Find words of three or more letters. Words of 3 or 4 letters score 1, then 2 for 5, 3 for 6, 5 for 7 and 11 for 8 or more. In Classic, everyone loses the points for shared spellings. At the bell, tap words to see their paths and available definitions.
+The default game has three two-minute rounds on a 4 × 4 grid. Find words of three or more letters. Words of 3 or 4 letters score 1, then 2 for 5, 3 for 6, 5 for 7 and 11 for 8 or more. In Classic, everyone loses the points for shared spellings. At the bell, tap words to see their paths and available definitions. Missed words are grouped by length, longest first, then alphabetically. Tap a length to fold that group.
+
+Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a time of 30 seconds to three minutes. Expand Extras for the optional rules. Rooms assign a racing character to each seat. Reconnecting in the same browser keeps your character.
 
 - **First Dibs** gives each word to the first valid claim the room receives.
 - **Bounty** hides a word worth ten extra points. The blanks tell you its length.

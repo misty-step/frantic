@@ -40,7 +40,8 @@ test("only neighboring tiles can be joined, with no wrapping or reuse", () => {
 test("the QU tile counts as two letters, including for minimum length and score", () => {
   const board = ["QU", ..."ARMSIZTEGFDSJLU"];
   assert.equal(pathWord(board, [0, 1, 2, 7, 6]), "QUARTZ");
-  assert.ok(solve(board, 4).has("QUARTZ"));
+  assert.ok(solve(board, 6).has("QUARTZ"));
+  assert.equal(solve(board, 6).has("QUIZ"), false);
   assert.ok(solve(board, 4).has("QUIZ"));
   assert.equal(score("QUARTZ"), 3);
   assert.deepEqual(
@@ -95,8 +96,24 @@ test("solve returns one valid path for each word and keeps extensions of accepte
   assert.equal(solve(letters, 4).has("INK"), false);
 });
 
+test("6×6 paths can use cells 0 and 32 together, or 3 and 35", () => {
+  const board = Array(36).fill("X");
+  const trails = [
+    ["PLANET", [0, 6, 12, 19, 25, 32]],
+    ["FOREST", [3, 9, 15, 22, 28, 35]],
+  ];
+  for (const [word, path] of trails) path.forEach((i, n) => (board[i] = word[n]));
+  const answers = solve(board, 6);
+  for (const [word, path] of trails) {
+    assert.deepEqual(answers.get(word), path);
+    assert.equal(pathWord(board, path), word);
+  }
+  assert.equal(pathWord(board, [32, 25, 32]), "");
+  assert.equal(pathWord(board, [29, 30]), "");
+});
+
 test("a quake shifts only the perimeter one step clockwise", () => {
-  for (const size of [4, 5]) {
+  for (const size of [4, 5, 6]) {
     const board = Array.from({ length: size * size }, (_, i) => i);
     const shifted = quake(board);
     assert.equal(shifted[0], size);
@@ -112,14 +129,14 @@ test("a quake shifts only the perimeter one step clockwise", () => {
   }
 });
 
-test("both sizes deal uppercase tiles with playable paths", () => {
-  for (const size of [4, 5])
-    for (const min of [3, 4]) {
+test("all sizes and minimums deal playable boards with several familiar words", () => {
+  for (const size of [4, 5, 6])
+    for (const min of [3, 4, 5, 6]) {
       const board = makeBoard(size, min);
       assert.equal(board.length, size * size);
       assert.ok(board.every((tile) => /^([A-PR-Z]|QU)$/.test(tile)));
       const found = solve(board, min);
-      assert.ok(found.size > 0);
+      assert.ok([...found.keys()].filter(common).length >= 6);
       for (const [word, path] of found) {
         assert.equal(pathWord(board, path), word);
         assert.ok(word.length >= min);
@@ -127,11 +144,11 @@ test("both sizes deal uppercase tiles with playable paths", () => {
     }
 });
 
-test("even ten barren rolls leave a playable board with a stretch word", (t) => {
+test("even ten barren rolls leave at least six familiar six-letter options", (t) => {
   t.mock.method(Math, "random", () => 0.999999);
-  for (const size of [4, 5]) {
-    const answers = solve(makeBoard(size, 4), 4);
-    assert.ok([...answers.keys()].some((w) => w.length >= 6 && common(w)));
+  for (const size of [4, 5, 6]) {
+    const answers = solve(makeBoard(size, 6), 6);
+    assert.ok([...answers.keys()].filter(common).length >= 6);
   }
 });
 

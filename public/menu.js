@@ -54,8 +54,10 @@ const choices = (field, label, choices, current) =>
   '</div><div class="segments">' +
   choices.map(([v, l]) => option(field, v, l, current)).join("") +
   "</div></div>";
-const toggle = (key, label, desc, checked) =>
-  '<label class="toggle"><span><b>' +
+const toggle = (key, label, desc, checked, art = "") =>
+  '<label class="toggle">' +
+  (art ? icon(art) : "") +
+  "<span><b>" +
   label +
   "</b><small>" +
   desc +
@@ -64,54 +66,122 @@ const toggle = (key, label, desc, checked) =>
   '" ' +
   (checked ? "checked" : "") +
   "></label>";
-export function rulesForm(s, solo = false) {
-  const row = (f, k, v) => choices(f, k, v, s[f]);
+function boardChoice(size, current) {
+  const grid =
+    '<svg viewBox="0 0 36 36" aria-hidden="true">' +
+    Array.from({ length: size * size }, (_, i) => {
+      const step = 36 / size;
+      return (
+        '<rect x="' +
+        ((i % size) * step + 0.8) +
+        '" y="' +
+        (Math.floor(i / size) * step + 0.8) +
+        '" width="' +
+        (step - 1.6) +
+        '" height="' +
+        (step - 1.6) +
+        '" rx="1.2"/>'
+      );
+    }).join("") +
+    "</svg>";
+  return option("size", size, grid + size + " × " + size, current);
+}
+function pick(name, title, art, values, current) {
   return (
-    (solo
-      ? ""
-      : row("mode", "Scoring", [
-          ["classic", "Classic"],
-          ["dibs", "First Dibs"],
-        ]) +
-        '<small id="modeInfo">' +
-        ruleText(s) +
-        "</small>") +
-    '<div class="cols">' +
-    row("size", "Board", [
-      [4, "4 × 4"],
-      [5, "5 × 5"],
-    ]) +
-    row("min", "Minimum", [
-      [3, "3 letters"],
-      [4, "4 letters"],
-    ]) +
-    "</div>" +
-    row("seconds", "Time per round", [
-      [30, "30s"],
-      [45, "45s"],
-      [60, "1m"],
-      [90, "90s"],
-      [120, "2m"],
-      [180, "3m"],
-    ]) +
-    (solo
-      ? ""
-      : row("rounds", "Rounds", [
-          [1, "1"],
-          [3, "3"],
-          [5, "5"],
-        ])) +
-    '<div class="label">Extras</div>' +
-    toggle("bounty", "Bounty word", "One hidden word is worth an extra 10 points.", s.bounty) +
-    '<div class="label" id="twist">' +
-    twist(s) +
-    "</div>" +
-    toggle("golden", "Golden tile", "Double the base points of words using it.", s.golden) +
-    toggle("quake", "Board quake", "The outer ring shifts after 45 seconds.", s.quake) +
-    toggle("fog", "Fog tiles", "Swipe next to hidden tiles to see them.", s.fog)
+    '<label class="rule-pick">' +
+    icon(art) +
+    "<span>" +
+    title +
+    "</span>" +
+    '<select name="' +
+    name +
+    '" aria-label="' +
+    title +
+    '">' +
+    values
+      .map(
+        ([v, label]) =>
+          '<option value="' +
+          v +
+          '"' +
+          (v === current ? " selected" : "") +
+          ">" +
+          label +
+          "</option>",
+      )
+      .join("") +
+    "</select>" +
+    icon("chevron", 16) +
+    "</label>"
   );
 }
-export const twist = (s) => (s.rounds === 1 ? "Round twists" : "Twists from round two");
+export function rulesForm(s, solo = false) {
+  const scoring = solo
+    ? ""
+    : pick(
+        "mode",
+        "Scoring",
+        "trophy",
+        [
+          ["classic", "Classic"],
+          ["dibs", "First Dibs"],
+        ],
+        s.mode,
+      ) + '<small id="modeInfo"></small>';
+  const rounds = solo
+    ? ""
+    : pick(
+        "rounds",
+        "Rounds",
+        "flag",
+        [
+          [1, "1 round"],
+          [3, "3 rounds"],
+          [5, "5 rounds"],
+        ],
+        s.rounds,
+      );
+  return (
+    '<div class="board-sizes" role="group" aria-label="Board size">' +
+    [4, 5, 6].map((n) => boardChoice(n, s.size)).join("") +
+    "</div>" +
+    scoring +
+    pick(
+      "min",
+      "Minimum",
+      "length",
+      [3, 4, 5, 6].map((n) => [n, n + " letters"]),
+      s.min,
+    ) +
+    pick(
+      "seconds",
+      "Time per round",
+      "clock",
+      [
+        [30, "30 sec"],
+        [45, "45 sec"],
+        [60, "1 min"],
+        [90, "90 sec"],
+        [120, "2 min"],
+        [180, "3 min"],
+      ],
+      s.seconds,
+    ) +
+    rounds +
+    '<details class="extras"><summary>' +
+    icon("bolt") +
+    'Extras<span id="extra-count"></span>' +
+    icon("chevron", 16) +
+    "</summary>" +
+    toggle("bounty", "Bounty word", "Hidden word worth +10.", s.bounty, "bounty") +
+    '<div id="twist" class="label"></div>' +
+    toggle("golden", "Golden tile", "Use it for double points.", s.golden, "golden") +
+    toggle("quake", "Board quake", "Outer ring shifts at 45s.", s.quake, "quake") +
+    toggle("fog", "Fog tiles", "Swipe nearby to reveal.", s.fog, "fog") +
+    "</details>"
+  );
+}
+const twist = (s) => (s.rounds === 1 ? "Round twists" : "Twists from round two");
 export const ruleText = (s) =>
   s.mode === "dibs"
     ? "Claim words first. Everyone sees them right away."
@@ -119,12 +189,14 @@ export const ruleText = (s) =>
 export function refreshOptions(s) {
   if ($("#twist")) {
     $("#twist").textContent = twist(s);
+    const count = [s.bounty, s.golden, s.quake, s.fog].filter(Boolean).length;
+    $("#extra-count").textContent = count ? count + " on" : "Off";
     const quake = $("[name=quake]");
     quake.disabled = s.seconds <= 45;
     if (quake.disabled) quake.checked = false;
     $("small", quake.closest("label")).textContent = quake.disabled
-      ? "Choose a round longer than 45 seconds."
-      : "The outer ring shifts after 45 seconds.";
+      ? "Needs at least 1 minute."
+      : "Outer ring shifts at 45s.";
   }
   if ($("#modeInfo")) $("#modeInfo").textContent = ruleText(s);
 }
@@ -143,7 +215,6 @@ export function openSettings(theme, sound, haptic) {
     ) +
       toggle("sound", "Sound", "Play tile notes and game cues.", sound) +
       toggle("haptic", "Haptics", "Vibrate on supported phones.", haptic) +
-      '<div class="fine">Made by <a href="https://mistystep.io" target="_blank">Misty Step</a> with <a href="https://manaburn.mistystep.io" target="_blank">Manaburn</a> and <a href="https://parlor.mistystep.io" target="_blank">Parlor</a>.<br><a href="/lexicon.txt" target="_blank">Dictionary credits</a></div>' +
       btn("close", "Done", "btn primary"),
   );
 }
@@ -240,6 +311,8 @@ export function lobby(r) {
     '<div class="row"><div><b>' +
       strip(s) +
       "</b><small>" +
+      s.min +
+      "+ letters · " +
       ruleText(s) +
       "</small>" +
       (mods(s) ? "<small>" + mods(s) + "</small>" : "") +

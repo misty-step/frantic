@@ -1,3 +1,4 @@
+import { avatar } from "./avatars.js";
 import { springFromRatio, runSprings, stepSpring } from "./manaburn/src/springs.mjs";
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (v) =>
@@ -45,6 +46,12 @@ const paths = {
   play: "M6 3v18l14-9Z",
   plus: "M4 12h16M12 4v16",
   minus: "M4 12h16",
+  length: "M3 7h18v10H3ZM7 7v4m5-4v3m5-3v4",
+  chevron: "M6 9l6 6 6-6",
+  bounty: "M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.01",
+  golden: "M8 3h8l5 7-9 11-9-11ZM3 10h18M9 10l3-7 3 7-3 11Z",
+  quake: "M2 12h5l3-8 4 16 3-8h5",
+  fog: "M3 8h12m-8 4h14M3 16h11m4 0h2M3 12h.1M19 8h2",
   book: "M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
 };
 export const icon = (k, size = 22) =>
@@ -67,14 +74,7 @@ export const btn = (id, label, cls = "btn", extra = "") =>
   "</button>";
 export const ib = (id, k, label) =>
   btn(id, icon(k), "ib", 'aria-label="' + esc(label) + '" title="' + esc(label) + '"');
-export const nameTag = (p) =>
-  '<span class="seat s' +
-  p.seat +
-  '">' +
-  esc([...p.name][0].toUpperCase()) +
-  "</span><strong>" +
-  esc(p.name) +
-  "</strong>";
+export const nameTag = (p) => avatar(p.seat) + "<strong>" + esc(p.name) + "</strong>";
 export const modal = $("#modal");
 export function popup(title, content, kind = "") {
   modal.className = kind;
