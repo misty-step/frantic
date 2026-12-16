@@ -64,7 +64,7 @@ try {
   await tap("more");
   assert.equal(
     new Set(
-      await page.locator("#people .avatar").evaluateAll((nodes) => nodes.map((n) => n.innerHTML)),
+      await page.locator("#people .avatar").evaluateAll((nodes) => nodes.map((n) => n.src)),
     ).size,
     4,
   );

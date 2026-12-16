@@ -15,20 +15,11 @@ import {
   update,
 } from "./ui.js";
 
+import { MAX_SEATS } from "./capacity.js";
 import qr from "./qr/qrcode.mjs";
-const star =
-  '<svg class="spark" viewBox="0 0 44 54" aria-hidden="true"><path d="M22 0C24 20 27 24 44 27Q24 28 22 54Q20 28 0 27Q20 24 22 0Z"/></svg>';
-const bolt =
-  '<svg class="flash" viewBox="0 0 49 68" aria-hidden="true"><path d="M25 2 3 39l18-2-9 29L46 23l-20 5L44 3Z"/></svg>';
 export function home() {
   return (
-    '<section class="home"><div class="cover"><div class="runner">' +
-    star +
-    bolt +
-    '<img draggable="false" src="/runner.webp" alt="A grinning stopwatch sprinting in red sneakers">' +
-    star +
-    bolt +
-    '</div><h1 aria-label="Frantic"><img src="/frantic.svg" alt="Frantic"/></h1></div>' +
+    '<section class="home"><h1 class="cover"><img src="/copy-cats.webp" width="1254" height="888" fetchpriority="high" draggable="false" alt="Frantic"></h1>' +
     '<div class="start"><h2>Find the words <br>your friends <em>miss.</em></h2>' +
     '<div class="actions">' +
     btn("host", icon("group", 26) + "Host a game" + icon("arrow"), "btn primary") +
@@ -263,7 +254,11 @@ export function entry(kind, code = "", name = get("name")) {
       (host ? "Create room" : "Join game") +
       icon("arrow") +
       "</button></form>" +
-      (host ? '<small class="center">Choose rules and invite friends in the lobby.</small>' : ""),
+      (host
+        ? '<small class="center">Up to ' +
+          MAX_SEATS +
+          " players. Choose rules in the lobby.</small>"
+        : ""),
   );
 }
 export const invite = (code) => location.origin + "/?room=" + code;
@@ -283,15 +278,19 @@ export function lobby(r) {
       '</div></div><div id="roster"></div><div id="setup"></div></section>';
   }
   const host = r.host === r.me;
+  const previousRoster = $(".roster");
+  const scrollTop = previousRoster?.scrollTop;
   update(
     $("#roster"),
     '<div class="label">Players · ' +
       r.players.length +
-      '/12</div><ul class="roster">' +
+      "/" +
+      MAX_SEATS +
+      '</div><ul class="roster">' +
       r.players
         .map(
           (p) =>
-            "<li>" +
+            (p.seat === r.me ? '<li aria-current="true">' : "<li>") +
             nameTag(p) +
             (p.seat === r.me ? "<small>You</small>" : "") +
             (!p.active ? "<small>Away</small>" : "") +
@@ -305,6 +304,14 @@ export function lobby(r) {
         .join("") +
       "</ul>",
   );
+  // Show a late arrival their cat without moving the page or losing the host’s place.
+  const roster = $(".roster");
+  if (!previousRoster) {
+    const mine = roster.querySelector("[aria-current]");
+    if (mine) roster.scrollTop = mine.offsetTop - (roster.clientHeight - mine.offsetHeight) / 2;
+  } else if (previousRoster !== roster) {
+    roster.scrollTop = scrollTop;
+  }
   const s = r.settings;
   update(
     $("#setup"),

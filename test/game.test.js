@@ -28,10 +28,10 @@ test("Parlor seats, host permissions, capacity and recovery", () => {
   assert.throws(() => b("start"), /host/);
   assert.throws(() => a("settings", { settings: { seconds: 0 } }), /settings/);
   assert.throws(() => a("settings", { settings: { fog: "true" } }), /settings/);
-  for (let i = 3; i <= 12; i++) command(i, "join", { name: String(i) });
-  assert.throws(() => command(13, "join", { name: "Extra" }), /full/);
+  for (let i = 3; i <= 24; i++) command(i, "join", { name: String(i) });
+  assert.throws(() => command(25, "join", { name: "Extra" }), /full/);
   a("remove", { seat: 2 });
-  assert.equal(command(13, "join", { name: "Extra" }).me, 2);
+  assert.equal(command(25, "join", { name: "Extra" }).me, 2);
   assert.equal(b("sync", {}, 31_001).host, 1);
   assert.equal(a("sync", {}, 31_002).host, 1);
   assert.throws(() => a("sync", {}, room.expires), /closed/);

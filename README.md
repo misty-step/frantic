@@ -2,7 +2,7 @@
 
 # Frantic
 
-[Play Frantic](https://frantic.mistystep.io/) on a phone or computer. Host a room and share its link, QR code or four-character code. Up to twelve people can play together. There are no accounts or downloads.
+[Play Frantic](https://frantic.mistystep.io/) on a phone or computer. Host a room and share its link, QR code or four-character code. Up to 24 people can play together. There are no accounts or downloads.
 
 ## Play
 
@@ -10,12 +10,12 @@ Trace through touching tiles in any direction. A tile can appear once per word. 
 
 The default game has three two-minute rounds on a 4 × 4 grid. Find words of three or more letters. Words of 3 or 4 letters score 1, then 2 for 5, 3 for 6, 5 for 7 and 11 for 8 or more. In Classic, everyone loses the points for shared spellings. At the bell, tap words to see their paths and available definitions. Missed words are grouped by length, longest first, then alphabetically. Tap a length to fold that group.
 
-Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a time of 30 seconds to three minutes. Expand Extras for the optional rules. Rooms assign a racing character to each seat. Reconnecting in the same browser keeps your character.
+Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a time of 30 seconds to three minutes. Expand Extras for the optional rules. Rooms assign a distinct Copy Cats portrait to each seat. Reconnecting in the same browser keeps your character.
 
 - **First Dibs** gives each word to the first valid claim the room receives.
 - **Bounty** hides a word worth ten extra points. The blanks tell you its length.
 - **Golden tile** doubles the base score of words that use it. **Board quake** shifts the perimeter clockwise after 45 seconds. **Fog** hides tiles until you get close. These twists start in round two, or immediately in a one-round game.
-- **Solo** runs a practice round on one device. **Pass & play** gives each player eight seconds to find an unused word and pass the phone. Last player standing wins.
+- **Solo** runs a practice round on one device. **Pass & play** supports 2–24 players and gives each player eight seconds to find an unused word and pass the phone. Last player standing wins.
 
 ## Run and test
 
@@ -27,15 +27,16 @@ npx playwright install chromium
 node scripts/smoke.mjs http://127.0.0.1:8787
 node scripts/variants.mjs http://127.0.0.1:8787
 node scripts/setup.mjs http://127.0.0.1:8787
+node scripts/party.mjs http://127.0.0.1:8787
 ```
 
-Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the runner, avatars, solo settings and grouped missed words.
+Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, avatars, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.
 
 ## How it works
 
 - One Cloudflare Durable Object owns each room. The server checks guest membership, the clock and paths, then projects a view for each player. The client supplies a random seat credential stored by room on that browser. The server stores a digest. Keep the same browser to resume a seat. Rooms expire four hours after creation. Late arrivals play from the next round.
 - [Parlor](vendor/parlor/UPSTREAM) supplies name, room code, seat, presence, host succession and participant selection logic. [Manaburn](public/manaburn/UPSTREAM) supplies locally served typography, motion, springs, tokens, studio mark and theme handling. Both have pinned sources and adjacent licenses.
-- [QR Code Generator](public/qr/UPSTREAM) runs locally. [Barlow Condensed](public/fonts/OFL.txt) sets the display type. The stopwatch is an original generated illustration. Run `node scripts/art.mjs` with the local server up to render the icon and share card.
+- [QR Code Generator](public/qr/UPSTREAM) runs locally. [Barlow Condensed](public/fonts/OFL.txt) sets the display type. The Copy Cats poster and 24 cat cutouts were made with built-in image generation. Run `node scripts/art.mjs` with the local server up to render the icon and share card.
 - [English Speller Database and WordNet notices](public/lexicon.txt) cover the playable English list and optional short definitions. [The generator](scripts/lexicon.py) records the inputs and build steps. The lexicon includes regional variants and uncommon words. Word rarity uses lexicon tiers. A missing definition never changes a score.
 - The browser synthesizes sound with Web Audio after a gesture. Settings store sound, vibration and theme preferences locally. Vibration depends on the device and browser.
 

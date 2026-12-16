@@ -76,8 +76,8 @@ function celebrate(r, w) {
     const tile = board.querySelector('[data-i="' + v + '"]');
     tile?.querySelector("span").animate(
       [
-        { color: "#2643e8", transform: "translateY(-8%)" },
-        { color: "#10162d", transform: "translateY(0)" },
+        { color: "#4541df", transform: "translateY(-8%)" },
+        { color: "#11110f", transform: "translateY(0)" },
       ],
       { duration: 260, delay: i * 16 },
     );
@@ -102,7 +102,7 @@ export function play(r, now, submit) {
     if (stage === "count") {
       main.innerHTML =
         '<section class="count">' +
-        (hot ? avatar(me.seat) : '<img src="/runner.webp" alt="" class="start-racer">') +
+        avatar(me.seat) +
         '<div class="label">' +
         (hot ? esc(me.name) + " · 8 seconds" : "Round " + r.round + " of " + r.settings.rounds) +
         '</div><h1 id="countdown"></h1><p>' +
@@ -134,7 +134,9 @@ export function play(r, now, submit) {
         '</small><b id="found"></b></div></div><div id="clock"></div><div><small>' +
         (hot ? "Still in" : r.settings.mode === "classic" && !solo ? "In play" : "Points") +
         '</small><b id="points"></b></div></div>' +
-        '<div class="meter" aria-hidden="true"><i><img src="/runner.webp" alt=""></i></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
+        '<div class="meter" aria-hidden="true"><i>' +
+        avatar(me.seat) +
+        '</i></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
         '<div class="tray">' +
         tileGrid(r.board, true, r.gold) +
         '</div><div id="perks"></div>' +
@@ -147,9 +149,9 @@ export function play(r, now, submit) {
         if (!reduce.matches)
           $(".tray").animate(
             [
-              { transform: "rotate(-4deg)" },
-              { transform: "rotate(3deg)" },
-              { transform: "rotate(-1deg)" },
+              { transform: "translateX(-6px)" },
+              { transform: "translateX(5px)" },
+              { transform: "translateX(-2px)" },
               { transform: "none" },
             ],
             350,
@@ -323,7 +325,8 @@ export function controls(action) {
   if (action === "clear") handler?.reset();
   if (action === "rotate") {
     handler?.reset();
-    orientation += 90;
+    orientation = (orientation + 90) % 360;
+    if (!reduce.matches) $(".tray").animate([{ scale: 0.97 }, { scale: 1 }], { duration: 160 });
     $(".tray").style.setProperty("--turn", orientation + "deg");
   }
 }

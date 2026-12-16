@@ -5,7 +5,8 @@ export type Result<T, E> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: E };
 
-export const MAX_SEATS = 12 as const;
+import { MAX_SEATS } from "../../public/capacity.js";
+export { MAX_SEATS };
 
 function success<T>(value: T): Result<T, never> {
   return { ok: true, value };
@@ -142,7 +143,7 @@ export type DisplayName = typeof DisplayName.Type;
 export const SeatIndex = Schema.Number.pipe(
   Schema.int(),
   Schema.greaterThanOrEqualTo(0),
-  Schema.lessThanOrEqualTo(11),
+  Schema.lessThan(MAX_SEATS),
   Schema.brand("SeatIndex"),
 );
 export type SeatIndex = typeof SeatIndex.Type;
@@ -335,7 +336,8 @@ export const AVATAR_DESCRIPTORS: readonly [
 ];
 
 export function avatarForSeat(seatIndex: SeatIndex): AvatarDescriptor {
-  const normalizedSeat = ((seatIndex % MAX_SEATS) + MAX_SEATS) % MAX_SEATS;
+  const count = AVATAR_DESCRIPTORS.length;
+  const normalizedSeat = ((seatIndex % count) + count) % count;
   return AVATAR_DESCRIPTORS[normalizedSeat] as AvatarDescriptor;
 }
 

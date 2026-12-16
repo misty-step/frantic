@@ -1,3 +1,4 @@
+import { MAX_SEATS } from "./capacity.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
 import { $, icon, esc, btn, ib, modal, popup, get, save, toast, person } from "./ui.js";
@@ -18,7 +19,7 @@ const main = $("main"),
 const theme = createTheme();
 function tint() {
   document.documentElement.classList.toggle("night", theme.resolved === "dark");
-  $('meta[name="theme-color"]').content = theme.resolved === "light" ? "#ffda42" : "#121630";
+  $('meta[name="theme-color"]').content = theme.resolved === "light" ? "#d0fb37" : "#19181b";
 }
 theme.subscribe(tint);
 tint();
@@ -59,7 +60,7 @@ function chrome() {
   document.body.className = r ? r.phase : "front";
   header.innerHTML =
     (r
-      ? ib("home", "back", "Leave game") + '<img class="brand" src="/frantic.svg" alt="Frantic">'
+      ? ib("home", "back", "Leave game") + '<img class="brand" src="/wordmark.webp" alt="Frantic">'
       : "") +
     "<nav>" +
     (!playing
@@ -256,7 +257,9 @@ function practice(opts) {
 function passForm() {
   popup(
     "Pass & play",
-    '<p>One phone, last player standing. Find one unused word in eight seconds. Pass the phone when it rings. Run out of time and you’re out.</p><form id="names"><div id="people"></div><div class="row">' +
+    "<p>One phone, up to " +
+      MAX_SEATS +
+      ' players. Find one unused word in eight seconds. Pass the phone when it rings. Run out of time and you’re out.</p><form id="names"><div id="people"></div><div class="row">' +
       btn("fewer", icon("minus") + "Remove", "text") +
       btn("more", icon("plus") + "Add player", "text") +
       '</div><div class="error" role="alert"></div><button class="btn primary">Start game</button></form>',
@@ -268,11 +271,11 @@ function passForm() {
 function playerLimits() {
   const count = $("#people").childElementCount;
   $('[data-action="fewer"]').disabled = count <= 2;
-  $('[data-action="more"]').disabled = count >= 8;
+  $('[data-action="more"]').disabled = count >= MAX_SEATS;
 }
 function addPerson(focus = true) {
   const index = $("#people").childElementCount + 1;
-  if (index <= 8)
+  if (index <= MAX_SEATS)
     $("#people").insertAdjacentHTML(
       "beforeend",
       '<label class="pass-player">' +
@@ -610,7 +613,7 @@ if (code && /^[A-Z0-9]{4}$/.test(code)) {
   const stored = get("seat." + code);
   if (stored) {
     main.innerHTML =
-      '<section class="count"><img class="start-racer" src="/runner.webp" alt=""><p>Returning to ' +
+      '<section class="count"><img class="start-cat" src="/cats/12.webp" alt=""><p>Returning to ' +
       code +
       "…</p></section>";
     enter("sync", "", code, stored).catch((err) => {

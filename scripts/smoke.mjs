@@ -155,7 +155,7 @@ try {
   await host.locator(".roster li").nth(1).waitFor();
   assert.equal(await action(guest, "start").count(), 0);
   const portraits = (page, parent) =>
-    page.locator(parent + " .avatar").evaluateAll((nodes) => nodes.map((n) => n.innerHTML));
+    page.locator(parent + " .avatar").evaluateAll((nodes) => nodes.map((n) => n.src));
   const lineup = await portraits(host, ".roster");
   assert.equal(new Set(lineup).size, 2);
   assert.deepEqual(await portraits(guest, ".roster"), lineup);
