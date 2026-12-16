@@ -9,6 +9,7 @@ import {
   lobby,
   how,
   openSettings,
+  openTrailer,
   invite,
   rulesForm,
   refreshOptions,
@@ -302,6 +303,7 @@ async function action(id, button) {
     return;
   }
   if (id === "help") return how();
+  if (id === "trailer") return openTrailer(enabled);
   if (id === "prefs") return openSettings(theme.preference, enabled, vibrate);
   if (id === "sound") {
     sound(!enabled);

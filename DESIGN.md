@@ -8,3 +8,5 @@ Keep the first screen focused on Frantic. The hero fills the opening phone viewp
 Pair the player's name with a tappable cat portrait. Expand the portrait to a compact chooser with visibly distinct selected and claimed cats. Keep the default path one step.
 
 Keep the home choices focused on hosting, joining and solo practice. Present credits as an illustrated menu below the fold. Make cat portraits appear promptly even on a cold phone connection. Give the reveal the energy of a gig poster with expressive award icons, the players’ cats, quick stamps and a clear scoreboard. Respect reduced motion.
+
+Offer Watch trailer beside Play solo. Let the film fill a dark, dismissible player with native controls. Open with the player's sound preference and stop playback on dismissal.

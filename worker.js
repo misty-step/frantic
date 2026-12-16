@@ -67,9 +67,37 @@ export class Table extends DurableObject {
 
 const guestKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
+// Static assets can return the entire MP4 even for Safari’s initial two-byte probe.
+async function trailer(request, assets) {
+  const file = await assets.fetch(request);
+  if (file.status !== 200 || file.headers.get("Content-Type") !== "video/mp4") return file;
+  const headers = new Headers(file.headers);
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
+  if (request.method !== "GET" || !range || (!range[1] && !range[2])) {
+    return new Response(file.body, { headers });
+  }
+  // The local assets binding can omit Content-Length. Derive it from the bytes then.
+  const length = Number(headers.get("Content-Length"));
+  const stream = length && range[1] === "0" && !range[2];
+  const data = stream ? null : await file.arrayBuffer();
+  const size = data?.byteLength ?? length;
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (start > end) {
+    return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + size } });
+  }
+  headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+  headers.set("Content-Length", String(end - start + 1));
+  const body = data ? new Uint8Array(data, start, end - start + 1) : file.body;
+  return new Response(body, { status: 206, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/trailer/")) return trailer(request, env.ASSETS);
     if (url.pathname === "/api/health") {
       return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev" });
     }

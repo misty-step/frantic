@@ -27,6 +27,7 @@ export function home() {
     "</div>" +
     '<div class="side">' +
     btn("solo", icon("solo", 20) + "Play solo", "text") +
+    btn("trailer", icon("play", 18) + "Watch trailer", "text", 'aria-haspopup="dialog"') +
     "</div></div></section>"
   );
 }
@@ -188,6 +189,35 @@ export function refreshOptions(s) {
       : "Outer ring shifts at 45s.";
   }
   if ($("#modeInfo")) $("#modeInfo").textContent = ruleText(s);
+}
+export function openTrailer(sound) {
+  // Choose once per viewing. Rotating the phone must not restart the film.
+  const vertical = matchMedia("(max-width: 810px), (pointer: coarse) and (max-height: 540px)").matches;
+  const src = vertical ? "/trailer/vertical-c942c85eef.mp4" : "/trailer/wide-60184a57dd.mp4";
+  popup(
+    "Launch trailer",
+    '<video controls playsinline aria-label="Frantic launch trailer"></video>',
+    vertical ? "trailer vertical" : "trailer",
+  );
+  const video = $("video", modal);
+  video.muted = !sound;
+  video.onerror = () => {
+    const message = document.createElement("p");
+    message.textContent = "Couldn’t load the trailer. Close and try again.";
+    video.replaceWith(message);
+  };
+  modal.addEventListener(
+    "close",
+    () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    },
+    { once: true },
+  );
+  video.src = src;
+  // Native controls remain available if the browser requires another play gesture.
+  video.play().catch(() => {});
 }
 export function openSettings(theme, sound, haptic) {
   popup(

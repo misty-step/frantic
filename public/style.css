@@ -312,6 +312,9 @@ dialog h2,
 .side button {
   font-size: 17px;
 }
+.side [data-action="trailer"] svg {
+  fill: currentColor;
+}
 .flags {
   height: 26px;
   background: repeating-conic-gradient(var(--ink) 0% 25%, var(--ground) 0% 50%) 50%/26px 26px;
@@ -480,6 +483,42 @@ dialog {
 }
 dialog[open] {
   animation: rise 0.2s var(--mb-ease-out);
+}
+dialog.trailer {
+  --frame: 16 / 9;
+  width: min(95vw, 1120px, max(244px, calc((94dvh - 56px) * var(--frame))));
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--night);
+  color: var(--cream);
+  box-shadow: 0 5px var(--violet);
+}
+.trailer.vertical {
+  --frame: 9 / 16;
+}
+.trailer::backdrop {
+  background: #080810da;
+}
+.trailer > .row {
+  height: 56px;
+  padding: 0 6px 0 16px;
+  margin: 0;
+}
+.trailer h2 {
+  font-size: 26px;
+  color: var(--lime);
+}
+.trailer video {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--frame);
+  max-height: calc(94dvh - 56px);
+  background: black;
+}
+.trailer p {
+  padding: 0 16px 16px;
 }
 dialog.rulebook[open] {
   display: flex;
