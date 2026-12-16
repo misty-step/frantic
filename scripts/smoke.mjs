@@ -1,4 +1,4 @@
-// node scripts/smoke.mjs http://127.0.0.1:8787 [--quick]
+// node scripts/smoke.mjs http://127.0.0.1:8787 [--quick] [--large]
 // This plays in real time. --quick plays one 30-second board instead of three.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -9,6 +9,8 @@ import { common, score, solve } from "../public/rules.js";
 const args = process.argv.slice(2);
 const origin = new URL(args.find((arg) => !arg.startsWith("--")) || "http://127.0.0.1:8787").origin;
 const rounds = args.includes("--quick") ? 1 : 3;
+const size = args.includes("--large") ? 6 : 4;
+const min = size === 6 ? 6 : 3;
 const out = process.env.FRANTIC_EVIDENCE || "test-results";
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -68,9 +70,9 @@ async function invitation(host, code) {
 
 async function readBoard(page) {
   const cells = page.locator(".live .tile span");
-  await cells.nth(15).waitFor();
+  await cells.nth(size * size - 1).waitFor();
   const letters = (await cells.allTextContents()).map((v) => v.toUpperCase());
-  assert.equal(letters.length, 16);
+  assert.equal(letters.length, size * size);
   return letters;
 }
 
@@ -118,7 +120,11 @@ async function inspect(page, [word, path]) {
   const traced = await page.locator(".review polyline").getAttribute("points");
   assert.equal(
     traced,
-    path.map((i) => [((i % 4) + 0.5) * 25, (Math.floor(i / 4) + 0.5) * 25].join(",")).join(" "),
+    path
+      .map((i) =>
+        [(((i % size) + 0.5) * 100) / size, ((Math.floor(i / size) + 0.5) * 100) / size].join(","),
+      )
+      .join(" "),
   );
   await page.waitForFunction(
     () => !document.querySelector("#def").textContent.startsWith("Looking up"),
@@ -148,10 +154,17 @@ try {
   assert.equal(await enter(guest, "Kit"), code);
   await host.locator(".roster li").nth(1).waitFor();
   assert.equal(await action(guest, "start").count(), 0);
+  const portraits = (page, parent) =>
+    page.locator(parent + " .avatar").evaluateAll((nodes) => nodes.map((n) => n.innerHTML));
+  const lineup = await portraits(host, ".roster");
+  assert.equal(new Set(lineup).size, 2);
+  assert.deepEqual(await portraits(guest, ".roster"), lineup);
   await action(host, "edit").tap();
-  for (const [field, value] of Object.entries({ mode: "classic", seconds: 30, rounds })) {
+  await host.locator('[data-field="size"][data-value="' + size + '"]').tap();
+  for (const [field, value] of Object.entries({ mode: "classic", min, seconds: 30, rounds })) {
     await host.locator('select[name="' + field + '"]').selectOption(String(value));
   }
+  await capture(host, "rules");
   await action(host, "saveRules").tap();
   await guest
     .locator("#setup")
@@ -163,7 +176,7 @@ try {
   for (let round = 1; round <= rounds; round++) {
     const [letters, second] = await Promise.all([readBoard(host), readBoard(guest)]);
     assert.deepEqual(second, letters);
-    const answers = [...solve(letters, 3)].sort(
+    const answers = [...solve(letters, min)].sort(
       ([a], [b]) =>
         Number(common(b)) - Number(common(a)) || Math.abs(a.length - 5) - Math.abs(b.length - 5),
     );
@@ -177,6 +190,7 @@ try {
       assert.deepEqual(await readBoard(host), letters);
       await find(host, shared[0]);
       await find(host, solo[0]);
+      assert.deepEqual(await portraits(host, "#field"), lineup.slice(1));
       await capture(host, "reconnected");
       await capture(guest, "guest");
     }
@@ -196,6 +210,7 @@ try {
           "0",
         ]);
         assert.equal(await page.locator(".scores strong").first().textContent(), "Rae");
+        assert.deepEqual(await portraits(page, ".scores"), lineup);
         await page.locator("#awards").getByText("Clash!", { exact: true }).waitFor();
       }),
     );
@@ -213,7 +228,7 @@ try {
   assert.equal(await guest.locator(".roster li").count(), 1);
   await leave(guest);
   assert.deepEqual(errors, []);
-  console.log("PASS", { origin, rounds, total, out });
+  console.log("PASS", { origin, rounds, size, min, total, out });
 } catch (error) {
   for (const [i, context] of contexts.entries()) {
     const page = context.pages()[0];

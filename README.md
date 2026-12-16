@@ -26,9 +26,10 @@ npm test
 npx playwright install chromium
 node scripts/smoke.mjs http://127.0.0.1:8787
 node scripts/variants.mjs http://127.0.0.1:8787
+node scripts/setup.mjs http://127.0.0.1:8787
 ```
 
-Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success.
+Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the runner, avatars, solo settings and grouped missed words.
 
 ## How it works
 
