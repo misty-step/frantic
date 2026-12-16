@@ -30,6 +30,8 @@
     />
     <link rel="stylesheet" href="/manaburn/src/manaburn.css" />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/results.css" />
+    <link rel="preload" href="/cats/portraits-3d61c29b97.webp" as="image" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -43,15 +45,46 @@
         <a class="studio" href="https://mistystep.io" target="_blank" rel="noopener noreferrer">
           <img src="/manaburn/src/mark-dark.svg" alt="" />Misty Step
         </a>
-        <div>
-          Built with
-          <a href="https://manaburn.mistystep.io" target="_blank" rel="noopener noreferrer"
-            >Manaburn</a
-          >
-          and
-          <a href="https://parlor.mistystep.io" target="_blank" rel="noopener noreferrer">Parlor</a>
-        </div>
-        <a href="/lexicon.txt" target="_blank" rel="noopener noreferrer">Dictionary credits</a>
+        <a
+          class="credit"
+          style="--paper: #ff805c; --tilt: -6deg"
+          href="https://manaburn.mistystep.io"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M13 2c1 6-6 7-5 12-2-1-2-3-2-5-7 10 5 16 12 11 5-4 3-11-1-14q1 4-2 5c2-4 0-7-2-9Z"
+            />
+            <path d="M10 21q-2-3 3-7 4 5 1 7" /></svg
+          >Manaburn
+        </a>
+        <a
+          class="credit"
+          style="--paper: #bfb3ff; --tilt: 6deg"
+          href="https://parlor.mistystep.io"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 20 7 21 2 6l11-4 2 4" />
+            <rect x="9" y="6" width="12" height="15" rx="1.5" />
+            <path d="m15 10 2.5 3.5L15 17l-2.5-3.5Z" fill="currentColor" /></svg
+          >Parlor
+        </a>
+        <a
+          class="credit"
+          style="--paper: var(--lime); --tilt: -4deg"
+          href="/lexicon.txt"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 6C9 4 6 4 2 4v14q6 0 10 2 4-2 10-2V4q-6 0-10 2v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"
+            /></svg
+          >Dictionary credits
+        </a>
       </div>
     </footer>
     <dialog id="modal"></dialog>

@@ -309,12 +309,6 @@ dialog h2,
   gap: 20px;
   margin-top: 20px;
 }
-.side i {
-  height: 18px;
-  width: 1px;
-  background: currentColor;
-  opacity: 0.4;
-}
 .side button {
   font-size: 17px;
 }
@@ -331,22 +325,70 @@ footer {
   color: var(--cream);
 }
 .credits {
-  padding: 38px 5% calc(38px + env(safe-area-inset-bottom));
+  padding: 36px 5% calc(40px + env(safe-area-inset-bottom));
   max-width: 1220px;
   margin: auto;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 32px;
-  font-size: 14px;
-  text-underline-offset: 4px;
+  gap: 10px 32px;
 }
 .credits .studio {
   margin-right: auto;
   min-height: 44px;
 }
-.credits a:hover {
+.credits .credit {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.credit svg {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  background: var(--paper);
+  color: var(--night);
+  stroke: currentColor;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2;
+  rotate: var(--tilt);
+  transition: transform 180ms var(--mb-ease-out);
+}
+.credit:after {
+  content: "↗";
+  font-size: 18px;
+  margin-left: auto;
+  color: #bbb9b1;
+}
+.credits a:hover,
+.credits a:focus-visible {
   color: var(--lime);
+}
+.credits a:focus-visible {
+  outline-color: var(--lime);
+}
+.credit:is(:hover, :focus-visible) svg {
+  transform: translateY(-3px) rotate(9deg);
+}
+@media (max-width: 920px) {
+  .credits {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 22px 7% calc(30px + env(safe-area-inset-bottom));
+  }
+  .credits .studio {
+    margin: 0 0 12px;
+  }
+  .credits .credit {
+    border-top: 1px dashed #fff5;
+    min-height: 65px;
+  }
 }
 body:not(.front) footer {
   display: none;
@@ -790,21 +832,17 @@ li strong {
   flex: none;
   height: auto;
   vertical-align: middle;
-  object-fit: contain;
+  aspect-ratio: 1;
+  object-fit: cover;
 }
 .count .avatar {
   animation: perk 1s ease-in-out infinite;
 }
-#people,
 .roster,
 .scores {
   max-height: clamp(176px, 36dvh, 380px);
   overflow-y: auto;
   scrollbar-width: thin;
-}
-#people {
-  padding: 4px 6px;
-  margin: 0 -6px;
 }
 .roster [aria-current] small:first-of-type {
   color: var(--accent);
@@ -823,16 +861,6 @@ li strong {
 }
 .roster strong,
 .scores strong {
-  min-width: 0;
-}
-.pass-player {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-}
-.pass-player input:not([type="checkbox"]) {
-  margin-top: 0;
   min-width: 0;
 }
 .host {
@@ -901,12 +929,6 @@ li strong {
 }
 .player-stat > div {
   min-width: 0;
-}
-.player-stat .avatar {
-  width: clamp(24px, 8vw, 34px);
-}
-.player-stat:has(.avatar) b {
-  font-size: 16px;
 }
 .stats > div:last-child {
   text-align: right;
@@ -1136,8 +1158,7 @@ li strong {
   width: min(100%, 440px);
   overflow-wrap: anywhere;
 }
-.count .avatar,
-.champion .avatar {
+.count .avatar {
   width: min(144px, 30vw);
   height: auto;
   display: block;
@@ -1342,18 +1363,6 @@ li strong {
     min-height: 60px;
     font-size: 27px;
   }
-  .credits {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-  }
-  .credits > *,
-  .credits > div a {
-    line-height: 44px;
-  }
-  .credits {
-    padding: 20px 24px calc(24px + env(safe-area-inset-bottom));
-  }
   .flags {
     height: 20px;
     background-size: 20px 20px;
@@ -1393,9 +1402,6 @@ li strong {
   }
   nav {
     gap: 2px;
-  }
-  .side {
-    gap: 13px;
   }
   .side button {
     font-size: 16px;
@@ -1441,7 +1447,6 @@ li strong {
   }
 }
 @media (max-width: 365px) {
-  .side,
   .share {
     gap: 9px;
   }
@@ -1475,8 +1480,7 @@ li strong {
   }
 }
 
-.night .cover img,
-.night .start-cat {
+.night .cover img {
   filter: drop-shadow(0 0 1px #fff8);
 }
 @media (min-width: 811px) {
@@ -1589,12 +1593,7 @@ li strong {
   color: var(--accent);
   padding-left: 2px;
 }
-.start-cat {
-  width: min(172px, 36vw, 22svh);
-  display: block;
-  margin: 0 auto 20px;
-  animation: perk 1.35s ease-in-out infinite;
-}
+
 .float {
   position: fixed;
   pointer-events: none;

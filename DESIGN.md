@@ -6,3 +6,5 @@ An immediate tick on each selection, a rising pitched run with room for long wor
 Keep the first screen focused on Frantic. The hero fills the opening phone viewport. Keep the entire footer, including its checkerboard edge and studio credit, below the fold until the player scrolls. Show one left-to-right race against the clock with a cat at the moving edge. Center the countdown in the viewport. Use small, legible pictograms, a compact rule summary, and progressive disclosure for setup. Carry the photocopied ink treatment into a cast of distinct cat portraits, one per seat.
 
 Pair the player's name with a tappable cat portrait. Expand the portrait to a compact chooser with visibly distinct selected and claimed cats. Keep the default path one step.
+
+Keep the home choices focused on hosting, joining and solo practice. Present credits as an illustrated menu below the fold. Make cat portraits appear promptly even on a cold phone connection. Give the reveal the energy of a gig poster with expressive award icons, the players’ cats, quick stamps and a clear scoreboard. Respect reduced motion.

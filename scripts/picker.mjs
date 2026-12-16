@@ -67,8 +67,10 @@ try {
   await host.locator(".roster li").nth(2).waitFor();
   for (const p of [host, b]) {
     assert.deepEqual(
-      await p.locator(".roster img").evaluateAll((els) => els.map((el) => el.getAttribute("src"))),
-      [12, 5, 21].map((i) => "/cats/" + i + ".webp"),
+      await p
+        .locator(".roster img")
+        .evaluateAll((els) => els.map((el) => Number(el.dataset.portrait))),
+      [12, 5, 21],
     );
   }
   await snap(host, "lobby");

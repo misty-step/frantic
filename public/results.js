@@ -14,9 +14,40 @@ import {
   update,
   icon,
 } from "./ui.js";
+import { avatar } from "./avatars.js";
 import { cue } from "./feel.js";
 import { solve, rarity } from "./rules.js";
 import { definition } from "./definitions.js";
+
+// Single-ink cuts for the headline, the on-stage awards and their printed recap.
+const cuts = {
+  trophy:
+    "M9 4h22v4h7v5q0 10-11 11l-5 3v4h7v5H11v-5h7v-4l-5-3Q2 23 2 13V8h7ZM9 12H6q0 6 5 7Zm22 0-2 7q5-1 5-7ZM20 7l-2 5-5 .2 4 3.5-1.4 5 4.4-3 4.6 3-1.6-5 4-3.5-5-.2Z",
+  clash:
+    "M2 9l11 4L12 2l8 9L30 1l-2 12 11-4-6 11 6 8-12-1 2 11-9-8-9 9 2-12-12 3 6-10Zm16 4-3 9 5-1-1 7 8-11-5 1 3-6Z",
+  galaxy:
+    "M20 4a16 16 0 0 1 16 16 16 16 0 0 1-16 16 16 16 0 0 1-16-16A16 16 0 0 1 20 4Zm-1 5-2 9-8 4 9 1 4 9 1-10 8-4-9-1Z",
+  hive: "M19 1l9 5v10l-9 5-9-5V6ZM10 18l9 5v10l-9 5-9-5V23Zm20 0 9 5v10l-9 5-9-5V23ZM11 23l4 3v5l-4 2-5-2v-5Z",
+  goblin:
+    "M1 7l13 6 6-4 6 4 13-6-6 19-13 10L7 26Zm7 10 3 6 7 1-3-5Zm24 0-7 2-3 5 7-1Zm-17 9 2 4 2-4zm6 0 2 4 2-4Z",
+  speed: "M23 2h13L24 15h11L11 39l6-17H9Zm-18 6h11l-2 4H4Zm-4 8h10l-2 4H0Zm3 9h9l-2 4H3Z",
+};
+function seal(kind) {
+  return `<span class="seal seal-${kind}" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><path fill="currentColor" fill-rule="evenodd" d="${cuts[kind]}"/></svg></span>`;
+}
+function stageCats(r, a) {
+  const cats = a.seats.map((seat) => {
+    const p = person(r, seat);
+    return avatar(p.cat ?? p.seat);
+  });
+  return (
+    '<div class="stage-cats" aria-hidden="true">' +
+    cats[0] +
+    seal(a.kind) +
+    (cats[1] || "") +
+    "</div>"
+  );
+}
 
 export function highlights(r) {
   const finds = r.words,
@@ -29,13 +60,16 @@ export function highlights(r) {
   const duplicates = [...new Map(finds.filter((w) => w.clash).map((w) => [w.word, w])).values()];
   duplicates.sort((a, b) => b.word.length - a.word.length || count(b) - count(a));
   for (const duplicate of duplicates.slice(0, 3)) {
-    const caught = finds.filter((w) => w.word === duplicate.word).map(p);
+    const shared = finds.filter((w) => w.word === duplicate.word);
+    const caught = shared.map(p);
     const names =
       caught.length > 3
         ? caught.slice(0, 2).join(" + ") + " and " + (caught.length - 2) + " others"
         : caught.join(" + ");
     entries.push({
       title: "Clash!",
+      kind: "clash",
+      seats: shared.slice(0, 2).map((w) => w.seat),
       text: duplicate.word,
       sub: names + " · 0 points",
       word: duplicate,
@@ -45,6 +79,8 @@ export function highlights(r) {
   if (prize)
     entries.push({
       title: "Galaxy Brain",
+      kind: "galaxy",
+      seats: [prize.seat],
       text: prize.word,
       sub: p(prize) + " · Longest scoring word",
       word: prize,
@@ -54,6 +90,8 @@ export function highlights(r) {
     const a = best(players, collisions);
     entries.push({
       title: "Hive Mind",
+      kind: "hive",
+      seats: [a.seat],
       text: a.name,
       sub: collisions(a) + " shared word" + (collisions(a) > 1 ? "s" : ""),
     });
@@ -65,6 +103,8 @@ export function highlights(r) {
   if (rare && rare !== prize && rarity(rare.word) > 50)
     entries.push({
       title: "Lexicon Goblin",
+      kind: "goblin",
+      seats: [rare.seat],
       text: rare.word,
       sub: p(rare) + " · Rarest scoring word",
       word: rare,
@@ -73,6 +113,8 @@ export function highlights(r) {
   if (speed?.count && players.length > 1)
     entries.push({
       title: "Speed Demon",
+      kind: "speed",
+      seats: [speed.seat],
       text: speed.name,
       sub:
         ((speed.count * 60) / r.settings.seconds).toFixed(1).replace(/\.0$/, "") +
@@ -136,11 +178,13 @@ function spotlight(r) {
     if (r.round === r.settings.rounds) cue("victory");
     return;
   }
-  const clash = a.title === "Clash!";
+  const clash = a.kind === "clash";
   holder.innerHTML =
     '<div class="spot ' +
     (clash ? "clash" : "") +
-    '"><div class="label">' +
+    '">' +
+    stageCats(r, a) +
+    '<div class="label">' +
     a.title +
     "</div><h2>" +
     esc(a.text) +
@@ -184,9 +228,9 @@ function group(r) {
 }
 function words(r) {
   const tabs = [
-    ["all", "Found"],
-    ...(r.players.length > 1 ? [["mine", "Yours"]] : []),
-    ["missed", "Missed"],
+    ["all", "Found", "check"],
+    ...(r.players.length > 1 ? [["mine", "Yours", "solo"]] : []),
+    ["missed", "Missed", "book"],
   ];
   const seen = new Set(),
     groups = new Map();
@@ -225,7 +269,9 @@ function words(r) {
   $("#archive").innerHTML =
     '<div class="segments">' +
     tabs
-      .map(([v, k]) => btn("filter-" + v, k, "opt", 'aria-pressed="' + (tab === v) + '"'))
+      .map(([v, k, symbol]) =>
+        btn("filter-" + v, icon(symbol, 16) + k, "opt", 'aria-pressed="' + (tab === v) + '"'),
+      )
       .join("") +
     "</div><small>" +
     (results.length ? "Tap a word for its path and meaning." : "No words here yet.") +
@@ -249,7 +295,9 @@ export function results(r, show) {
           : "It’s a tie!"
         : "Round " + r.round + " results";
     $("main").innerHTML =
-      '<section class="panel results"><div id="spot"></div><div class="label">' +
+      '<section class="panel results"><div id="spot"></div><div class="score-title">' +
+      seal("trophy") +
+      '<div><div class="label">' +
       (solo
         ? "Practice"
         : final
@@ -257,12 +305,14 @@ export function results(r, show) {
           : "Standings · Round " + r.round + "/" + r.settings.rounds) +
       "</div><h1>" +
       title +
-      "</h1>" +
+      "</h1></div></div>" +
       '<ul class="scores">' +
       players
         .map(
           (p) =>
-            "<li>" +
+            (winners.includes(p) && !solo && winners.length === 1
+              ? '<li class="leader">'
+              : "<li>") +
             nameTag(p) +
             "<small>" +
             p.count +
@@ -285,11 +335,15 @@ export function results(r, show) {
       );
     entries = highlights(r);
     $("#awards").innerHTML = entries.length
-      ? '<div class="label">Highlights</div>' +
+      ? '<div class="label">' +
+        icon("bolt", 17) +
+        "Highlights</div>" +
         entries
           .map(
             (a) =>
-              "<div><strong>" +
+              '<div class="award">' +
+              seal(a.kind) +
+              "<strong>" +
               a.title +
               "</strong><b>" +
               esc(a.text) +
@@ -308,10 +362,15 @@ export function results(r, show) {
   update(
     $("#again"),
     (solo
-      ? btn("again", "Play again", "btn primary") + btn("solo", "Change settings", "text")
+      ? btn("again", icon("rotate") + " Play again", "btn primary") +
+        btn("solo", icon("settings", 17) + " Change settings", "text")
       : r.host === r.me
-        ? btn(final ? "rematch" : "next", final ? "Back to lobby" : "Next round", "btn primary")
-        : "<p>Waiting for the host…</p>") + btn("home", "Leave game", "text"),
+        ? btn(
+            final ? "rematch" : "next",
+            final ? icon("group") + " Back to lobby" : "Next round " + icon("arrow"),
+            "btn primary",
+          )
+        : "<p>Waiting for the host…</p>") + btn("home", icon("back", 17) + " Leave game", "text"),
   );
 }
 export function resultAction(r, id) {

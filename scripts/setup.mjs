@@ -59,17 +59,11 @@ try {
   await page.locator("footer").scrollIntoViewIfNeeded();
   await pause(650);
   await page.evaluate(() => scrollTo(0, 0));
-  await tap("pass");
-  await tap("more");
-  await tap("more");
-  assert.equal(
-    new Set(
-      await page.locator("#people .avatar").evaluateAll((nodes) => nodes.map((n) => n.src)),
-    ).size,
-    4,
-  );
-  await snap("team");
-  await tap("close");
+  assert.deepEqual(await page.locator(".home button").allTextContents(), [
+    "Host a game",
+    "Join a game",
+    "Play solo",
+  ]);
   await tap("solo");
   await page.locator(".board-sizes").waitFor();
   assert.equal(await page.locator("[name=quake]").isVisible(), false);

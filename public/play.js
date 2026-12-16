@@ -84,8 +84,7 @@ function celebrate(r, w) {
   });
 }
 export function play(r, now, submit) {
-  const hot = r.kind === "pass",
-    me = person(r, r.me);
+  const me = person(r, r.me);
   const spectate = !me?.playing;
   const solo = r.kind === "solo";
   let n = Math.max(0, Math.ceil((r.ends - now) / 1000));
@@ -104,35 +103,33 @@ export function play(r, now, submit) {
         '<section class="count">' +
         avatar(me.cat ?? me.seat) +
         '<div class="label">' +
-        (hot ? esc(me.name) + " · 8 seconds" : "Round " + r.round + " of " + r.settings.rounds) +
+        "Round " +
+        r.round +
+        " of " +
+        r.settings.rounds +
         '</div><h1 id="countdown"></h1><p>' +
-        (hot
-          ? "Find one word, then pass the phone."
-          : r.settings.mode === "dibs"
-            ? "First Dibs · Claim words before anyone else."
-            : solo
-              ? "Race the clock."
-              : "Only unique words score.") +
+        (r.settings.mode === "dibs"
+          ? "First Dibs · Claim words before anyone else."
+          : solo
+            ? "Race the clock."
+            : "Only unique words score.") +
         "</p></section>";
     } else {
       const fog =
         r.settings.fog && (r.round > 1 || r.settings.rounds === 1)
           ? [1, r.settings.size * 2, r.board.length - 2]
           : [];
-      const meta = hot
-        ? esc(me.name)
-        : solo
-          ? "Solo"
-          : spectate
-            ? "Watching"
-            : "Round " + r.round + "/" + r.settings.rounds;
+      const meta = solo
+        ? "Solo"
+        : spectate
+          ? "Watching"
+          : "Round " + r.round + "/" + r.settings.rounds;
       main.innerHTML =
         '<section class="game"><div class="stats"><div class="player-stat">' +
-        (hot ? avatar(me.cat ?? me.seat) : "") +
         "<div><small>" +
         meta +
         '</small><b id="found"></b></div></div><div id="clock"></div><div><small>' +
-        (hot ? "Still in" : r.settings.mode === "classic" && !solo ? "In play" : "Points") +
+        (r.settings.mode === "classic" && !solo ? "In play" : "Points") +
         '</small><b id="points"></b></div></div>' +
         '<div class="meter" aria-hidden="true"><i>' +
         avatar(me.cat ?? me.seat) +
@@ -212,7 +209,6 @@ export function play(r, now, submit) {
             }
           },
         });
-      if (hot) say("Go!", "hit");
     }
   }
   if (stage === "count") {
@@ -245,8 +241,8 @@ export function play(r, now, submit) {
     Math.min(1, Math.max(0, (now - r.starts) / (r.ends - r.starts))),
   );
   const active = r.players.filter((p) => p.playing);
-  update($("#found"), hot ? "Turn " + r.roundId : me.count + " word" + (me.count === 1 ? "" : "s"));
-  update($("#points"), hot ? String(active.length) : String(me.points));
+  update($("#found"), me.count + " word" + (me.count === 1 ? "" : "s"));
+  update($("#points"), String(me.points));
   update(
     $("#perks"),
     [
@@ -264,7 +260,7 @@ export function play(r, now, submit) {
       .map((t) => "<b>" + t + "</b>")
       .join(""),
   );
-  if (!hot && r.settings.mode === "dibs" && r.words.length > seen) {
+  if (r.settings.mode === "dibs" && r.words.length > seen) {
     const w = r.words.at(-1);
     if (w.seat !== r.me) say(escName(r, w) + " claimed", "bad", w.word);
   }
@@ -274,13 +270,11 @@ export function play(r, now, submit) {
       btn("submit", "Submit " + icon("check", 18), "text")
     : spectate
       ? "You’re in next round."
-      : hot
-        ? "Find a new word!"
-        : r.words.length
-          ? r.settings.mode === "dibs"
-            ? "Claimed words"
-            : "Your words"
-          : "Swipe or tap · " + r.settings.min + "+ letters";
+      : r.words.length
+        ? r.settings.mode === "dibs"
+          ? "Claimed words"
+          : "Your words"
+        : "Swipe or tap · " + r.settings.min + "+ letters";
   update($("#hint"), hint);
   const listKey = [r.roundId, r.me, r.words.length, r.words.at(-1)?.word].join(":");
   if (fresh || lastClaim !== listKey) {
@@ -302,19 +296,19 @@ export function play(r, now, submit) {
         .join(""),
     );
   }
-  if (!hot)
-    update(
-      $("#field"),
-      active
-        .filter((p) => p.seat !== r.me)
-        .map((p) => "<small>" + avatar(p.cat ?? p.seat) + esc(p.name) + " <b>" + p.count + "</b></small>")
-        .join(""),
-    );
+  update(
+    $("#field"),
+    active
+      .filter((p) => p.seat !== r.me)
+      .map(
+        (p) =>
+          "<small>" + avatar(p.cat ?? p.seat) + esc(p.name) + " <b>" + p.count + "</b></small>",
+      )
+      .join(""),
+  );
   update(
     $("#finish"),
-    !hot && (solo || (active.length === 1 && r.me === r.host))
-      ? btn("finish", "Finish round", "text")
-      : "",
+    solo || (active.length === 1 && r.me === r.host) ? btn("finish", "Finish round", "text") : "",
   );
 }
 function escName(r, w) {

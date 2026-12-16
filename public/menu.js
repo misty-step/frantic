@@ -27,8 +27,6 @@ export function home() {
     "</div>" +
     '<div class="side">' +
     btn("solo", icon("solo", 20) + "Play solo", "text") +
-    "<i></i>" +
-    btn("pass", icon("pass", 20) + "Pass & play", "text") +
     "</div></div></section>"
   );
 }
@@ -217,7 +215,7 @@ export function how() {
       "<div><strong>FAST</strong><p>Link at least three letters, even diagonally. Lift to play. Trace back to undo.</p></div></div>" +
       "<p>Use each tile once per word. Swipe through neighboring tiles or tap them in order. Qu counts as two letters. When tapping, tap the last tile again to submit.</p>" +
       "<table><tr><th>Letters</th><td>3–4</td><td>5</td><td>6</td><td>7</td><td>8+</td></tr><tr><th>Points</th><td>1</td><td>2</td><td>3</td><td>5</td><td>11</td></tr></table>" +
-      "<p>In <b>First Dibs</b>, the first person to claim a word keeps it. In <b>Pass & play</b>, take turns on one phone. You have eight seconds to find a fresh word.</p>" +
+      "<p>In <b>First Dibs</b>, the first person to claim a word keeps it.</p>" +
       "<small>Keyboard play uses arrow keys to move, Space to select, Enter to submit, Backspace to undo and Escape to clear.</small>" +
       btn("close", "Got it", "btn primary"),
   );

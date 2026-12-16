@@ -15,7 +15,7 @@ Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a
 - **First Dibs** gives each word to the first valid claim the room receives.
 - **Bounty** hides a word worth ten extra points. The blanks tell you its length.
 - **Golden tile** doubles the base score of words that use it. **Board quake** shifts the perimeter clockwise after 45 seconds. **Fog** hides tiles until you get close. These twists start in round two, or immediately in a one-round game.
-- **Solo** runs a practice round on one device. **Pass & play** supports 2–24 players and gives each player eight seconds to find an unused word and pass the phone. Last player standing wins.
+- **Solo** runs a practice round on one device.
 
 ## Run and test
 
@@ -29,9 +29,10 @@ node scripts/variants.mjs http://127.0.0.1:8787
 node scripts/setup.mjs http://127.0.0.1:8787
 node scripts/party.mjs http://127.0.0.1:8787
 node scripts/picker.mjs http://127.0.0.1:8787
+node scripts/portraits.mjs http://127.0.0.1:8787
 ```
 
-Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, avatars, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.
+Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.
 
 ## How it works
 
@@ -52,3 +53,7 @@ node scripts/smoke.mjs https://frantic.mistystep.io --quick
 ```
 
 Check the health revision against master and repeat a multiplayer round. Keep the previous compatible Worker version available for rollback.
+
+## Portraits
+
+The picker, game and results use one preloaded strip of 24 portraits. For new artwork, replace the numbered WebP sources in public/cats, run `node scripts/cats.mjs` and use the printed fingerprinted filename in public/index.html and public/avatars.js. The portraits walkthrough measures transfer size and time from opening the host form to decoding the entire picker on a simulated 4 Mbps connection after home loads.

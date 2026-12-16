@@ -1,0 +1,256 @@
+/* Cut paper, just two inks per sticker. */
+.results .seal {
+  width: 39px;
+  aspect-ratio: 1;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--night);
+  background: var(--lime);
+  clip-path: polygon(
+    49% 0,
+    58% 12%,
+    75% 3%,
+    78% 20%,
+    97% 23%,
+    88% 39%,
+    100% 50%,
+    87% 61%,
+    96% 78%,
+    78% 80%,
+    74% 97%,
+    59% 88%,
+    48% 100%,
+    39% 87%,
+    21% 97%,
+    20% 80%,
+    2% 74%,
+    12% 59%,
+    0 48%,
+    13% 39%,
+    4% 22%,
+    22% 19%,
+    23% 2%,
+    39% 12%
+  );
+}
+.seal svg {
+  width: 60%;
+  height: 60%;
+}
+.results .seal-clash {
+  background: #ff785b;
+}
+.results .seal-goblin {
+  background: var(--violet);
+  color: var(--cream);
+}
+.results .seal-galaxy {
+  background: #bbb2ff;
+  color: var(--night);
+}
+.results .seal-trophy {
+  width: clamp(55px, 16vw, 76px);
+  rotate: -9deg;
+}
+.score-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 0 0 14px;
+  border-bottom: 2px solid;
+}
+.score-title > div {
+  min-width: 0;
+}
+.score-title h1 {
+  margin: 4px 0 0;
+  font-size: clamp(36px, 11.6vw, 53px);
+}
+.results .scores li {
+  gap: 8px;
+  border-bottom: 0;
+}
+.scores .leader {
+  background: var(--lime);
+  color: var(--night);
+  padding-inline: 7px;
+}
+.scores .leader small,
+.scores .leader > span {
+  color: var(--night);
+}
+.scores .leader > b {
+  background: var(--night);
+  color: var(--cream);
+  text-align: center;
+  padding-inline: 7px;
+  rotate: 3deg;
+}
+.results .scores {
+  border-bottom: 2px solid;
+}
+#again .btn {
+  gap: 12px;
+}
+#again p {
+  margin-top: 16px;
+}
+#again .text {
+  font-size: 14px;
+  gap: 5px;
+  margin-inline: 6px;
+}
+#archive .opt {
+  gap: 6px;
+  border-radius: 4px;
+}
+#archive .chip {
+  border-radius: 3px;
+}
+#awards .label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 24px 0 10px;
+}
+#awards > div.award:not(.label) {
+  grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: center;
+}
+#awards .seal {
+  grid-row: span 2;
+}
+#awards .award small {
+  grid-column: 2 / -1;
+}
+#awards .award b {
+  font: 23px/1 var(--display);
+  text-transform: uppercase;
+}
+#awards .award strong {
+  font-size: 15px;
+  line-height: 1.15;
+}
+#spot:not(:empty) {
+  margin-bottom: 8px;
+}
+.results .spot {
+  border-radius: 9px;
+  padding: 13px 10px 15px;
+  background-image: radial-gradient(#fff2 1.1px, transparent 1.2px);
+  background-size: 7px 7px;
+}
+.results .spot h2 {
+  margin: 8px auto;
+  font-size: clamp(38px, 11vw, 52px);
+}
+.results .spot p {
+  font-size: 15px;
+}
+.results .spot.clash .label {
+  font-size: 26px;
+  line-height: 1;
+}
+.results .spot:not(.clash) .label {
+  display: inline-block;
+  background: var(--lime);
+  color: var(--night);
+  rotate: -3deg;
+  font: 25px/1 var(--display);
+  padding: 4px 10px;
+  letter-spacing: 0.035em;
+}
+.stage-cats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  margin-bottom: 9px;
+}
+.stage-cats .avatar {
+  width: 64px;
+  rotate: -9deg;
+}
+.stage-cats .avatar:last-child {
+  rotate: 9deg;
+}
+.stage-cats .seal {
+  width: 56px;
+  margin-inline: -7px;
+  z-index: 1;
+  rotate: 7deg;
+}
+.stage-cats .seal-goblin {
+  background: var(--lime);
+  color: var(--night);
+}
+@media (max-width: 365px) {
+  .results .scores li {
+    gap: 5px;
+    font-size: 15px;
+  }
+  .scores small {
+    font-size: 12px;
+  }
+  #archive .opt {
+    gap: 3px;
+  }
+  #again .text {
+    margin-inline: 4px;
+  }
+  #awards .award strong {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .score-title .seal,
+  .stage-cats .seal {
+    animation: print-seal 0.42s var(--mb-ease-out) 0.09s backwards;
+  }
+  .stage-cats .avatar {
+    --entrance: -60px;
+    animation: meet 0.36s var(--mb-ease-out) backwards;
+  }
+  .stage-cats .avatar:last-child {
+    --entrance: 60px;
+  }
+  .results .spot.clash .label {
+    animation-delay: 0.12s;
+    animation-fill-mode: backwards;
+  }
+  .results .spot.clash h2:after {
+    animation-delay: 0.27s;
+  }
+  .results .scores .avatar {
+    transition: rotate 0.16s var(--mb-ease-out);
+  }
+  .scores li:hover .avatar {
+    rotate: -10deg;
+  }
+}
+@keyframes meet {
+  0% {
+    translate: var(--entrance) 0;
+    opacity: 0;
+  }
+  68% {
+    translate: calc(var(--entrance) * -0.15) 0;
+  }
+  100% {
+    translate: 0;
+  }
+}
+@keyframes print-seal {
+  0% {
+    transform: scale(0.2) rotate(-30deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.13) rotate(5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}

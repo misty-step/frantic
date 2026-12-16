@@ -61,7 +61,7 @@ async function enter(p, i) {
 async function portraits(p, selector) {
   const cats = await p.locator(selector + " .avatar").evaluateAll(async (imgs) => {
     await Promise.all(imgs.map((img) => img.decode()));
-    return imgs.map((img) => img.src);
+    return imgs.map((img) => getComputedStyle(img).objectPosition);
   });
   assert.equal(new Set(cats).size, MAX_SEATS);
   return cats;
@@ -69,13 +69,10 @@ async function portraits(p, selector) {
 try {
   await host.goto(origin);
   await snap(host, "home");
-  await tap(host, "pass");
-  for (let i = 2; i < MAX_SEATS; i++) await tap(host, "more");
-  assert.ok(await host.isDisabled("[data-action=more]"));
-  const cast = await portraits(host, "#people");
-  await snap(host, "pass");
-  await tap(host, "close");
   await tap(host, "host");
+  await host.tap("#portrait button");
+  const cast = await portraits(host, "#cats");
+  await host.tap("#portrait button");
   await enter(host, 0);
   await tap(host, "edit");
   for (const [key, value] of [
@@ -97,7 +94,9 @@ try {
     .waitFor();
   for (const p of [host, last])
     assert.deepEqual(new Set(await portraits(p, ".roster")), new Set(cast));
-  const lastCat = await last.locator(".roster [aria-current] img").getAttribute("src");
+  const lastCat = await last
+    .locator(".roster [aria-current] img")
+    .evaluate((el) => getComputedStyle(el).objectPosition);
   for (const p of [host, last]) {
     const mine = await p.locator(".roster [aria-current]").boundingBox();
     const roster = await p.locator(".roster").boundingBox();
@@ -116,7 +115,10 @@ try {
   assert.equal(own.words.length, 2);
   await last.reload();
   await last.waitForSelector(".live");
-  assert.equal(await last.locator(".meter img").getAttribute("src"), lastCat);
+  assert.equal(
+    await last.locator(".meter img").evaluate((el) => getComputedStyle(el).objectPosition),
+    lastCat,
+  );
   assert.equal(await last.locator("#list .find").count(), 2);
   await snap(last, "reconnected");
   await tap(last, "rotate");

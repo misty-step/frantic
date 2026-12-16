@@ -14,12 +14,26 @@ test("every Parlor seat has its own portrait, including the last seat", () => {
     assert.equal(parseSeatIndex(i).ok, true);
     assert.equal(allocateSeat(seats).value, i);
     seats.push(i);
-    const [, path] = avatar(i).match(/src="([^"]+)"/);
+    const path = "/cats/" + i + ".webp";
     const image = readFileSync(new URL("../public" + path, import.meta.url));
     assert.equal(image.toString("ascii", 8, 12), "WEBP");
     portraits.add(createHash("sha256").update(image).digest("hex"));
   }
   assert.equal(portraits.size, MAX_SEATS);
+  const cells = seats.map((i) => avatar(i).match(/object-position:([0-9.]+)%/)[1]);
+  assert.equal(new Set(cells).size, MAX_SEATS);
+  assert.equal(cells[0], "0");
+  assert.equal(cells.at(-1), "100");
+  const [, sprite] = avatar(0).match(/src="([^"]+)"/);
+  const strip = readFileSync(new URL("../public" + sprite, import.meta.url));
+  assert.equal(
+    createHash("sha256").update(strip).digest("hex").slice(0, 10),
+    sprite.split("-")[1].split(".")[0],
+  );
+  assert.ok(strip.length < 160000);
+  assert.ok(
+    readFileSync(new URL("../public/index.html", import.meta.url), "utf8").includes(sprite),
+  );
   assert.equal(parseSeatIndex(MAX_SEATS).ok, false);
   assert.equal(allocateSeat(seats).error.capacity, MAX_SEATS);
 });
