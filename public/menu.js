@@ -249,7 +249,9 @@ export function entry(kind, code = "", name = get("name")) {
         : '<label class="field">Room code<input class="code-input" name="code" required autocapitalize="characters" autocomplete="off" maxlength="4" minlength="4" spellcheck="false" placeholder="ABCD" value="' +
           esc(code) +
           '"></label>') +
+      '<div class="identity"><div id="portrait"></div>' +
       nickname(name) +
+      '</div><div id="cats" role="group" aria-label="Choose your cat" hidden></div>' +
       '<p class="error" role="alert"></p><button class="btn primary">' +
       (host ? "Create room" : "Join game") +
       icon("arrow") +

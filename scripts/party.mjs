@@ -53,7 +53,7 @@ const tap = (p, action) =>
     .tap();
 async function enter(p, i) {
   await p.fill("#nickname", names[i]);
-  await p.tap("#entry button");
+  await p.tap("#entry .primary");
   await p.waitForSelector(".roster");
   code = await p.textContent(".invite h1");
   keys[i] = await p.evaluate((id) => localStorage.getItem("frantic.seat." + id), code);
@@ -95,7 +95,9 @@ try {
     .locator(".roster li")
     .nth(MAX_SEATS - 1)
     .waitFor();
-  for (const p of [host, last]) assert.deepEqual(await portraits(p, ".roster"), cast);
+  for (const p of [host, last])
+    assert.deepEqual(new Set(await portraits(p, ".roster")), new Set(cast));
+  const lastCat = await last.locator(".roster [aria-current] img").getAttribute("src");
   for (const p of [host, last]) {
     const mine = await p.locator(".roster [aria-current]").boundingBox();
     const roster = await p.locator(".roster").boundingBox();
@@ -114,7 +116,7 @@ try {
   assert.equal(own.words.length, 2);
   await last.reload();
   await last.waitForSelector(".live");
-  assert.equal(await last.locator(".meter img").getAttribute("src"), "/cats/23.webp");
+  assert.equal(await last.locator(".meter img").getAttribute("src"), lastCat);
   assert.equal(await last.locator("#list .find").count(), 2);
   await snap(last, "reconnected");
   await tap(last, "rotate");

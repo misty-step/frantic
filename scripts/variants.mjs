@@ -32,7 +32,7 @@ const select = (p, k, v) =>
     : p.locator('select[name="' + k + '"]').selectOption(String(v));
 const enter = async (p, n) => {
   await p.locator("#nickname").fill(n);
-  await p.locator("#entry button").tap();
+  await p.locator("#entry .primary").tap();
   await p.locator("#lobby").waitFor();
 };
 try {

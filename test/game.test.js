@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { move, newRoom } from "../game.js";
+import { move, newRoom, availability } from "../game.js";
 import { advance, deal, defaults, settle, submit } from "../public/round.js";
 import { pathWord, quake, score, solve } from "../public/rules.js";
 
@@ -210,4 +210,27 @@ test("disconnected host yields to present player, then rejoins the frozen match"
   assert.equal(restored.words[0].word, word);
   assert.equal(restored.phase, "playing");
   assert.throws(() => a("join", { name: "Ace" }, room.expires + 1), /closed/);
+});
+
+test("cat claims are exclusive, persist on recovery and are released on removal", () => {
+  const { room, a, b, command } = open();
+  const host = a("sync").players[0].cat;
+  const pick = (host + 1) % 24;
+  assert.equal(b("join", { name: "Bee", cat: pick }).players[1].cat, pick);
+  assert.equal(b("join", { name: "Bee", cat: host }).players[1].cat, pick);
+  for (const cat of [pick, host, -1, 24, "1", 1.2, null])
+    assert.throws(() => command(3, "join", { name: "Sky", cat }), /cat/);
+  assert.equal(room.members.length, 2);
+  const third = command(3, "join", { name: "Sky", cat: pick, automatic: true });
+  assert.equal(new Set(third.players.map((p) => p.cat)).size, 3);
+  a("remove", { seat: 1 });
+  assert.equal(command(4, "join", { name: "Sun", cat: pick }).players.at(-1).cat, pick);
+});
+
+test("legacy seats keep their cats and availability exposes only portrait numbers", () => {
+  const { room, b } = open();
+  delete room.members[0].cat;
+  assert.deepEqual(availability(room, "private-key-1"), { taken: [0], mine: 0 });
+  assert.deepEqual(availability(room, "stranger"), { taken: [0], mine: null });
+  assert.throws(() => b("join", { name: "Bee", cat: 0 }), /claimed/);
 });

@@ -102,7 +102,7 @@ export function play(r, now, submit) {
     if (stage === "count") {
       main.innerHTML =
         '<section class="count">' +
-        avatar(me.seat) +
+        avatar(me.cat ?? me.seat) +
         '<div class="label">' +
         (hot ? esc(me.name) + " · 8 seconds" : "Round " + r.round + " of " + r.settings.rounds) +
         '</div><h1 id="countdown"></h1><p>' +
@@ -128,14 +128,14 @@ export function play(r, now, submit) {
             : "Round " + r.round + "/" + r.settings.rounds;
       main.innerHTML =
         '<section class="game"><div class="stats"><div class="player-stat">' +
-        (hot ? avatar(me.seat) : "") +
+        (hot ? avatar(me.cat ?? me.seat) : "") +
         "<div><small>" +
         meta +
         '</small><b id="found"></b></div></div><div id="clock"></div><div><small>' +
         (hot ? "Still in" : r.settings.mode === "classic" && !solo ? "In play" : "Points") +
         '</small><b id="points"></b></div></div>' +
         '<div class="meter" aria-hidden="true"><i>' +
-        avatar(me.seat) +
+        avatar(me.cat ?? me.seat) +
         '</i></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
         '<div class="tray">' +
         tileGrid(r.board, true, r.gold) +
@@ -307,7 +307,7 @@ export function play(r, now, submit) {
       $("#field"),
       active
         .filter((p) => p.seat !== r.me)
-        .map((p) => "<small>" + avatar(p.seat) + esc(p.name) + " <b>" + p.count + "</b></small>")
+        .map((p) => "<small>" + avatar(p.cat ?? p.seat) + esc(p.name) + " <b>" + p.count + "</b></small>")
         .join(""),
     );
   update(

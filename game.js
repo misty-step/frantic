@@ -1,4 +1,5 @@
 import {
+  MAX_SEATS,
   allocateSeat,
   isHostStale,
   normalizeDisplayName,
@@ -39,7 +40,14 @@ export function newRoom(code, now) {
   };
 }
 
-function admit(s, playerId, name, now) {
+// Rooms created before cat selection used seat numbers as portraits.
+const portrait = (m) => m.cat ?? m.seatIndex;
+export function availability(s, playerId) {
+  const mine = s.members.find((m) => m.playerId === playerId);
+  return { taken: s.members.map(portrait), mine: mine ? portrait(mine) : null };
+}
+
+function admit(s, playerId, { name, cat, automatic }, now) {
   const normalized = normalizeDisplayName(name);
   check(
     normalized.ok && !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(normalized.value),
@@ -51,7 +59,17 @@ function admit(s, playerId, name, now) {
   );
   const seat = allocateSeat(s.members.map((m) => m.seatIndex));
   check(seat.ok, "This room is full.");
+  const used = new Set(s.members.map(portrait));
+  if (cat !== undefined) {
+    check(Number.isInteger(cat) && cat >= 0 && cat < MAX_SEATS, "Choose a valid cat.");
+    check(!used.has(cat) || automatic === true, "Someone just claimed that cat. Pick another.");
+  }
+  if (cat === undefined || used.has(cat)) {
+    const free = Array.from({ length: MAX_SEATS }, (_, i) => i).filter((i) => !used.has(i));
+    cat = free[Math.floor(Math.random() * free.length)];
+  }
   const member = {
+    cat,
     playerId,
     seatIndex: seat.value,
     name: normalized.value,
@@ -105,6 +123,7 @@ function view(s, me, now) {
       m.seatIndex,
       {
         seat: m.seatIndex,
+        cat: portrait(m),
         name: m.name,
         active: present(m, now),
         playing: m.playing,
@@ -154,7 +173,7 @@ export function move(s, playerId, cmd, now) {
   check(now < s.expires, "This room has closed. Start a new one.");
   let actor = s.members.find((m) => m.playerId === playerId);
   if (cmd.type === "create" || cmd.type === "join") {
-    actor ??= admit(s, playerId, cmd.name, now);
+    actor ??= admit(s, playerId, cmd, now);
     actor.left = false;
   }
   check(actor && !actor.left, "Join this room again.");

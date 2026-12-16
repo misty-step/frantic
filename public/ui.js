@@ -74,7 +74,7 @@ export const btn = (id, label, cls = "btn", extra = "") =>
   "</button>";
 export const ib = (id, k, label) =>
   btn(id, icon(k), "ib", 'aria-label="' + esc(label) + '" title="' + esc(label) + '"');
-export const nameTag = (p) => avatar(p.seat) + "<strong>" + esc(p.name) + "</strong>";
+export const nameTag = (p) => avatar(p.cat ?? p.seat) + "<strong>" + esc(p.name) + "</strong>";
 export const modal = $("#modal");
 export function popup(title, content, kind = "") {
   modal.className = kind;

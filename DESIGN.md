@@ -4,3 +4,5 @@ Copy Cats. A frantic black cat bursts through a photocopied gig flyer, clutching
 An immediate tick on each selection, a rising pitched run with room for long words, soft landings for misses, a distinct reward for a valid word and one unmistakable final bell. Let players mute or reduce motion. Make the clock, current word and last result easy to read without moving the board. Include tap and keyboard play. Make the reveal skippable. No one should wait on a decorative transition.
 
 Keep the first screen focused on Frantic. The hero fills the opening phone viewport. Keep the entire footer, including its checkerboard edge and studio credit, below the fold until the player scrolls. Show one left-to-right race against the clock with a cat at the moving edge. Center the countdown in the viewport. Use small, legible pictograms, a compact rule summary, and progressive disclosure for setup. Carry the photocopied ink treatment into a cast of distinct cat portraits, one per seat.
+
+Pair the player's name with a tappable cat portrait. Expand the portrait to a compact chooser with visibly distinct selected and claimed cats. Keep the default path one step.

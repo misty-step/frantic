@@ -11,6 +11,7 @@
   "observability": { "enabled": true },
   "ratelimits": [
     { "name": "TRAFFIC", "namespace_id": "532601", "simple": { "limit": 4800, "period": 60 } },
+    { "name": "PREVIEWS", "namespace_id": "532603", "simple": { "limit": 180, "period": 60 } },
     { "name": "ENTRIES", "namespace_id": "532602", "simple": { "limit": 40, "period": 60 } }
   ]
 }

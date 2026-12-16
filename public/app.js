@@ -1,3 +1,4 @@
+import { chooseCat } from "./picker.js";
 import { MAX_SEATS } from "./capacity.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
@@ -5,7 +6,7 @@ import { $, icon, esc, btn, ib, modal, popup, get, save, toast, person } from ".
 import { unlock, cue, setSound, setHaptics } from "./feel.js";
 import {
   home,
-  entry,
+  entry as showEntry,
   lobby,
   how,
   openSettings,
@@ -201,13 +202,20 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) sync();
 });
 window.addEventListener("online", sync);
-async function enter(type, name, code = "", savedKey) {
+function entry(kind, code = "") {
+  showEntry(kind, code);
+  const form = $("#entry");
+  form.picker = chooseCat(form, (code) =>
+    post({ type: "cats", code, key: get("seat." + code) || crypto.randomUUID() }),
+  );
+}
+async function enter(type, name, code = "", savedKey, choice = {}) {
   const session = ++activeSession;
   const id = savedKey || (type === "join" && get("seat." + code)) || crypto.randomUUID();
   await load();
   if (session !== activeSession) return;
   const t = Date.now();
-  const room = await post({ type, key: id, name, code });
+  const room = await post({ type, key: id, name, code, ...choice });
   if (session !== activeSession) return;
   key = id;
   save("seat." + room.code, key);
@@ -597,10 +605,13 @@ document.addEventListener("submit", async (e) => {
         String(data.get("code") || "")
           .trim()
           .toUpperCase(),
+        undefined,
+        form.picker.choice(),
       );
     }
   } catch (err) {
     $(".error", form).textContent = message(err);
+    if (form.isConnected && err.denied) form.picker?.refresh();
   } finally {
     button.disabled = false;
     button.innerHTML = old;

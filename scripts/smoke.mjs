@@ -41,7 +41,7 @@ async function phone(width, height, colorScheme, reducedMotion) {
 
 async function enter(page, name) {
   await page.locator("#nickname").fill(name);
-  await page.locator("#entry button").tap();
+  await page.locator("#entry .primary").tap();
   await page.locator("#lobby").waitFor();
   await page.locator(".qr svg").waitFor();
   const code = await page.locator(".invite h1").textContent();

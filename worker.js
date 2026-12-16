@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
-import { newRoom, move } from "./game.js";
+import { newRoom, move, availability } from "./game.js";
 import { RuleError } from "./public/round.js";
 
 const reply = (data, status = 200) =>
@@ -52,6 +52,7 @@ export class Table extends DurableObject {
       return { error: "No open room with that code." };
     }
     try {
+      if (cmd.type === "cats") return { room: availability(state, playerId) };
       const room = move(state, playerId, cmd, now);
       if (!state.members.some((m) => !m.left)) db.kv.delete("room");
       else db.kv.put("room", state);
@@ -90,6 +91,9 @@ export default {
     }
     if (["join", "create"].includes(cmd.type) && !(await env.ENTRIES.limit({ key })).success) {
       return reply({ error: "Too many tries. Wait one minute." }, 429);
+    }
+    if (cmd.type === "cats" && !(await env.PREVIEWS.limit({ key })).success) {
+      return reply({ error: "Too many previews. Try again shortly." }, 429);
     }
     const secret = cmd.key;
     delete cmd.key;
