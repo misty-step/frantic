@@ -381,7 +381,9 @@ dialog h2,
 }
 footer {
   /* Keep the edge below even the expanded viewport as phone toolbars retract. */
-  margin-top: max(0px, 100lvh - 100dvh);
+  /* One extra pixel prevents subpixel bleed at fractional device scales. */
+  margin-top: 1px;
+  margin-top: calc(1px + max(0px, 100lvh - 100dvh));
   background: var(--night);
   color: var(--cream);
 }
