@@ -775,6 +775,8 @@ input.code-input {
   align-items: center;
 }
 .opt {
+  /* Switch foreground and fill together so labels stay legible during a press. */
+  transition-property: transform, box-shadow;
   border-radius: 9px;
   min-width: 0;
   font-size: 14px;
