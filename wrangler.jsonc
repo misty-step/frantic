@@ -8,22 +8,32 @@
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/trailer/*", "/s/*", "/i/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/trailer/*",
+      "/s/*",
+      "/i/*",
+      "/releases",
+      "/releases/*",
+      "/releases.xml",
+      "/media/*",
+    ],
   },
+  "r2_buckets": [{ "binding": "FILMS", "bucket_name": "frantic-release-media" }],
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "Table" },
-      { "name": "LEDGER", "class_name": "Ledger" }
-    ]
+      { "name": "LEDGER", "class_name": "Ledger" },
+    ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Table"] },
-    { "tag": "v2", "new_sqlite_classes": ["Ledger"] }
+    { "tag": "v2", "new_sqlite_classes": ["Ledger"] },
   ],
   "observability": { "enabled": true },
   "ratelimits": [
     { "name": "TRAFFIC", "namespace_id": "532601", "simple": { "limit": 4800, "period": 60 } },
     { "name": "PREVIEWS", "namespace_id": "532603", "simple": { "limit": 180, "period": 60 } },
-    { "name": "ENTRIES", "namespace_id": "532602", "simple": { "limit": 40, "period": 60 } }
-  ]
+    { "name": "ENTRIES", "namespace_id": "532602", "simple": { "limit": 40, "period": 60 } },
+  ],
 }

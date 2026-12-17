@@ -1,0 +1,336 @@
+/* Newsprint on the table. Use the same inks and controls as game night. */
+:root {
+  --ground: light-dark(#fffef9, #19181b);
+  --track: light-dark(#d7d2c7, #534f54);
+}
+.pressroom {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.flags {
+  background-color: var(--lime);
+  background-image: repeating-conic-gradient(var(--night) 0 25%, var(--lime) 0 50%);
+  height: 18px;
+  background-size: 18px 18px;
+}
+.pressroom header,
+.pressroom main {
+  width: min(1120px, 90%);
+  padding: 0;
+  margin: 0 auto;
+}
+.pressroom header {
+  padding: 24px 0 12px;
+}
+.mark img {
+  display: block;
+  width: clamp(115px, 15vw, 180px);
+  rotate: -4deg;
+}
+.pressroom a {
+  text-decoration: none;
+}
+.pressroom main {
+  display: block;
+  padding-bottom: 58px;
+}
+.feed,
+.return,
+.play-link,
+.read,
+.screen span,
+.share-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.share-note[hidden] {
+  display: none;
+}
+.pressroom svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pressroom nav {
+  gap: clamp(10px, 3vw, 38px);
+}
+.feed {
+  justify-content: center;
+  min-width: 40px;
+}
+.play-link,
+.read {
+  color: var(--cream);
+  background: var(--violet);
+  padding: 6px 18px;
+  border: 2px solid var(--night);
+  border-radius: 7px;
+  box-shadow: 0 4px var(--cut);
+  transition: transform 0.16s;
+  font: 22px/1 var(--display);
+  text-transform: uppercase;
+}
+.play-link {
+  background: var(--lime);
+  color: var(--night);
+}
+.return svg {
+  rotate: 180deg;
+}
+.return,
+.share-note {
+  color: var(--accent);
+}
+.mast {
+  font: clamp(56px, 8.5vw, 110px)/0.99 var(--display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  margin: 20px 0 36px;
+}
+.entry {
+  border-top: 3px solid;
+  display: grid;
+  grid-template-columns: 1.13fr 1fr;
+  grid-template-areas: "film date" "film title" "film notes";
+  gap: 12px clamp(34px, 5vw, 78px);
+  padding: 46px 0 50px;
+  align-items: start;
+}
+.entry.text-only {
+  grid-template-areas: "date notes" "title notes";
+  grid-template-rows: max-content 1fr;
+}
+.return {
+  margin: 14px 0;
+}
+.byline {
+  grid-area: date;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 14px var(--mb-mono);
+  text-transform: uppercase;
+}
+time {
+  background: var(--ink);
+  color: var(--ground);
+  padding: 4px 10px;
+  rotate: -2deg;
+}
+.source {
+  color: var(--detail);
+  font-size: 13px;
+  padding: 7px 0;
+}
+.entry :is(h1, h2) {
+  font: clamp(44px, 4.6vw, 68px)/1 var(--display);
+  text-transform: uppercase;
+  grid-area: title;
+  letter-spacing: -0.01em;
+}
+.screen {
+  grid-area: film;
+  display: block;
+  position: sticky;
+  top: 26px;
+  margin: 10px 3px 0 1px;
+  border-radius: 10px;
+  border: 3px solid var(--night);
+  box-shadow: 0 6px var(--cut);
+  background: var(--lime);
+  rotate: -1.4deg;
+  overflow: hidden;
+  transition: transform 0.24s var(--mb-ease-out);
+}
+.entry:nth-of-type(even) .screen {
+  rotate: 1.2deg;
+}
+.screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.screen span {
+  position: absolute;
+  left: 5%;
+  bottom: 10%;
+  background: var(--night);
+  color: var(--cream);
+  padding: 5px 14px 5px 10px;
+  border-radius: 5px;
+  box-shadow: 0 3px var(--violet);
+  font: 22px/1 var(--display);
+  text-transform: uppercase;
+}
+[data-release="launch"] .screen span {
+  left: auto;
+  right: 4%;
+  bottom: 7%;
+}
+.screen span svg {
+  color: var(--lime);
+}
+.screen span b {
+  font: 600 14px var(--mb-mono);
+  color: var(--lime);
+}
+.copy {
+  grid-area: notes;
+  font-size: 17px;
+  line-height: 1.44;
+}
+.copy p {
+  font-size: clamp(19px, 1.56vw, 22px);
+  line-height: 1.35;
+}
+.copy ul {
+  padding: 0;
+  margin: 24px 0;
+}
+.copy li {
+  display: block;
+  position: relative;
+  margin: 14px 0;
+  min-height: 0;
+  padding: 0 0 0 23px;
+  color: var(--detail);
+}
+.entry:not(.detail) .copy li {
+  color: var(--ink);
+  font-weight: 600;
+  margin: 9px 0;
+}
+.copy li:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.25em;
+  width: 14px;
+  height: 18px;
+  background: var(--accent);
+  clip-path: polygon(47% 0, 100% 0, 64% 37%, 93% 35%, 8% 100%, 33% 54%, 0 57%);
+}
+.copy li strong {
+  color: var(--ink);
+}
+.copy input {
+  min-width: 0;
+  width: 50%;
+}
+.end {
+  color: var(--cream);
+  background: var(--night);
+  padding: 26px max(5%, calc((100vw - 1120px) / 2)) calc(26px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.end .feed {
+  font-size: 15px;
+}
+.pressroom :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 5px;
+}
+.end :focus-visible {
+  outline-color: var(--lime);
+}
+@media (hover: hover) {
+  .screen:hover {
+    transform: translateY(-4px) scale(1.015);
+  }
+  .read:hover,
+  .play-link:hover {
+    transform: translateY(-2px);
+  }
+  .source:hover,
+  .feed:hover,
+  .share-note:hover,
+  .return:hover {
+    text-decoration: underline;
+  }
+  .entry h2 a:hover {
+    color: var(--accent);
+  }
+  .end a:hover {
+    color: var(--lime);
+  }
+}
+@media (max-width: 840px) {
+  .entry,
+  .entry.text-only {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 28px 0 38px;
+  }
+  .entry :is(h1, h2) {
+    font-size: clamp(40px, 10.3vw, 62px);
+  }
+  .mast {
+    margin: 18px 0 23px;
+  }
+  .byline,
+  .screen,
+  .copy {
+    width: 100%;
+  }
+  .screen {
+    position: relative;
+    top: auto;
+    margin: 3px 0 16px;
+    rotate: -0.8deg;
+  }
+  .screen span {
+    min-height: 35px;
+    font-size: 18px;
+    gap: 6px;
+    padding: 5px 9px;
+  }
+  .screen span b {
+    font-size: 12px;
+  }
+  .copy ul {
+    margin: 19px 0;
+  }
+  .pressroom header {
+    padding: 15px 0 5px;
+  }
+  .pressroom main {
+    padding-bottom: 16px;
+  }
+  .play-link {
+    font-size: 19px;
+    padding: 6px 11px;
+  }
+  .pressroom nav span {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .mark img {
+    width: 99px;
+  }
+  .play-link svg {
+    display: none;
+  }
+  .end {
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pressroom * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

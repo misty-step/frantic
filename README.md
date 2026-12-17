@@ -83,6 +83,10 @@ The friends walkthrough uses two local test accounts and opts one disposable bro
 - [English Speller Database and WordNet notices](public/lexicon.txt) cover the playable English list and optional short definitions. [The generator](scripts/lexicon.py) records the inputs and build steps. The lexicon includes regional variants and uncommon words. Word rarity uses lexicon tiers. A missing definition never changes a score.
 - The browser synthesizes sound with Web Audio after a gesture. Settings store sound, vibration and theme preferences locally. Vibration depends on the device and browser.
 
+## Release notes and films
+
+[Release notes](https://frantic.mistystep.io/releases) and [RSS](https://frantic.mistystep.io/releases.xml) come from [releases.js](releases.js). See the [publishing guide](RELEASES.md) for the two film formats, storage, retrieval, local playback and share checks. The game and its homepage trailer work without a seeded local media bucket.
+
 ## Release
 
 Deploy a tested clean checkout of master from an authorized Misty Step Cloudflare environment. The custom domain and Durable Object binding are in `wrangler.jsonc`. Preserve the Table and Ledger bindings and migration history across upgrades.

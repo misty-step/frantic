@@ -1,3 +1,4 @@
+import { filmResponse, releaseResponse } from "./releases.js";
 import { deliver, initReminders, reminder, schedule } from "./reminders.js";
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
@@ -237,6 +238,8 @@ async function accountCall(request, url, env, cmd, auth) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/media/")) return filmResponse(request, env.FILMS);
+    if (url.pathname.startsWith("/releases")) return releaseResponse(request);
     if (url.pathname.startsWith("/s/") || url.pathname.startsWith("/i/"))
       return sharedPage(request, env, ctx);
     if (url.pathname.startsWith("/trailer/")) return trailer(request, env.ASSETS);

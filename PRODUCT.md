@@ -26,3 +26,7 @@ Let signed-in players send a request to an exact @handle. Connect only on accept
 Offer an independent, opt-in push when a friend finishes the same puzzle after you with a higher score. Skip ties and repeats. Open the relevant friends leaderboard from the alert. Use each device’s local day for Daily reminders. Keep the shared calendar board and the one-attempt rule when clocks change, including travel and daylight saving.
 
 Let players with a public handle share a reusable friend invite by link or QR code. Opening a new shared Daily result from a named player also offers a friend request. Show the current profile before sending. Preserve the invitation through account setup. Opening a link never sends a request or starts a game. Keep older scores and guest shares anonymous. Retiring the profile or resetting the invite disables the friend action on those links while leaving the score playable.
+
+Keep two kinds of film. The homepage trailer introduces Frantic and stays current as the game changes. Each notable release gets a permanent page under /releases with a date, short scannable notes, a link to the shipped source and a short film demonstrating the change. Publish smaller updates as text when that tells the whole story. Let readers share a specific update, follow a feed, or go straight to the game.
+
+Keep masters and editable files in a private archive, separate from public playback copies. Fetch only the chosen cut after a deliberate play action. Release pages work without accounts, and the notes remain readable if the movie fails.

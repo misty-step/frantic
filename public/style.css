@@ -333,7 +333,7 @@ footer {
   margin: auto;
   display: flex;
   align-items: center;
-  gap: 10px 32px;
+  gap: 10px 24px;
 }
 .credits .studio {
   margin-right: auto;
@@ -378,7 +378,7 @@ footer {
 .credit:is(:hover, :focus-visible) svg {
   transform: translateY(-3px) rotate(9deg);
 }
-@media (max-width: 920px) {
+@media (max-width: 1100px) {
   .credits {
     display: grid;
     grid-template-columns: 1fr;
