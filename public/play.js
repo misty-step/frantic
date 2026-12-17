@@ -102,7 +102,7 @@ export function play(r, now, submit) {
     if (stage === "count") {
       main.innerHTML =
         '<section class="count">' +
-        avatar(me.cat ?? me.seat) +
+        avatar(me.cat ?? me.seat, me.look) +
         '<div class="label">' +
         (daily ? "Daily puzzle" : "Round " + r.round + " of " + r.settings.rounds) +
         '</div><h1 id="countdown"></h1><p>' +
@@ -132,7 +132,7 @@ export function play(r, now, submit) {
         (r.settings.mode === "classic" && !solo ? "In play" : "Points") +
         '</small><b id="points"></b></div></div>' +
         '<div class="meter" aria-hidden="true"><i>' +
-        avatar(me.cat ?? me.seat) +
+        avatar(me.cat ?? me.seat, me.look) +
         '</i></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
         '<div class="tray">' +
         tileGrid(r.board, true, r.gold) +
@@ -302,7 +302,12 @@ export function play(r, now, submit) {
       .filter((p) => p.seat !== r.me)
       .map(
         (p) =>
-          "<small>" + avatar(p.cat ?? p.seat) + esc(p.name) + " <b>" + p.count + "</b></small>",
+          "<small>" +
+          avatar(p.cat ?? p.seat, p.look) +
+          esc(p.name) +
+          " <b>" +
+          p.count +
+          "</b></small>",
       )
       .join(""),
   );

@@ -16,3 +16,7 @@ Give Daily puzzle its own violet ticket on the cover. Show the date, player cat 
 Treat the passkey as the player’s backstage pass. Keep the cat and alias prominent, the primary action obvious and recovery controls tucked away. Explain what happens to guest games before someone signs in. Show a clear signed-in state.
 
 Give a score one compact landscape poster, readable at chat width. Lead with the points, a punchy cat cutout and the date. Keep the race checks and a tight strip of run stats. Match the sheet, the image a player saves and the link preview. No extra text block, homepage teaser or second attachment.
+
+Let players dress the photocopied cats like a cut-and-paste concert flyer. Mix expressive eyes, hand-drawn glasses, headwear and bright spot inks. Give each selection a tactile response, a large immediate preview and a clear selected state. Keep the face readable at score-list size. Offer a surprise combination without changing a name or handle.
+
+Keep profile editing and the Daily reminder beside the player’s portrait in My games. Separate account security from public identity. Show what will be public before saving. Use one bell, one time picker and device-specific instructions when notifications need setup.

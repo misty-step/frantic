@@ -39,7 +39,7 @@ function seal(kind) {
 function stageCats(r, a) {
   const cats = a.seats.map((seat) => {
     const p = person(r, seat);
-    return avatar(p.cat ?? p.seat);
+    return avatar(p.cat ?? p.seat, p.look);
   });
   return (
     '<div class="stage-cats" aria-hidden="true">' +

@@ -49,7 +49,14 @@ export async function authenticate(type, button, games) {
   modal.addEventListener("close", stop);
   try {
     if (type === "logout") {
-      await send(type);
+      await send(type, { device: get("pushDevice") });
+      if (get("pushDevice") && navigator.serviceWorker) {
+        navigator.serviceWorker
+          .getRegistration()
+          .then((reg) => reg?.pushManager?.getSubscription())
+          .then((sub) => sub?.unsubscribe())
+          .catch(() => {});
+      }
       if (!isMember()) save("account", "");
       save("member", "");
       if (modal.open && button.isConnected) await games();

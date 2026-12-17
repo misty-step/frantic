@@ -5,7 +5,7 @@ import {
   verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
 import { check } from "./public/round.js";
-import { alias } from "./records.js";
+import { profile } from "./records.js";
 
 export const sessionAge = 30 * 86400;
 export const challengeAge = 180;
@@ -67,7 +67,7 @@ export async function begin(db, origin, action, proof, hash) {
     const keys = [...sql.exec("SELECT id FROM credentials WHERE owner=?", owner)];
     check(keys.length < 8, "This account already has eight passkeys.");
     const handle = member(sql, owner)?.handle;
-    const name = alias(owner).name;
+    const name = profile(sql, owner).name;
     options = await generateRegistrationOptions({
       rpName: "Frantic",
       rpID,
@@ -180,8 +180,14 @@ export async function finish(db, origin, proof, hash, response, session) {
         failed,
       );
     }
+    sql.exec(
+      "UPDATE reminders SET session=? WHERE session=? AND owner=?",
+      session,
+      proof.session,
+      owner,
+    );
     sql.exec("DELETE FROM sessions WHERE hash=?", proof.session);
     sql.exec("INSERT INTO sessions VALUES(?,?,?)", session, owner, Date.now() + sessionAge * 1000);
-    return { handle, who: alias(owner) };
+    return { handle, who: profile(sql, owner) };
   });
 }

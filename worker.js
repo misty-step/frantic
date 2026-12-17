@@ -1,3 +1,4 @@
+import { deliver, initReminders, reminder } from "./reminders.js";
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { newRoom, move, availability } from "./game.js";
@@ -81,10 +82,21 @@ export class Ledger extends DurableObject {
     super(ctx, env);
     initialize(ctx.storage.sql);
     initIdentity(ctx.storage.sql);
+    initReminders(ctx.storage.sql);
+  }
+
+  alarm() {
+    return deliver(this.ctx.storage);
   }
 
   card(id) {
-    const row = [...this.ctx.storage.sql.exec("SELECT card FROM tickets WHERE id=?", id)][0];
+    const row = [
+      ...this.ctx.storage.sql.exec(
+        "SELECT card FROM tickets WHERE id=? UNION ALL SELECT card FROM portrait_tickets WHERE id=?",
+        id,
+        id,
+      ),
+    ][0];
     return row ? JSON.parse(row.card) : null;
   }
 
@@ -92,6 +104,13 @@ export class Ledger extends DurableObject {
     const db = this.ctx.storage;
     try {
       if (cmd.type === "logout") {
+        db.sql.exec("DELETE FROM reminders WHERE session=?", proof.session);
+        if (typeof cmd.device === "string" && proof.handle)
+          db.sql.exec(
+            "DELETE FROM reminders WHERE device=? AND owner IN (SELECT owner FROM members WHERE handle=?)",
+            cmd.device,
+            proof.handle,
+          );
         db.sql.exec("DELETE FROM sessions WHERE hash=?", proof.session);
         db.sql.exec("DELETE FROM challenges WHERE hash=?", flow);
         return { room: { signedOut: true } };
@@ -107,9 +126,12 @@ export class Ledger extends DurableObject {
     }
   }
 
-  request(proof, cmd) {
+  async request(proof, cmd) {
     const db = this.ctx.storage;
     try {
+      if (["reminder", "setReminder", "disableReminder"].includes(cmd.type)) {
+        return { room: await reminder(db, proof, cmd) };
+      }
       return {
         room: db.transactionSync(() =>
           records(db.sql, resolveOwner(db.sql, proof, Date.now()), cmd, Date.now()),
@@ -263,6 +285,11 @@ export default {
           "record",
           "restore",
           "share",
+          "profile",
+          "resetProfile",
+          "reminder",
+          "setReminder",
+          "disableReminder",
         ].includes(cmd.type)
       )
         return reply({ error: "Unknown puzzle command." }, 400);

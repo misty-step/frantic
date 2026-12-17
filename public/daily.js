@@ -1,3 +1,5 @@
+import { reminders } from "./reminder.js";
+import { editProfile } from "./profile.js";
 import { share, copy } from "./scorecard.js";
 import { authenticate, supported } from "./passkeys.js";
 import { $, btn, clock, esc, icon, modal, nameTag, popup, save, toast } from "./ui.js";
@@ -33,11 +35,14 @@ async function sheet(title, get, render) {
   }
 }
 
+let previewChallenge;
 export function preview(challenge) {
   return sheet(
     "Daily puzzle",
     () => request("today"),
     ({ day, state, who, streak, ends, now, settings }) => {
+      currentProfile = who;
+      previewChallenge = challenge;
       const fresh = state === "fresh",
         done = state === "done";
       const target =
@@ -62,7 +67,7 @@ export function preview(challenge) {
           "</span><strong>" +
           stamp(day, { month: "short", day: "numeric" }) +
           "</strong></div>" +
-          avatar(who.cat) +
+          avatar(who.cat, who.look) +
           "<b>" +
           (fresh ? "One shot" : done ? "Played" : "In play") +
           "</b></div>" +
@@ -76,9 +81,17 @@ export function preview(challenge) {
             : "") +
           "<p>" +
           intro +
-          "</p><small>Scores appear as <b>" +
-          esc(who.name) +
-          "</b> on the leaderboard.</small>" +
+          "</p>" +
+          (isMember()
+            ? btn(
+                "daily-edit",
+                icon("pencil", 16) +
+                  esc(who.name) +
+                  (who.handle ? " · @" + esc(who.handle) : " · Edit profile"),
+                "text edit-public",
+                'data-back="preview"',
+              )
+            : "<small>Scores appear as <b>" + esc(who.name) + "</b> on the leaderboard.</small>") +
           btn(
             fresh ? "daily-start" : "daily-open",
             (done ? "View results" : fresh ? "Start puzzle" : "Resume puzzle") + icon("arrow"),
@@ -124,11 +137,12 @@ function leaders(day) {
             "><b>#" +
             p.place +
             "</b>" +
-            avatar(p.cat) +
+            avatar(p.cat, p.look) +
             "<div><strong>" +
             esc(p.name) +
             (p.me ? " · You" : "") +
             "</strong><small>" +
+            (p.handle ? "@" + esc(p.handle) + " · " : "") +
             qty(p.count, "word") +
             "</small></div><b>" +
             p.points +
@@ -234,7 +248,20 @@ export function games(page = 0) {
       popup(
         "My games",
         '<div class="profile">' +
-          nameTag(who) +
+          (isMember()
+            ? btn(
+                "daily-edit",
+                avatar(who.cat, who.look) +
+                  "<span><strong>" +
+                  esc(who.name) +
+                  "</strong><small>" +
+                  (who.handle ? "@" + esc(who.handle) : "Edit profile") +
+                  "</small></span>" +
+                  icon("pencil", 16),
+                "edit-identity",
+                'aria-label="Edit profile"',
+              )
+            : nameTag(who)) +
           (isMember()
             ? link("daily-key", "check", "Account")
             : '<small class="guest-label">Guest</small>') +
@@ -245,7 +272,11 @@ export function games(page = 0) {
                 icon("key", 18) + "Create account or sign in" + icon("arrow", 18),
                 "save-games",
               )
-            : "") +
+            : btn(
+                "daily-reminder",
+                icon("bell", 18) + "Daily reminder" + icon("chevron", 15),
+                "reminder-entry",
+              )) +
           stats(
             stat(games, games === 1 ? "Round" : "Rounds"),
             stat(words, words === 1 ? "Word" : "Words"),
@@ -303,7 +334,7 @@ function account(who, expired = false) {
       : "Keep your games and streak with a passkey. Sign in with your face, fingerprint or device PIN.";
   const badge = who
     ? '<div class="pass">' +
-      avatar(who.cat) +
+      avatar(who.cat, who.look) +
       "<div><small>" +
       (member ? "Signed in" : "Guest") +
       "</small><strong>" +
@@ -371,6 +402,12 @@ export function dailyAction(id, button, r, enter) {
   if (id === "daily-start" || id === "daily-open")
     return enter(button.dataset.day, id === "daily-start");
   if (id === "daily-leaders") return leaders(button.dataset.day);
+  if (id === "daily-edit" && isMember())
+    return editProfile(
+      currentProfile,
+      button.dataset.back === "preview" ? () => preview(previewChallenge) : games,
+    );
+  if (id === "daily-reminder" && isMember()) return reminders(games);
   if (id === "daily-key") return account(currentProfile);
   if (["daily-login", "daily-register", "daily-logout"].includes(id))
     return authenticate(id.slice(6), button, games);

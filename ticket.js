@@ -1,3 +1,4 @@
+import { sticker } from "./public/stickers.js";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm";
 
@@ -57,7 +58,11 @@ async function poster(card, assets, origin) {
     <rect width="590" height="630" fill="url(#dot)"/>
     <path d="M565 0H1200V630H445Z" fill="${ink}"/>
     <polygon points="${burst}" fill="${paper}"/>
-    <image x="20" y="158" width="460" height="460" xlink:href="${image(cat)}"/>
+    ${
+      card.look
+        ? `<g transform="translate(17 139) scale(2.25)" stroke-linecap="round" stroke-linejoin="round">${sticker(card.cat, card.look, `<image width="200" height="200" xlink:href="${image(cat)}"/>`)}</g>`
+        : `<image x="20" y="158" width="460" height="460" xlink:href="${image(cat)}"/>`
+    }
     <image x="54" y="33" width="412" height="142" transform="rotate(-5 260 104)" xlink:href="${image(logo)}"/>
     <g transform="rotate(-3 845 80)">
       <rect x="629" y="43" width="160" height="73" fill="#5146f7"/>

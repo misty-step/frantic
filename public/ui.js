@@ -21,6 +21,10 @@ export const save = (k, v) => {
 export const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 export const clock = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const paths = {
+  bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Zm6 3q2 3 4 0M12 3V1",
+  pencil: "m4 16 13-13 4 4-13 13-5 1Zm10-10 4 4",
+  dice: "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Zm2 4h.1M17 7h.1M12 12h.1M7 17h.1M17 17h.1",
+  undo: "M4 4v6h6M4 10a8 8 0 1 1 1 7",
   calendar: "M3 6q0-2 2-2h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2ZM7 2v4m10-4v4M3 9h18M9 15l2 2 4-4",
   history: "M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l4 2",
   key: "M16 3a5 5 0 1 1-3 9l-9 9-2-2 2-2-1-1 2-2 1 1 4-4a5 5 0 0 1 6-8Z M16 7h.1",
@@ -75,7 +79,8 @@ export const btn = (id, label, cls = "btn", extra = "") =>
   "</button>";
 export const ib = (id, k, label) =>
   btn(id, icon(k), "ib", 'aria-label="' + esc(label) + '" title="' + esc(label) + '"');
-export const nameTag = (p) => avatar(p.cat ?? p.seat) + "<strong>" + esc(p.name) + "</strong>";
+export const nameTag = (p) =>
+  avatar(p.cat ?? p.seat, p.look) + "<strong>" + esc(p.name) + "</strong>";
 export const modal = $("#modal");
 export function popup(title, content, kind = "") {
   modal.className = kind;

@@ -1,21 +1,89 @@
 import { check, defaults, submit } from "./public/round.js";
 import { makeBoard } from "./public/rules.js";
+import { validLook } from "./public/stickers.js";
 import { catNames } from "./public/capacity.js";
 
 const daily = { ...defaults, rounds: 1 };
 const DAY = 86400000;
 const date = (now) => new Date(now).toISOString().slice(0, 10);
 
-// Expose only a generated alias. Neither a private room name nor an account ID
+// The fallback is a generated alias. Neither a private room name nor an account ID
 // is a public identifier. Account keys themselves never reach this database.
 export function alias(owner) {
   const cat = parseInt(owner.slice(0, 4), 16) % catNames.length;
   return { cat, name: catNames[cat] + " #" + owner.slice(4, 9).toUpperCase() };
 }
 
+function publicPlayer(id, row) {
+  if (!row?.username) return alias(id);
+  return { name: row.display, handle: row.username, cat: row.cat, look: JSON.parse(row.look) };
+}
+
+export function profile(sql, owner) {
+  return publicPlayer(owner, [...sql.exec("SELECT * FROM profiles WHERE owner=?", owner)][0]);
+}
+
+function saveProfile(sql, owner, cmd) {
+  check(
+    [...sql.exec("SELECT 1 FROM members WHERE owner=?", owner)].length,
+    "Sign in to edit your profile.",
+  );
+  if (cmd.type === "resetProfile") {
+    sql.exec("DELETE FROM profiles WHERE owner=?", owner);
+    return alias(owner);
+  }
+  check(
+    typeof cmd.name === "string" && typeof cmd.handle === "string",
+    "Add a display name and handle.",
+  );
+  const name = cmd.name.normalize("NFC").trim().replace(/ +/g, " ");
+  const handle = cmd.handle.trim().replace(/^@/, "").toLowerCase();
+  check(
+    Array.from(name).length <= 20 &&
+      /^[\p{L}\p{M}\p{N} ._’'!#-]+$/u.test(name) &&
+      /[\p{L}\p{N}]/u.test(name),
+    "Use a display name of 1–20 letters, numbers or simple punctuation.",
+  );
+  check(
+    /^[a-z0-9_]{3,16}$/.test(handle) && /[a-z]/.test(handle),
+    "Use 3–16 letters, numbers or underscores, with at least one letter.",
+  );
+  check(
+    !["frantic", "support", "admin", "mistystep", "moderator", "official"].includes(handle),
+    "That handle is reserved.",
+  );
+  check(
+    Number.isInteger(cmd.cat) && cmd.cat >= 0 && cmd.cat < catNames.length && validLook(cmd.look),
+    "Choose a cat and try again.",
+  );
+  check(
+    ![...sql.exec("SELECT 1 FROM profiles WHERE username=? AND owner<>?", handle, owner)].length,
+    "That handle is taken. Try another.",
+  );
+  sql.exec(
+    `INSERT INTO profiles(owner,username,display,cat,look) VALUES(?,?,?,?,?)
+    ON CONFLICT(owner) DO UPDATE SET username=excluded.username,display=excluded.display,
+    cat=excluded.cat,look=excluded.look`,
+    owner,
+    handle,
+    name,
+    cmd.cat,
+    JSON.stringify(cmd.look),
+  );
+  return { name, handle, cat: cmd.cat, look: cmd.look };
+}
+
 export function initialize(sql) {
   sql.exec(`
     CREATE TABLE IF NOT EXISTS accounts (owner TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS profiles (
+      owner TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, display TEXT NOT NULL,
+      cat INTEGER NOT NULL, look TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS portrait_tickets (
+      run INTEGER NOT NULL, portrait TEXT NOT NULL, id TEXT UNIQUE NOT NULL, card TEXT NOT NULL,
+      PRIMARY KEY(run,portrait)
+    );
     CREATE TABLE IF NOT EXISTS puzzles (day TEXT PRIMARY KEY, board TEXT, rules TEXT);
     CREATE TABLE IF NOT EXISTS runs (
       id INTEGER PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, token TEXT NOT NULL,
@@ -35,8 +103,9 @@ export function records(sql, owner, cmd, now) {
   const rows = (q, ...args) => [...sql.exec(q, ...args)];
   const one = (...args) => rows(...args)[0];
   const today = date(now);
-  const who = alias(owner);
   const type = cmd.type;
+  if (type === "profile" || type === "resetProfile") return saveProfile(sql, owner, cmd);
+  const who = profile(sql, owner);
   if (type === "restore") {
     check(one("SELECT 1 FROM accounts WHERE owner=?", owner), "That key doesn’t match an account.");
     return who;
@@ -162,7 +231,7 @@ export function records(sql, owner, cmd, now) {
     one("SELECT count(*) AS n FROM runs WHERE kind='daily' AND token=? AND ends<=?", day, now).n;
   if (type === "leaders") {
     const leaders = rows(
-      `SELECT owner,points,count FROM runs WHERE kind='daily' AND token=? AND ends<=?
+      `SELECT owner,points,count,display,username,cat,look FROM runs LEFT JOIN profiles USING(owner) WHERE kind='daily' AND token=? AND ends<=?
       ORDER BY points DESC, ends, id LIMIT 25`,
       day,
       now,
@@ -176,7 +245,7 @@ export function records(sql, owner, cmd, now) {
         if (i === 25) place = rank(p.points);
         else if (!i || p.points !== leaders[i - 1].points) place = i + 1;
         return {
-          ...alias(p.owner),
+          ...(p.owner === owner ? who : publicPlayer(p.owner, p)),
           place,
           points: p.points,
           count: p.count,
@@ -221,19 +290,31 @@ export function records(sql, owner, cmd, now) {
   check(run && puzzle, "No attempt on this account. Open today’s puzzle.");
   if (type === "share") {
     check(complete(), "Finish the puzzle before sharing.");
-    const saved = one("SELECT id FROM tickets WHERE run=?", run.id);
+    const portrait = who.look && [who.cat, ...who.look].join("-");
+    const saved = portrait
+      ? one("SELECT id FROM portrait_tickets WHERE run=? AND portrait=?", run.id, portrait)
+      : one("SELECT id FROM tickets WHERE run=?", run.id);
     if (saved) return saved;
     // Only this public, spoiler-free snapshot is visible to link preview bots.
     const card = {
       day,
       cat: who.cat,
+      ...(who.look ? { look: who.look } : {}),
       points: run.points,
       count: run.count,
       longest: run.longest,
       streak: streak(day),
     };
     const id = crypto.randomUUID().replaceAll("-", "");
-    sql.exec("INSERT INTO tickets VALUES(?,?,?)", run.id, id, JSON.stringify(card));
+    if (portrait)
+      sql.exec(
+        "INSERT INTO portrait_tickets VALUES(?,?,?,?)",
+        run.id,
+        portrait,
+        id,
+        JSON.stringify(card),
+      );
+    else sql.exec("INSERT INTO tickets VALUES(?,?,?)", run.id, id, JSON.stringify(card));
     return { id };
   }
   const board = JSON.parse(puzzle.board);

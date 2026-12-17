@@ -1599,7 +1599,7 @@ li strong {
   background: var(--accent);
   transition: width 90ms linear;
 }
-.meter img {
+.meter .avatar {
   width: var(--racer);
   filter: drop-shadow(0 1px 0 var(--cream));
   position: absolute;
