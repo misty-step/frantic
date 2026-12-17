@@ -21,6 +21,9 @@ export const save = (k, v) => {
 export const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 export const clock = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const paths = {
+  calendar: "M3 6q0-2 2-2h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2ZM7 2v4m10-4v4M3 9h18M9 15l2 2 4-4",
+  history: "M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l4 2",
+  key: "M16 3a5 5 0 1 1-3 9l-9 9-2-2 2-2-1-1 2-2 1 1 4-4a5 5 0 0 1 6-8Z M16 7h.1",
   sound: "M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14",
   mute: "M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6",
   settings:

@@ -1,0 +1,282 @@
+import { check, defaults, submit } from "./public/round.js";
+import { makeBoard } from "./public/rules.js";
+import { catNames } from "./public/capacity.js";
+
+const daily = { ...defaults, rounds: 1 };
+const DAY = 86400000;
+const date = (now) => new Date(now).toISOString().slice(0, 10);
+
+// Expose only a generated alias. Neither a private room name nor an account ID
+// is a public identifier. Account keys themselves never reach this database.
+function alias(owner) {
+  const cat = parseInt(owner.slice(0, 4), 16) % catNames.length;
+  return { cat, name: catNames[cat] + " #" + owner.slice(4, 9).toUpperCase() };
+}
+
+export function initialize(sql) {
+  sql.exec(`
+    CREATE TABLE IF NOT EXISTS accounts (owner TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS puzzles (day TEXT PRIMARY KEY, board TEXT, rules TEXT);
+    CREATE TABLE IF NOT EXISTS runs (
+      id INTEGER PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, token TEXT NOT NULL,
+      starts INTEGER NOT NULL, ends INTEGER NOT NULL, points INTEGER DEFAULT 0,
+      count INTEGER DEFAULT 0, longest INTEGER DEFAULT 0, detail TEXT NOT NULL,
+      UNIQUE(owner,kind,token)
+    );
+    CREATE INDEX IF NOT EXISTS history ON runs(owner,ends DESC,id DESC);
+    CREATE INDEX IF NOT EXISTS podium ON runs(kind,token,points DESC,ends);
+  `);
+}
+
+// All reads and writes for one command are synchronous in a storage transaction.
+// In particular there is no race between checking a run and starting its clock.
+export function records(sql, owner, cmd, now) {
+  const rows = (q, ...args) => [...sql.exec(q, ...args)];
+  const one = (...args) => rows(...args)[0];
+  const today = date(now);
+  const who = alias(owner);
+  const type = cmd.type;
+  if (type === "restore") {
+    check(one("SELECT 1 FROM accounts WHERE owner=?", owner), "That key doesn’t match an account.");
+    return who;
+  }
+  if (["today", "history", "record", "start"].includes(type))
+    sql.exec("INSERT OR IGNORE INTO accounts VALUES (?)", owner);
+  const streak = (through = today) => {
+    const days = rows(
+      "SELECT token FROM runs WHERE owner=? AND kind='daily' AND ends<=? AND token<=? ORDER BY token DESC",
+      owner,
+      now,
+      through,
+    );
+    let n = 0;
+    const first = Date.parse(through) - (days[0]?.token === through ? 0 : DAY);
+    while (days[n]?.token === date(first - n * DAY)) n++;
+    return n;
+  };
+
+  // Personal notes from practice and private rooms never enter ranked queries.
+  if (type === "record") {
+    const {
+      kind,
+      token,
+      points,
+      count,
+      longest,
+      size,
+      place,
+      players,
+      round,
+      rounds,
+      min,
+      seconds,
+      mode,
+      total,
+    } = cmd;
+    check(kind === "solo" || kind === "party");
+    check(typeof token === "string" && /^[A-Za-z0-9-]{8,52}$/.test(token));
+    check([points, count, longest, place, players, round].every(Number.isSafeInteger));
+    check(
+      points >= 0 &&
+        points <= 100000 &&
+        count >= 0 &&
+        count <= 10000 &&
+        longest >= 0 &&
+        longest <= 26,
+    );
+    check([4, 5, 6].includes(size) && place >= 1 && place <= players && players <= 24);
+    check([1, 3, 5].includes(rounds) && round >= 1 && round <= rounds);
+    check(
+      ["classic", "dibs"].includes(mode) &&
+        [3, 4, 5, 6].includes(min) &&
+        [30, 45, 60, 90, 120, 180].includes(seconds),
+    );
+    check(Number.isSafeInteger(total) && total >= points && total <= 500000);
+    const ended = Number.isSafeInteger(cmd.ended) && cmd.ended > 0 ? Math.min(now, cmd.ended) : now;
+    sql.exec(
+      `INSERT OR IGNORE INTO runs
+      (owner,kind,token,starts,ends,points,count,longest,detail) VALUES(?,?,?,?,?,?,?,?,?)`,
+      owner,
+      kind,
+      token,
+      ended,
+      ended,
+      points,
+      count,
+      longest,
+      JSON.stringify({ size, place, players, round, rounds, min, seconds, mode, total }),
+    );
+    return { saved: true };
+  }
+  if (type === "history") {
+    const stats = one(
+      `SELECT count(*) AS games, coalesce(sum(count),0) AS words,
+      coalesce(max(CASE WHEN kind='daily' THEN points END),0) AS best FROM runs WHERE owner=? AND ends<=?`,
+      owner,
+      now,
+    );
+    const page =
+      Number.isSafeInteger(cmd.page) && cmd.page > 0 && cmd.page < 1000000 ? cmd.page : 0;
+    const games = rows(
+      `SELECT kind,ends,points,count,longest,
+      CASE WHEN kind='daily' THEN token END AS day,
+      CASE WHEN kind!='daily' THEN detail END AS info
+      FROM runs WHERE owner=? AND ends<=? ORDER BY ends DESC,id DESC LIMIT 15 OFFSET ?`,
+      owner,
+      now,
+      page * 15,
+    );
+    return {
+      who,
+      ...stats,
+      active: rows(
+        "SELECT token AS day FROM runs WHERE owner=? AND kind='daily' AND ends>? ORDER BY token DESC",
+        owner,
+        now,
+      ),
+      streak: streak(),
+      page,
+      items: games.map(({ info, ...g }) => ({ ...g, ...JSON.parse(info) })),
+    };
+  }
+
+  const day = cmd.day ?? today;
+  check(
+    typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) && day <= today,
+    "Check the puzzle date.",
+  );
+  const attempt = () =>
+    one("SELECT * FROM runs WHERE owner=? AND kind='daily' AND token=?", owner, day);
+  let run = attempt();
+  const complete = () => run && run.ends <= now;
+  const rank = (points) =>
+    1 +
+    one(
+      "SELECT count(*) AS n FROM runs WHERE kind='daily' AND token=? AND ends<=? AND points>?",
+      day,
+      now,
+      points,
+    ).n;
+  const total = () =>
+    one("SELECT count(*) AS n FROM runs WHERE kind='daily' AND token=? AND ends<=?", day, now).n;
+  if (type === "leaders") {
+    const leaders = rows(
+      `SELECT owner,points,count FROM runs WHERE kind='daily' AND token=? AND ends<=?
+      ORDER BY points DESC, ends, id LIMIT 25`,
+      day,
+      now,
+    );
+    if (complete() && !leaders.some((p) => p.owner === owner)) leaders.push(run);
+    let place = 0;
+    return {
+      day,
+      total: total(),
+      leaders: leaders.map((p, i) => {
+        if (i === 25) place = rank(p.points);
+        else if (!i || p.points !== leaders[i - 1].points) place = i + 1;
+        return {
+          ...alias(p.owner),
+          place,
+          points: p.points,
+          count: p.count,
+          me: p.owner === owner,
+        };
+      }),
+    };
+  }
+  let puzzle = one("SELECT * FROM puzzles WHERE day=?", day);
+  if (type === "today") {
+    check(day === today);
+    return {
+      day,
+      now,
+      who,
+      streak: streak(),
+      settings: puzzle ? JSON.parse(puzzle.rules) : daily,
+      state: !run ? "fresh" : complete() ? "done" : "active",
+      ends: run?.ends,
+    };
+  }
+  if (type === "start" && !run) {
+    check(cmd.day === today, "The day changed. Open today’s puzzle to start.");
+    if (!puzzle) {
+      // Freeze the board and rules together, including across deployments.
+      puzzle = {
+        board: JSON.stringify(makeBoard(daily.size, daily.min)),
+        rules: JSON.stringify(daily),
+      };
+      sql.exec("INSERT INTO puzzles VALUES(?,?,?)", day, puzzle.board, puzzle.rules);
+    }
+    const starts = now + 3000;
+    sql.exec(
+      "INSERT INTO runs(owner,kind,token,starts,ends,detail) VALUES(?,'daily',?,?,?,'[]')",
+      owner,
+      day,
+      starts,
+      starts + JSON.parse(puzzle.rules).seconds * 1000,
+    );
+    run = attempt();
+  }
+  check(run && puzzle, "No attempt on this account. Open today’s puzzle.");
+  const board = JSON.parse(puzzle.board);
+  const settings = JSON.parse(puzzle.rules);
+  const words = JSON.parse(run.detail);
+  if (type === "word") {
+    const word = submit(
+      {
+        starts: run.starts,
+        ends: run.ends,
+        phase: "playing",
+        words,
+        board,
+        settings,
+        gold: -1,
+        bountyWord: "",
+        quaked: false,
+      },
+      0,
+      cmd.path,
+      now,
+    );
+    run.points += word.points;
+    run.count++;
+    const longest = Math.max(run.longest, word.word.length);
+    sql.exec(
+      "UPDATE runs SET points=?,count=?,longest=?,detail=? WHERE id=?",
+      run.points,
+      run.count,
+      longest,
+      JSON.stringify(words),
+      run.id,
+    );
+  } else if (type === "finish" && !complete()) {
+    check(now >= run.starts, "Wait for the start.");
+    run.ends = now;
+    sql.exec("UPDATE runs SET ends=? WHERE id=?", now, run.id);
+  } else check(["sync", "start", "finish"].includes(type), "Unknown puzzle command.");
+
+  const visible = now >= run.starts ? board : [];
+  return {
+    kind: "daily",
+    day,
+    now,
+    starts: run.starts,
+    ends: run.ends,
+    settings,
+    round: 1,
+    roundId: run.starts,
+    phase: complete() ? "reveal" : "playing",
+    version: run.count + (complete() ? 2 : visible.length ? 1 : 0),
+    words,
+    board: visible,
+    originalBoard: visible,
+    gold: -1,
+    quaked: false,
+    me: 0,
+    host: 0,
+    players: [
+      { ...who, seat: 0, playing: true, count: run.count, points: run.points, total: run.points },
+    ],
+    ...(complete() ? { place: rank(run.points), participants: total(), streak: streak(day) } : {}),
+  };
+}

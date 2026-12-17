@@ -24,6 +24,12 @@ export function home() {
     '<div class="actions">' +
     btn("host", icon("group", 26) + "Host a game" + icon("arrow"), "btn primary") +
     btn("join", icon("join", 26) + "Join a game" + icon("arrow")) +
+    btn(
+      "daily",
+      icon("calendar", 26) + "Daily puzzle" + icon("arrow"),
+      "btn daily-ticket",
+      'aria-haspopup="dialog"',
+    ) +
     "</div>" +
     '<div class="side">' +
     btn("solo", icon("solo", 20) + "Play solo", "text") +
@@ -192,7 +198,9 @@ export function refreshOptions(s) {
 }
 export function openTrailer(sound) {
   // Choose once per viewing. Rotating the phone must not restart the film.
-  const vertical = matchMedia("(max-width: 810px), (pointer: coarse) and (max-height: 540px)").matches;
+  const vertical = matchMedia(
+    "(max-width: 810px), (pointer: coarse) and (max-height: 540px)",
+  ).matches;
   const src = vertical ? "/trailer/vertical-c942c85eef.mp4" : "/trailer/wide-60184a57dd.mp4";
   popup(
     "Launch trailer",

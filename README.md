@@ -2,7 +2,7 @@
 
 # Frantic
 
-[Play Frantic](https://frantic.mistystep.io/) on a phone or computer. Host a room and share its link, QR code or four-character code. Up to 24 people can play together. There are no accounts or downloads.
+[Play Frantic](https://frantic.mistystep.io/) on a phone or computer. Host a room and share its link, QR code or four-character code. Up to 24 people can play together. Play immediately without signing up or downloading anything.
 
 ## Play
 
@@ -16,6 +16,12 @@ Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a
 - **Bounty** hides a word worth ten extra points. The blanks tell you its length.
 - **Golden tile** doubles the base score of words that use it. **Board quake** shifts the perimeter clockwise after 45 seconds. **Fog** hides tiles until you get close. These twists start in round two, or immediately in a one-round game.
 - **Solo** runs a practice round on one device.
+
+## Daily puzzle
+
+[Open today’s puzzle](https://frantic.mistystep.io/?daily=1). Everyone gets one timed run per account on the same 4×4 grid. Opening the preview is free. Start commits the attempt. Reload or use My games to resume while the original clock runs. The puzzle changes at 00:00 UTC. Players who start just before then still get the full two minutes. Finish early to lock your score. Results include replayable words, a leaderboard with shared ranks for ties and a spoiler-free share card. Each bar represents five seconds of finds.
+
+My games shows past daily boards, current streak and private summaries of practice and party rounds completed on this browser or a linked device. A random recovery key creates the account without an email address. Back it up under My games → Account and paste it on another device to restore. Anyone with that key controls the account. Clearing browser storage without saving the key loses access. Switching accounts keeps histories separate. The one-run rule applies per account. It cannot enforce one account per person.
 
 ## Run and test
 
@@ -31,11 +37,16 @@ node scripts/party.mjs http://127.0.0.1:8787
 node scripts/picker.mjs http://127.0.0.1:8787
 node scripts/portraits.mjs http://127.0.0.1:8787
 node scripts/trailer.mjs http://127.0.0.1:8787
+node scripts/daily.mjs http://127.0.0.1:8787
 ```
 
 Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.
 
+The daily walkthrough creates ranked attempts only against a local Worker. It checks two accounts, one board, reloads, scoring, sharing and account recovery.
+
 ## How it works
+
+- A separate SQLite Durable Object stores the shared daily puzzles, account digests and runs. The first start freezes the board and settings for the date. The server checks every daily path and deadline. Only completed daily attempts enter the rankings, with the top 25 and your own place shown. The client queues unranked practice and party summaries on reveal and retries on reconnect. Those summaries never contribute to leaderboard points.
 
 - One Cloudflare Durable Object owns each room. The server checks guest membership, the clock and paths, then projects a view for each player. The client supplies a random seat credential stored by room on that browser. The server stores a digest. Keep the same browser to resume a seat. Rooms expire four hours after creation. Late arrivals play from the next round.
 - [Parlor](vendor/parlor/UPSTREAM) supplies name, room code, seat, presence, host succession and participant selection logic. [Manaburn](public/manaburn/UPSTREAM) supplies locally served typography, motion, springs, tokens, studio mark and theme handling. Both have pinned sources and adjacent licenses.
@@ -45,7 +56,7 @@ Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` 
 
 ## Release
 
-Deploy a tested clean checkout of master from an authorized Misty Step Cloudflare environment. The custom domain and Durable Object binding are in `wrangler.jsonc`. Preserve the Table binding and migration history across upgrades.
+Deploy a tested clean checkout of master from an authorized Misty Step Cloudflare environment. The custom domain and Durable Object binding are in `wrangler.jsonc`. Preserve the Table and Ledger bindings and migration history across upgrades.
 
 ```sh
 npm run deploy -- --var RELEASE:$(git rev-parse HEAD)

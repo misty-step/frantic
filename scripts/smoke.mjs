@@ -229,6 +229,18 @@ try {
   await action(guest, "start").waitFor();
   assert.equal(await guest.locator(".roster li").count(), 1);
   await leave(guest);
+  for (const page of [host, guest]) {
+    await action(page, "games").tap();
+    const rows = page.locator(".past-game summary");
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), rounds);
+    await rows.first().tap();
+    assert.match(
+      await page.locator(".past-game[open]").innerText(),
+      new RegExp("Match total · " + (page === host ? total : 0) + " pts"),
+    );
+  }
+  await capture(host, "party-history");
   assert.deepEqual(errors, []);
   console.log("PASS", { origin, rounds, size, min, total, out });
 } catch (error) {

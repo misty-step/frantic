@@ -62,7 +62,9 @@ try {
   assert.deepEqual(await page.locator(".home button").allTextContents(), [
     "Host a game",
     "Join a game",
+    "Daily puzzle",
     "Play solo",
+    "Watch trailer",
   ]);
   await tap("solo");
   await page.locator(".board-sizes").waitFor();
@@ -153,6 +155,14 @@ try {
     await page.locator(".board-sizes [aria-pressed=true]").getAttribute("data-value"),
     "6",
   );
+  await tap("close");
+  await page.locator("header [data-action=home]").tap();
+  await tap("games");
+  const row = page.locator(".past-game summary").first();
+  await row.tap();
+  assert.match(await row.innerText(), /Practice/i);
+  assert.match(await page.locator(".past-game[open]").innerText(), /6×6 · 6\+ letters/);
+  await snap("practice-history");
   assert.deepEqual(errors, []);
   console.log("PASS", {
     origin,

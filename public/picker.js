@@ -1,33 +1,7 @@
-import { MAX_SEATS } from "./capacity.js";
+import { MAX_SEATS, catNames as names } from "./capacity.js";
 import { avatar } from "./avatars.js";
 import { cue } from "./feel.js";
 
-const names = [
-  "Star",
-  "Gasp",
-  "Fuzz",
-  "Crown",
-  "Patch",
-  "Specs",
-  "Chef",
-  "Blep",
-  "DJ",
-  "Top hat",
-  "Grump",
-  "Party",
-  "Bolt",
-  "Bow",
-  "Pirate",
-  "Hearts",
-  "Punk",
-  "Sphinx",
-  "Cap",
-  "Sheriff",
-  "Sleepy",
-  "Halo",
-  "Pilot",
-  "Beret",
-];
 const all = Array.from({ length: MAX_SEATS }, (_, i) => i);
 const random = (list) => list[Math.floor(Math.random() * list.length)];
 

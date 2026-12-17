@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { newRoom, move, availability } from "./game.js";
+import { initialize, records } from "./records.js";
 import { RuleError } from "./public/round.js";
 
 const reply = (data, status = 200) =>
@@ -65,6 +66,23 @@ export class Table extends DurableObject {
   }
 }
 
+export class Ledger extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    initialize(ctx.storage.sql);
+  }
+
+  request(owner, cmd) {
+    const db = this.ctx.storage;
+    try {
+      return { room: db.transactionSync(() => records(db.sql, owner, cmd, Date.now())) };
+    } catch (e) {
+      if (e instanceof RuleError) return { error: e.message };
+      throw e;
+    }
+  }
+}
+
 const guestKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
 // Static assets can return the entire MP4 even for Safari’s initial two-byte probe.
@@ -101,7 +119,8 @@ export default {
     if (url.pathname === "/api/health") {
       return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev" });
     }
-    if (url.pathname !== "/api/table") return reply({ error: "Not found." }, 404);
+    const account = url.pathname === "/api/account";
+    if (!account && url.pathname !== "/api/table") return reply({ error: "Not found." }, 404);
     if (
       request.method !== "POST" ||
       request.headers.get("origin") !== url.origin ||
@@ -116,6 +135,34 @@ export default {
     const cmd = await command(request.body);
     if (typeof cmd?.key !== "string" || !guestKey.test(cmd.key) || typeof cmd.type !== "string") {
       return reply({ error: "Start a new session." }, 400);
+    }
+    if (account) {
+      if (
+        ![
+          "today",
+          "start",
+          "sync",
+          "word",
+          "finish",
+          "history",
+          "leaders",
+          "record",
+          "restore",
+        ].includes(cmd.type)
+      )
+        return reply({ error: "Unknown puzzle command." }, 400);
+      if (!["sync", "word"].includes(cmd.type) && !(await env.PREVIEWS.limit({ key })).success)
+        return reply({ error: "Please wait a moment." }, 429);
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode("account:" + cmd.key),
+      );
+      delete cmd.key;
+      const owner = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, "0")).join(
+        "",
+      );
+      const result = await env.LEDGER.getByName("frantic").request(owner, cmd);
+      return reply(result, result.error ? 409 : 200);
     }
     if (["join", "create"].includes(cmd.type) && !(await env.ENTRIES.limit({ key })).success) {
       return reply({ error: "Too many tries. Wait one minute." }, 429);

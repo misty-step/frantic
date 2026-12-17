@@ -86,7 +86,8 @@ function celebrate(r, w) {
 export function play(r, now, submit) {
   const me = person(r, r.me);
   const spectate = !me?.playing;
-  const solo = r.kind === "solo";
+  const daily = r.kind === "daily";
+  const solo = daily || r.kind === "solo";
   let n = Math.max(0, Math.ceil((r.ends - now) / 1000));
   const until = Math.max(0, Math.ceil((r.starts - now) / 1000));
   const stage = until || !r.board.length ? "count" : "live";
@@ -103,10 +104,7 @@ export function play(r, now, submit) {
         '<section class="count">' +
         avatar(me.cat ?? me.seat) +
         '<div class="label">' +
-        "Round " +
-        r.round +
-        " of " +
-        r.settings.rounds +
+        (daily ? "Daily puzzle" : "Round " + r.round + " of " + r.settings.rounds) +
         '</div><h1 id="countdown"></h1><p>' +
         (r.settings.mode === "dibs"
           ? "First Dibs · Claim words before anyone else."
@@ -119,11 +117,13 @@ export function play(r, now, submit) {
         r.settings.fog && (r.round > 1 || r.settings.rounds === 1)
           ? [1, r.settings.size * 2, r.board.length - 2]
           : [];
-      const meta = solo
-        ? "Solo"
-        : spectate
-          ? "Watching"
-          : "Round " + r.round + "/" + r.settings.rounds;
+      const meta = daily
+        ? "Daily"
+        : solo
+          ? "Solo"
+          : spectate
+            ? "Watching"
+            : "Round " + r.round + "/" + r.settings.rounds;
       main.innerHTML =
         '<section class="game"><div class="stats"><div class="player-stat">' +
         "<div><small>" +

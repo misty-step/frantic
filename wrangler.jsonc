@@ -10,8 +10,16 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/trailer/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Table" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Table" },
+      { "name": "LEDGER", "class_name": "Ledger" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Table"] },
+    { "tag": "v2", "new_sqlite_classes": ["Ledger"] }
+  ],
   "observability": { "enabled": true },
   "ratelimits": [
     { "name": "TRAFFIC", "namespace_id": "532601", "simple": { "limit": 4800, "period": 60 } },

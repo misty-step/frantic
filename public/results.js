@@ -14,6 +14,7 @@ import {
   update,
   icon,
 } from "./ui.js";
+import { dailyResult } from "./daily.js";
 import { avatar } from "./avatars.js";
 import { cue } from "./feel.js";
 import { solve, rarity } from "./rules.js";
@@ -279,7 +280,8 @@ function words(r) {
     results.join("");
 }
 export function results(r, show) {
-  const solo = r.kind === "solo",
+  const daily = r.kind === "daily",
+    solo = daily || r.kind === "solo",
     final = r.round === r.settings.rounds;
   if (shown !== r.roundId) {
     stopResults();
@@ -298,11 +300,13 @@ export function results(r, show) {
       '<section class="panel results"><div id="spot"></div><div class="score-title">' +
       seal("trophy") +
       '<div><div class="label">' +
-      (solo
-        ? "Practice"
-        : final
-          ? "Final scores"
-          : "Standings · Round " + r.round + "/" + r.settings.rounds) +
+      (daily
+        ? "Daily · " + r.day
+        : solo
+          ? "Practice"
+          : final
+            ? "Final scores"
+            : "Standings · Round " + r.round + "/" + r.settings.rounds) +
       "</div><h1>" +
       title +
       "</h1></div></div>" +
@@ -359,6 +363,7 @@ export function results(r, show) {
     } else $("#spot").remove();
     if (show) cue("bell");
   }
+  if (daily) return update($("#again"), dailyResult(r));
   update(
     $("#again"),
     (solo

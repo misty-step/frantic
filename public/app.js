@@ -1,3 +1,6 @@
+import { post } from "./api.js";
+import { accountKey, request, remember } from "./account.js";
+import { dailyAction, preview } from "./daily.js";
 import { chooseCat } from "./picker.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
@@ -63,6 +66,9 @@ function chrome() {
       ? ib("home", "back", "Leave game") + '<img class="brand" src="/wordmark.webp" alt="Frantic">'
       : "") +
     "<nav>" +
+    (!r
+      ? btn("games", icon("history", 20) + "My games", "text my-games", 'aria-haspopup="dialog"')
+      : "") +
     (!playing
       ? btn(
           "help",
@@ -119,31 +125,19 @@ function render() {
   }
   if (r.phase === "lobby") lobby(r);
   if (r.phase === "playing") match.play(r, now(), playWord);
-  if (r.phase === "reveal") recap.results(r, change && finished);
+  if (r.phase === "reveal") {
+    if (change) remember(r);
+    recap.results(r, change && finished);
+  }
 }
 function receive(room, start) {
-  if (r?.code === room.code && r.version >= room.version) return;
+  $("#sync").textContent = "";
+  if (r && r.code === room.code && r.version >= room.version) return;
   if (r?.phase === "lobby" && room.players.length > r.players.length) cue("join");
   const drift = room.now - (Date.now() + start) / 2;
   if (!r || Date.now() - start < 550) offset = drift;
   r = room;
-  $("#sync").textContent = "";
   render();
-}
-async function post(data) {
-  const response = await fetch("/api/table", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(8500),
-  });
-  const body = await response.json();
-  if (!response.ok) {
-    const err = new Error(body.error || "Please try again.");
-    err.denied = response.status === 409;
-    throw err;
-  }
-  return body.room;
 }
 function message(e) {
   return e instanceof TypeError || e.name === "TimeoutError" || e instanceof SyntaxError
@@ -153,19 +147,25 @@ function message(e) {
 async function command(type, extra = {}) {
   const generation = activeSession,
     start = Date.now();
-  const room = await post({ type, key, code: r.code, roundId: r.roundId, ...extra });
+  const room =
+    r.kind === "daily"
+      ? await request(type, { day: r.day, ...extra }, key)
+      : await post({ type, key, code: r.code, roundId: r.roundId, ...extra });
   if (generation !== activeSession) return;
   if (room) receive(room, start);
   return room;
 }
+function remote() {
+  return r?.code || (r?.kind === "daily" && r.phase === "playing");
+}
 function schedule(delay) {
   clearTimeout(pollTimer);
-  if (!r?.code) return;
+  if (!remote()) return;
   const time = now(),
     wait =
       r.phase === "playing"
         ? Math.min(
-            r.settings.mode === "dibs" ? 570 : 1230,
+            r.kind === "daily" ? 6000 : r.settings.mode === "dibs" ? 570 : 1230,
             ...[r.starts, r.ends, r.quakeAt]
               .filter(Boolean)
               .filter((t) => t > time)
@@ -175,7 +175,7 @@ function schedule(delay) {
   pollTimer = setTimeout(sync, delay ?? (document.hidden ? 6500 : wait));
 }
 async function sync() {
-  if (!r?.code || polling) return;
+  if (!remote() || polling) return;
   polling = true;
   const gen = activeSession;
   try {
@@ -246,6 +246,20 @@ function settings(s, solo) {
     cue("tap");
   });
 }
+async function enterDaily(day, start = false) {
+  const gen = ++activeSession;
+  const id = accountKey();
+  await load();
+  if (gen !== activeSession) return;
+  const at = Date.now();
+  const room = await request(start ? "start" : "sync", { day }, id);
+  if (gen !== activeSession) return;
+  key = id;
+  history.replaceState(null, "", "/?daily=" + room.day);
+  modal.close();
+  receive(room, at);
+  schedule();
+}
 function practice(opts) {
   const data = rules.deal({ ...opts, mode: "classic", rounds: 1 });
   r = {
@@ -254,6 +268,7 @@ function practice(opts) {
     me: 0,
     host: 0,
     kind: "solo",
+    practiceId: crypto.randomUUID(),
     players: [{ seat: 0, name: "You", points: 0, count: 0, total: 0, playing: true }],
   };
   save("practice", JSON.stringify(data.settings));
@@ -262,7 +277,7 @@ function practice(opts) {
 }
 async function playWord(path, word) {
   if (r.phase !== "playing") return;
-  if (r.code) {
+  if (remote()) {
     const player = r.me;
     if (r.words.some((w) => w.word === word && w.seat === player)) throw new Error("Already found");
     try {
@@ -284,7 +299,7 @@ let refreshAt = 0;
 setInterval(() => {
   if (!r || r.phase !== "playing") return;
   const t = now();
-  if (!r.code) rules.advance(r, t);
+  if (!remote()) rules.advance(r, t);
   else if (
     t > refreshAt &&
     (t >= r.ends ||
@@ -302,6 +317,8 @@ async function action(id, button) {
     modal.close();
     return;
   }
+  if (id === "daily" || id === "games" || id.startsWith("daily-"))
+    return dailyAction(id, button, r, enterDaily);
   if (id === "help") return how();
   if (id === "trailer") return openTrailer(enabled);
   if (id === "prefs") return openSettings(theme.preference, enabled, vibrate);
@@ -339,7 +356,11 @@ async function action(id, button) {
       return popup(
         "Leave game?",
         "<p>" +
-          (r.code ? "The others can keep playing." : "This ends the current game.") +
+          (r.kind === "daily"
+            ? "The clock keeps running. Open Daily puzzle to resume."
+            : r.code
+              ? "The others can keep playing."
+              : "This ends the current game.") +
           "</p>" +
           btn("quit", "Leave game", "btn primary") +
           btn("close", "Stay", "text"),
@@ -368,10 +389,12 @@ async function action(id, button) {
   if (id === "finish")
     return popup(
       "Finish early?",
-      btn("end", "See results", "btn primary") + btn("close", "Keep playing", "text"),
+      (r.kind === "daily" ? "<p>This locks in your only score for this puzzle.</p>" : "") +
+        btn("end", "See results", "btn primary") +
+        btn("close", "Keep playing", "text"),
     );
   if (id === "end") {
-    if (r.code) await command("finish");
+    if (remote()) await command("finish");
     else {
       rules.settle(r);
       render();
@@ -496,7 +519,9 @@ document.addEventListener("submit", async (e) => {
     button.innerHTML = old;
   }
 });
-const code = (new URL(location.href).searchParams.get("room") || "").toUpperCase();
+const params = new URL(location.href).searchParams;
+const code = (params.get("room") || "").toUpperCase();
+const puzzle = params.get("daily");
 chrome();
 main.innerHTML = home();
 if (code && /^[A-Z0-9]{4}$/.test(code)) {
@@ -510,5 +535,12 @@ if (code && /^[A-Z0-9]{4}$/.test(code)) {
       if (!err.denied) $(".error").textContent = message(err);
     });
   } else entry("join", code);
+} else if (puzzle !== null) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(puzzle)) {
+    popup("Daily puzzle", "<p>Loading your run…</p>");
+    enterDaily(puzzle).catch(() => {
+      if (modal.open && !r) preview();
+    });
+  } else preview();
 }
 load().catch(() => {});

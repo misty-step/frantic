@@ -1,0 +1,326 @@
+.front nav {
+  width: 100%;
+}
+.my-games {
+  margin-right: auto;
+}
+.actions .btn.daily-ticket {
+  background: var(--violet);
+  color: var(--cream);
+  rotate: -0.7deg;
+}
+.daily-ticket svg:first-child {
+  color: var(--lime);
+}
+@media (max-width: 810px) {
+  .front main {
+    padding-block: 8px 16px;
+  }
+  .cover {
+    width: min(100%, 45svh);
+  }
+  .my-games {
+    font-size: 15px;
+  }
+}
+@media (max-height: 650px) and (max-width: 810px) {
+  .cover {
+    width: min(100%, 41svh);
+  }
+  .home {
+    gap: 10px;
+  }
+  .actions {
+    gap: 13px;
+  }
+  .actions .btn {
+    min-height: 48px;
+    padding-block: 7px;
+  }
+}
+.daily-sheet {
+  width: min(calc(100vw - 24px), 450px);
+  padding: clamp(16px, 5.2vw, 26px);
+}
+.daily-sheet > .row {
+  margin-bottom: 14px;
+}
+.daily-sheet h2 {
+  font-size: clamp(31px, 9.4vw, 41px);
+}
+.day-poster {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background:
+    radial-gradient(#ffffff20 1px, transparent 1.5px) 0 0/6px 6px,
+    var(--violet);
+  color: var(--cream);
+  height: clamp(130px, 19svh, 169px);
+  padding: 0 6%;
+  border-radius: 5px;
+  text-transform: uppercase;
+}
+.day-poster::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 7%;
+  right: 2%;
+  width: 46%;
+  aspect-ratio: 1;
+  background: var(--lime);
+  clip-path: polygon(
+    50% 0,
+    58% 16%,
+    75% 3%,
+    75% 23%,
+    97% 16%,
+    86% 35%,
+    100% 44%,
+    87% 54%,
+    100% 74%,
+    80% 73%,
+    85% 97%,
+    64% 86%,
+    53% 100%,
+    41% 82%,
+    22% 97%,
+    23% 75%,
+    0 80%,
+    14% 61%,
+    1% 50%,
+    15% 38%,
+    0 16%,
+    26% 22%,
+    27% 3%,
+    43% 14%
+  );
+}
+.day-poster > div {
+  rotate: -4deg;
+}
+.day-poster span {
+  display: inline-block;
+  padding: 4px 8px;
+  background: var(--night);
+  color: var(--lime);
+  font: 600 14px var(--mb-mono);
+  letter-spacing: 0.08em;
+}
+.day-poster strong {
+  display: block;
+  font: clamp(48px, 14vw, 68px)/1 var(--display);
+}
+.day-poster .avatar {
+  position: absolute;
+  width: 42%;
+  right: 4%;
+  top: 14%;
+  rotate: 7deg;
+  filter: drop-shadow(0 3px 0 var(--cream));
+  animation: pounce 0.46s var(--mb-ease-out);
+}
+.day-poster b {
+  position: absolute;
+  right: 5%;
+  bottom: 8%;
+  rotate: 5deg;
+  font: 25px/1 var(--display);
+  color: var(--night);
+  background: var(--lime);
+  padding: 4px 12px;
+  border: 2px solid var(--night);
+  box-shadow: 2px 3px var(--night);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.numbers div + div {
+  border-left: 1px solid var(--hair);
+}
+.numbers b {
+  display: block;
+  font: 32px/1 var(--display);
+}
+.numbers small {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.results .numbers {
+  padding: 12px 0;
+}
+.daily-links,
+.profile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.daily-links .text,
+.daily-sheet .text,
+#again .daily-links .text {
+  margin: 0;
+  font-size: 15px;
+  gap: 5px;
+}
+.daily-links .text,
+.daily-sheet .text,
+.daily-links a {
+  color: var(--accent);
+}
+.reset {
+  text-align: center;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.daily-caption {
+  margin-top: 12px;
+  padding: 6px 10px;
+  font: 600 13px var(--mb-mono);
+  background: var(--lime);
+  color: var(--night);
+  text-transform: uppercase;
+}
+.daily-sheet .standings {
+  margin: 8px 0;
+  padding: 0;
+}
+.standings li,
+.game-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 3px;
+  border-bottom: 1px solid var(--hair);
+}
+.standings b,
+.game-row b {
+  font: 24px/1 var(--display);
+}
+.standings li > b:first-child {
+  min-width: 36px;
+}
+.standings li > b:last-child,
+.profile .text {
+  margin-left: auto;
+}
+.standings li.my-rank {
+  background: var(--violet);
+  color: var(--cream);
+  padding-inline: 8px;
+}
+.standings li.my-rank small {
+  color: var(--lime);
+}
+.standings .avatar {
+  width: 35px;
+  height: 35px;
+}
+.daily-sheet .profile {
+  justify-content: flex-start;
+}
+.game-row {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  font-weight: 400;
+}
+.game-row span + span {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+.game-row small {
+  font-size: 13px;
+}
+button.game-row strong,
+.game-row > svg:first-child {
+  color: var(--accent);
+}
+button.game-row svg:last-child {
+  rotate: -90deg;
+}
+div.game-row {
+  padding-right: 29px;
+}
+.daily-sheet .key-box {
+  border-top: 1px solid var(--hair);
+  margin-block: 10px;
+}
+.key-box summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding-top: 13px;
+}
+.daily-sheet .key-box input {
+  font-size: 16px;
+  font-family: var(--mb-mono);
+}
+#card {
+  white-space: pre-line;
+  text-align: center;
+}
+#card canvas {
+  margin: 0 auto 12px;
+  display: block;
+  max-width: 100%;
+  max-height: 48dvh;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  animation: pounce 360ms var(--mb-ease-out);
+}
+.score-sheet > small {
+  text-align: center;
+}
+.daily-sheet textarea {
+  width: 100%;
+  height: 92px;
+  font-size: 16px;
+}
+#download {
+  font-weight: 600;
+  font-size: 15px;
+}
+@media (max-width: 365px) {
+  .daily-links .text,
+  .daily-sheet .text,
+  #again .daily-links .text {
+    font-size: 13px;
+  }
+  .standings li,
+  .game-row {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .profile .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .game-row small {
+    font-size: 12px;
+  }
+}
+
+.past-game > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.past-game > summary::-webkit-details-marker {
+  display: none;
+}
+.past-game[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.past-game > small {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair);
+}
