@@ -31,7 +31,7 @@ const shot = async (name) => {
   await p.waitForTimeout(350);
   await p.screenshot({ path: out + "/" + name + ".png" });
 };
-const profile = () => p.locator(".profile strong").waitFor();
+const settings = () => p.locator("dialog.preferences .setting-link").first().waitFor();
 p.setDefaultTimeout(55000);
 p.on("pageerror", (e) => console.error(e.message));
 try {
@@ -48,10 +48,10 @@ try {
     },
   });
   await p.goto(base, { waitUntil: "networkidle" });
-  await tap("games");
+  await tap("prefs");
   await tap("daily-key");
   await tap("daily-register");
-  await profile();
+  await settings();
   await tap("daily-reminder");
   await p.locator("#daily-alert").check();
   await p.locator("#notify-at").waitFor();
@@ -59,7 +59,7 @@ try {
   const time = await p.evaluate(() => new Date(Date.now() + 125000).toTimeString().slice(0, 5));
   await p.locator("#notify-at").fill(time);
   await p.locator(".reminder-controls .primary").click();
-  await Promise.race([profile(), p.locator(".reminder-controls .error:not(:empty)").waitFor()]);
+  await Promise.race([settings(), p.locator(".reminder-controls .error:not(:empty)").waitFor()]);
   if (await p.locator(".reminder-controls .error:not(:empty)").count())
     throw new Error(await p.locator(".error").innerText());
   console.log("Saved daily reminder", time, new Date().toISOString());
@@ -80,7 +80,7 @@ try {
   console.log("Received", notification, new Date().toISOString());
   assert.equal(notification[2], "frantic-daily");
   await p.locator(".disable-reminder").click();
-  await profile();
+  await settings();
   assert.equal(
     await p.evaluate(
       async () => !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()),

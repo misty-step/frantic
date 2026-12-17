@@ -117,7 +117,7 @@ try {
   assert.equal(await a.locator("#daily-alert").isChecked(), false);
   await shot(a, "alerts");
   await a.locator(".reminder-controls .primary").tap();
-  await a.locator(".profile").waitFor({ timeout: 60000 });
+  await a.locator(".friends .friends-board").waitFor({ timeout: 60000 });
   await tap(a, "daily-reminder");
   await a.locator("#score-alert").waitFor();
   assert(await a.locator("#score-alert").isChecked());
@@ -166,7 +166,7 @@ try {
   await tap(a, "daily-friends");
   await tap(a, "daily-reminder");
   await a.locator(".disable-reminder").tap();
-  await a.locator(".profile").waitFor();
+  await a.locator(".friends .friends-board").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "PASS encrypted push, matching leaderboard, recalculated ranks, unfriend and unsubscribe",

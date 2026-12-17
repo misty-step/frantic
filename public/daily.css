@@ -48,6 +48,139 @@
 .daily-sheet h2 {
   font-size: clamp(31px, 9.4vw, 41px);
 }
+/* Hold the two headlines still when switching views or loading history. */
+.player-sheet {
+  --panel-top: clamp(5dvh, 50dvh - 274px, 24dvh);
+  margin-top: var(--panel-top);
+  max-height: calc(95dvh - var(--panel-top));
+}
+.player-sheet > .row {
+  justify-content: flex-start;
+  gap: clamp(14px, 5vw, 24px);
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+}
+.player-sheet :is(h2, .switch-view) {
+  position: relative;
+  font: clamp(24px, 7.4vw, 34px)/1 var(--display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.player-sheet h2 {
+  isolation: isolate;
+  color: var(--night);
+}
+.player-sheet h2::before {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
+  background: var(--lime);
+  z-index: -1;
+  clip-path: polygon(1% 3%, 100% 0, 97% 94%, 0 100%);
+}
+.switch-view {
+  color: var(--detail);
+}
+.player-sheet .ib {
+  margin-left: auto;
+}
+.row:has(> [data-action="sheet-back"]) {
+  gap: 4px;
+  margin-inline: -7px;
+}
+.row > [data-action="sheet-back"] + h2 {
+  margin-right: auto;
+  font-size: clamp(25px, 8vw, 37px);
+}
+.friends-entry {
+  gap: 5px;
+  color: var(--accent);
+  font-size: 15px;
+}
+.player-sheet .profile {
+  padding-block: 5px;
+}
+.player-sheet .edit-identity > span :is(small, strong) {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.setting-link {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-bottom: 1px solid var(--hair);
+  gap: 13px;
+  padding: 12px 1px;
+}
+.setting-link small {
+  font-weight: 400;
+  font-size: 13px;
+}
+.setting-link svg:first-child {
+  box-sizing: content-box;
+  background: #bdaeff;
+  color: var(--night);
+  padding: 6px;
+  rotate: -5deg;
+  transition: rotate 140ms var(--mb-ease-out);
+}
+.setting-link[data-action="daily-reminder"] svg:first-child {
+  background: var(--lime);
+  rotate: 4deg;
+}
+.setting-link[data-action="daily-key"] svg:first-child {
+  background: #ff8a56;
+}
+.setting-link svg:last-child {
+  margin-left: auto;
+  rotate: -90deg;
+}
+.preferences .setting {
+  margin-top: 20px;
+}
+.preferences .toggle small {
+  font-size: 13px;
+}
+@media (hover: hover) {
+  :is(.switch-view, .setting-link, .friends-entry, .edit-identity):hover {
+    color: var(--accent);
+  }
+  .setting-link:hover svg:first-child {
+    rotate: 0deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .player-sheet h2::before {
+    animation: mark-view 160ms var(--mb-ease-out);
+  }
+  @keyframes mark-view {
+    from {
+      transform: translateX(-3px) rotate(-3deg);
+    }
+  }
+}
+@media (max-height: 700px) {
+  .preferences .setting-link {
+    padding-block: 6px;
+    gap: 9px;
+  }
+  .preferences .toggle {
+    padding-block: 5px;
+    min-height: 48px;
+  }
+  .preferences .setting {
+    margin: 12px 0 4px;
+    gap: 6px;
+  }
+  .preferences .btn {
+    margin: 10px 0 0;
+    min-height: 46px;
+    padding-block: 6px;
+  }
+}
 .day-poster {
   position: relative;
   isolation: isolate;
@@ -208,8 +341,7 @@
 .standings li > b:first-child {
   min-width: 36px;
 }
-.standings li > b:last-child,
-.profile .text {
+.standings li > b:last-child {
   margin-left: auto;
 }
 .standings li.my-rank {

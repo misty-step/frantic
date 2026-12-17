@@ -1,4 +1,3 @@
-.social-menu,
 .rank-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -8,17 +7,15 @@
   background: color-mix(in srgb, var(--ink) 7%, var(--sheet));
   border-radius: 10px;
 }
-.social-menu button,
 .rank-switch button {
   font-size: clamp(14px, 3.8vw, 16px);
   gap: 6px;
   border-radius: 7px;
 }
-.social-menu svg,
 .rank-switch svg {
   color: var(--accent);
 }
-.social-menu b {
+.friends-entry b {
   color: var(--cream);
   background: var(--violet);
   font-size: 13px;
@@ -202,13 +199,9 @@ input#find-handle {
   display: none;
 }
 @media (max-width: 360px) {
-  .social-menu button,
   .rank-switch button {
     gap: 4px;
     font-size: 13px;
-  }
-  .social-menu svg {
-    width: 16px;
   }
   #new-friend button {
     font-size: 14px;
@@ -228,7 +221,6 @@ input#find-handle {
   }
 }
 @media (hover: hover) {
-  .social-menu button:hover,
   .rank-switch [aria-pressed="false"]:hover {
     background: var(--sheet);
   }

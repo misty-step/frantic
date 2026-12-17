@@ -1,4 +1,5 @@
 import { openFilm } from "./film.js";
+import { isMember } from "./account.js";
 import {
   $,
   esc,
@@ -7,6 +8,7 @@ import {
   ib,
   modal,
   popup,
+  playerPanel,
   strip,
   mods,
   tileGrid,
@@ -208,9 +210,16 @@ export function openTrailer(sound) {
     sound,
   );
 }
-export function openSettings(theme, sound, haptic) {
-  popup(
-    "Settings",
+function settingLink(action, art, title, detail) {
+  return btn(
+    action,
+    icon(art) + "<span>" + title + "<small>" + detail + "</small></span>" + icon("chevron", 16),
+    "setting-link",
+  );
+}
+
+export function openSettings(theme, sound, haptic, full) {
+  const controls =
     choices(
       "theme",
       "Appearance",
@@ -221,10 +230,22 @@ export function openSettings(theme, sound, haptic) {
       ],
       theme,
     ) +
-      toggle("sound", "Sound", "Play tile notes and game cues.", sound) +
-      toggle("haptic", "Haptics", "Vibrate on supported phones.", haptic) +
-      btn("close", "Done", "btn primary"),
-  );
+    toggle("sound", "Sound", "Play tile notes and game cues.", sound) +
+    toggle("haptic", "Haptics", "Vibrate on supported phones.", haptic) +
+    btn("close", "Done", "btn primary");
+  // Never interrupt a running game or wait for the account service to change device settings.
+  if (!full) return popup("Settings", controls);
+  const player = isMember()
+    ? settingLink("daily-edit", "pencil", "Edit profile", "Name, handle and cat") +
+      settingLink("daily-reminder", "bell", "Notifications", "Daily and friend alerts") +
+      settingLink("daily-key", "key", "Account", "Passkeys and sign out")
+    : settingLink(
+        "daily-key",
+        "key",
+        "Create account or sign in",
+        "Save games, add friends and get alerts",
+      );
+  playerPanel("preferences", player + controls);
 }
 export function how() {
   popup(

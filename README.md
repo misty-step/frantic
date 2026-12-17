@@ -23,13 +23,15 @@ Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a
 
 ## Accounts
 
-Play as a guest or open **My games → Create account or sign in**. Registering a passkey keeps the guest cat, daily attempt, streak, practice and party history, and retires the guest recovery key. Use a synced passkey or your other device to sign in. To add another passkey, open **My games → Account** within five minutes of signing in. Save a backup passkey before losing access to your first one. There is no email reset.
+The home shortcuts open two views of one panel. **My games** has results, friends and a shortcut to edit your cat. **Settings** has your profile, notifications, account and device controls. During a game, Settings keeps just appearance, sound and haptics.
+
+Play as a guest or open **Create account or sign in** from either view. Registering a passkey keeps the guest cat, daily attempt, streak, practice and party history, and retires the guest recovery key. Use a synced passkey or your other device to sign in. To add another passkey, open **Settings → Account** within five minutes of signing in. Save a backup passkey before losing access to your first one. There is no email reset.
 
 Signing in to an existing account keeps guest history separate. Sign out on a shared browser to return to guest play. Guests can still transfer a profile with the guest recovery key. Keep it private. Clearing browser storage without a backup loses guest access. The one-run rule applies per account, and guests may have more than one account.
 
-Signed in, open **My games → Edit profile** to set a public display name, claim a unique @handle and dress a Copy Cat. Choose a base, mood, glasses, hat and ink or roll the dice. Display names can repeat. Handles are case insensitive and use 3–16 letters, digits or underscores with at least one letter. Changes apply to Daily standings including past scores. Use original profile releases the handle. Party seats stay separate. The chat preview and image show your cat and stats without either name. Opening a new score link shows your current public profile and an Add friend button. Guest shares and scores from before this feature stay anonymous.
+Signed in, open **Settings → Edit profile** to set a public display name, claim a unique @handle and dress a Copy Cat. Choose a base, mood, glasses, hat and ink or roll the dice. Display names can repeat. Handles are case insensitive and use 3–16 letters, digits or underscores with at least one letter. Changes apply to Daily standings including past scores. Use original profile releases the handle. Party seats stay separate. The chat preview and image show your cat and stats without either name. Opening a new score link shows your current public profile and an Add friend button. Guest shares and scores from before this feature stay anonymous.
 
-**My games → Notifications → Daily reminder** lets you opt into a push on this device at a chosen local time. On iPhone or iPad, add Frantic to your Home Screen and open it there. The reminder follows the saved time zone through daylight saving changes. Save again to switch zones. Frantic skips a puzzle you’ve already started. Turn it off here or sign out to stop it on this device. Opening the timed reminder shows the preview.
+**Settings → Notifications → Daily reminder** lets you opt into a push on this device at a chosen local time. On iPhone or iPad, add Frantic to your Home Screen and open it there. The reminder follows the saved time zone through daylight saving changes. Save again to switch zones. Frantic skips a puzzle you’ve already started. Turn it off here or sign out to stop it on this device. Opening the timed reminder shows the preview.
 
 ### Friends
 
@@ -37,7 +39,7 @@ Open **My games → Friends** to share your own handle or send a request by exac
 
 **Reset invite link** retires your previous link and QR code and removes friend actions from previous score links. The scores still open. Switching back to your original profile also retires the links. Existing connections stay intact.
 
-Turn on **My games → Notifications → Friend beats my score** for alerts on this device. A later, strictly higher finish on the same puzzle sends the winning handle and points. Ties, earlier results and pending requests stay quiet. Opening the alert goes to that date’s Friends leaderboard. You can enable either or both notification types.
+Turn on **Settings → Notifications → Friend beats my score** for alerts on this device. A later, strictly higher finish on the same puzzle sends the winning handle and points. Ties, earlier results and pending requests stay quiet. Opening the alert goes to that date’s Friends leaderboard. You can enable either or both notification types.
 
 ## Run and test
 
@@ -54,6 +56,7 @@ node scripts/picker.mjs http://127.0.0.1:8787
 node scripts/portraits.mjs http://127.0.0.1:8787
 node scripts/trailer.mjs http://127.0.0.1:8787
 node scripts/daily.mjs http://localhost:8787
+node scripts/navigation.mjs http://localhost:8787
 node scripts/accounts.mjs http://localhost:8787
 node scripts/profile.mjs http://localhost:8787
 node scripts/reminder.mjs http://localhost:8787

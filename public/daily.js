@@ -4,7 +4,7 @@ import { reminders } from "./reminder.js";
 import { editProfile } from "./profile.js";
 import { share, copy } from "./scorecard.js";
 import { authenticate, supported } from "./passkeys.js";
-import { $, btn, clock, esc, icon, modal, nameTag, popup, save, toast } from "./ui.js";
+import { $, btn, clock, esc, icon, modal, nameTag, playerPanel, popup, save, toast } from "./ui.js";
 import { avatar } from "./avatars.js";
 import { request, accountKey, flush, isMember } from "./account.js";
 
@@ -21,8 +21,10 @@ const rankButton = (day) =>
 const historyButton = () => link("games", "history", "My games");
 
 // Ignore a slow response after the player has dismissed or replaced a sheet.
-async function sheet(title, get, render, retry) {
-  popup(title, '<p class="loading-sheet" role="status">Loading…</p>', "daily-sheet");
+async function sheet(title, get, render, retry, back) {
+  const loading = '<p class="loading-sheet" role="status">Loading…</p>';
+  if (title === "My games") playerPanel("games", loading);
+  else popup(title, loading, "daily-sheet", back);
   const marker = $(".loading-sheet", modal);
   try {
     const data = await get();
@@ -40,13 +42,18 @@ async function sheet(title, get, render, retry) {
 function wireInvitation(who, person, fields, reopen) {
   const setup = !isMember()
     ? () =>
-        account(who, false, async () => {
-          const data = await request("today", fields);
-          if (!modal.open || !$(".auth-status", modal)) return;
-          if (data.inviter?.state === "open" && !data.who.handle)
-            return editProfile(data.who, reopen);
-          return reopen();
-        })
+        account(
+          who,
+          false,
+          async () => {
+            const data = await request("today", fields);
+            if (!modal.open || !$(".auth-status", modal)) return;
+            if (data.inviter?.state === "open" && !data.who.handle)
+              return editProfile(data.who, reopen);
+            return reopen();
+          },
+          reopen,
+        )
     : !who.handle && person.state === "open"
       ? () => editProfile(who, reopen)
       : null;
@@ -190,6 +197,7 @@ function friendList() {
     (data) => {
       currentProfile = data.who;
       showFriends(data, (who) => editProfile(who, friendList));
+      $('[data-action="close"]', modal).focus({ preventScroll: true });
     },
   );
 }
@@ -334,8 +342,8 @@ export function games(page = 0) {
     },
     ({ who, items, active, streak, games, words, best, saved, requests }) => {
       currentProfile = who;
-      popup(
-        "My games",
+      playerPanel(
+        "games",
         '<div class="profile">' +
           (isMember()
             ? btn(
@@ -352,7 +360,15 @@ export function games(page = 0) {
               )
             : nameTag(who)) +
           (isMember()
-            ? link("daily-key", "check", "Account")
+            ? btn(
+                "daily-friends",
+                icon("group", 19) +
+                  "Friends" +
+                  (requests
+                    ? '<b aria-label="' + qty(requests, "request") + '">' + requests + "</b>"
+                    : ""),
+                "friends-entry",
+              )
             : '<small class="guest-label">Guest</small>') +
           "</div>" +
           (!isMember()
@@ -361,18 +377,7 @@ export function games(page = 0) {
                 icon("key", 18) + "Create account or sign in" + icon("arrow", 18),
                 "save-games",
               )
-            : '<div class="social-menu">' +
-              btn(
-                "daily-friends",
-                icon("group", 21) +
-                  "Friends" +
-                  (requests
-                    ? '<b aria-label="' + requests + ' requests">' + requests + "</b>"
-                    : ""),
-                "friends-entry",
-              ) +
-              btn("daily-reminder", icon("bell", 19) + "Notifications", "notify-entry") +
-              "</div>") +
+            : "") +
           stats(
             stat(games, games === 1 ? "Round" : "Rounds"),
             stat(words, words === 1 ? "Word" : "Words"),
@@ -396,8 +401,7 @@ export function games(page = 0) {
                 games > (page + 1) * 15 ? link("daily-page-" + (page + 1), "arrow", "Older") : "",
               )
             : "") +
-          link("daily", "calendar", "Daily puzzle"),
-        "daily-sheet",
+          link("daily", "calendar", "Today’s puzzle"),
       );
     },
   );
@@ -405,7 +409,7 @@ export function games(page = 0) {
 
 let currentProfile;
 
-function account(who, expired = false, after = games) {
+function account(who, expired = false, after = games, back = after) {
   const member = isMember() && !expired;
   const actions = supported()
     ? (expired
@@ -460,9 +464,9 @@ function account(who, expired = false, after = games) {
           "<p>Save your current guest key first. The two histories stay separate.</p>" +
           '<input id="restore-key" type="password" autocomplete="off" aria-label="Enter recovery key" placeholder="Paste recovery key">' +
           btn("daily-restore", "Restore guest", "btn primary") +
-          "</details>") +
-      (expired ? "" : historyButton()),
+          "</details>"),
     "daily-sheet account-sheet",
+    expired ? null : back,
   );
   $(".auth-status", modal).after = after;
   const box = $(".key-box", modal);
@@ -488,11 +492,11 @@ async function restore() {
   if (!field.isConnected || !modal.open) return;
   save("account", key);
   if (accountKey() !== key) throw new Error("Allow site storage to switch accounts.");
-  await games();
+  await $(".auth-status", modal).after();
   toast("Restored " + who.name);
 }
 
-export function dailyAction(id, button, r, enter) {
+export function dailyAction(id, button, r, enter, preferences) {
   if (id === "daily") return preview();
   if (id === "games") return games();
   if (id.startsWith("daily-page-")) return games(Number(id.slice(11)));
@@ -503,19 +507,26 @@ export function dailyAction(id, button, r, enter) {
   if (id === "daily-copy-handle" && currentProfile?.handle)
     return copy("@" + currentProfile.handle, "Handle copied");
   if (id === "daily-leaders") return leaders(button.dataset.day);
+  if (button.closest(".preferences") && (id === "daily-edit" || id === "daily-key")) {
+    const edit = id === "daily-edit" && isMember();
+    return sheet(
+      edit ? "Daily profile" : "Account",
+      () => request("today"),
+      ({ who }) => (edit ? editProfile(who, preferences) : account(who, false, preferences)),
+      preferences,
+      preferences,
+    );
+  }
   if (id === "daily-edit" && isMember())
     return editProfile(
       currentProfile,
       button.dataset.back === "preview" ? () => preview(previewChallenge) : games,
     );
-  if (id === "daily-reminder" && isMember()) return reminders(games);
+  if (id === "daily-reminder" && isMember())
+    return reminders(button.closest(".friends") ? friendList : preferences);
   if (id === "daily-key") return account(currentProfile);
   if (["daily-login", "daily-register", "daily-logout"].includes(id))
-    return authenticate(
-      id.slice(6),
-      button,
-      id === "daily-logout" ? games : $(".auth-status", modal).after,
-    );
+    return authenticate(id.slice(6), button, $(".auth-status", modal).after);
   if (id === "daily-copy-key") return copy(accountKey(), "Key copied");
   if (id === "daily-restore") return restore();
   if (id === "daily-share") return share(r);

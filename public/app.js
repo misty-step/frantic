@@ -58,6 +58,8 @@ function load() {
       throw err;
     }));
 }
+const soundIcon = () => (enabled ? "sound" : "mute");
+const soundLabel = () => (enabled ? "Mute sound" : "Enable sound");
 function chrome() {
   const playing = r?.phase === "playing";
   document.body.className = r ? r.phase : "front";
@@ -77,7 +79,7 @@ function chrome() {
           'aria-label="How to play"',
         )
       : "") +
-    ib("sound", enabled ? "sound" : "mute", enabled ? "Mute sound" : "Enable sound") +
+    ib("sound", soundIcon(), soundLabel()) +
     ib("prefs", "settings", "Settings") +
     "</nav>";
 }
@@ -311,17 +313,21 @@ setInterval(() => {
   }
   render();
 }, 90);
+function preferences(full = true) {
+  openSettings(theme.preference, enabled, vibrate, full);
+}
 async function action(id, button) {
+  if (id === "sheet-back") return button.goBack();
   if (id === "close") {
     if (!r) activeSession++;
     modal.close();
     return;
   }
   if (id === "daily" || id === "games" || id.startsWith("daily-"))
-    return dailyAction(id, button, r, enterDaily);
+    return dailyAction(id, button, r, enterDaily, preferences);
   if (id === "help") return how();
   if (id === "trailer") return openTrailer(enabled);
-  if (id === "prefs") return openSettings(theme.preference, enabled, vibrate);
+  if (id === "prefs") return preferences(!r || !!button.closest(".player-sheet"));
   if (id === "sound") {
     sound(!enabled);
     return;
@@ -440,7 +446,11 @@ function sound(on) {
   enabled = on;
   setSound(on);
   save("sound", on ? "on" : "off");
-  chrome();
+  // Keep the dialog opener mounted so closing Settings restores keyboard focus.
+  const speaker = $('[data-action="sound"]', header);
+  speaker.innerHTML = icon(soundIcon());
+  speaker.setAttribute("aria-label", soundLabel());
+  speaker.title = soundLabel();
   if (on) cue("join");
 }
 document.addEventListener("change", (e) => {

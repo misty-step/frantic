@@ -83,10 +83,12 @@ export const ib = (id, k, label) =>
 export const nameTag = (p) =>
   avatar(p.cat ?? p.seat, p.look) + "<strong>" + esc(p.name) + "</strong>";
 export const modal = $("#modal");
-export function popup(title, content, kind = "") {
+export function popup(title, content, kind = "", back) {
   modal.className = kind;
   modal.innerHTML =
-    '<div class="row"><h2 id="mt">' +
+    '<div class="row">' +
+    (back ? ib("sheet-back", "back", "Back") : "") +
+    '<h2 id="mt">' +
     esc(title) +
     "</h2>" +
     ib("close", "close", "Close") +
@@ -94,8 +96,25 @@ export function popup(title, content, kind = "") {
     content;
   modal.setAttribute("aria-labelledby", "mt");
   if (!modal.open) modal.showModal();
+  if (back) {
+    const button = $('[data-action="sheet-back"]', modal);
+    button.goBack = back;
+    button.focus({ preventScroll: true });
+  }
   modal.scrollTop = 0;
 }
+// Keep the current view as the dialog heading. Only the other view is a button.
+export function playerPanel(view, content) {
+  const games = view === "games";
+  popup(games ? "My games" : "Settings", content, "daily-sheet player-sheet " + view);
+  const heading = $("#mt", modal);
+  heading.insertAdjacentHTML(
+    games ? "afterend" : "beforebegin",
+    btn(games ? "prefs" : "games", games ? "Settings" : "My games", "switch-view"),
+  );
+  $(".switch-view", modal).focus({ preventScroll: true });
+}
+
 export function pop(el, scale = 0.8) {
   if (!el || reduce.matches) return;
   const s = springFromRatio(430, 0.56, scale);

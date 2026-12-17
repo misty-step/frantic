@@ -84,9 +84,12 @@ try {
   await p.reload();
   await tap(p, "games");
   assert.equal(await history(p), guest);
+  await p.locator("dialog [data-action=prefs]").tap();
   await tap(p, "daily-key");
+  await p.locator("[data-action=daily-logout]").waitFor();
   await snap(p, "account");
   await tap(p, "daily-logout");
+  await p.locator("dialog.preferences [data-action=games]").tap();
   assert.notEqual(await history(p), guest);
   assert.equal(await p.locator(".game-row").count(), 0);
   const b = await device(true),
@@ -111,9 +114,10 @@ try {
   assert.equal(await q.locator("[data-action=daily-start]").count(), 0);
   await snap(q, "played");
   await tap(q, "close");
-  await tap(q, "games");
+  await tap(q, "prefs");
   await tap(q, "daily-key");
   await tap(q, "daily-logout");
+  await q.locator("dialog.preferences [data-action=games]").tap();
   assert.equal(await history(q), other);
   assert.deepEqual(errors, []);
   console.log(

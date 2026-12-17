@@ -114,6 +114,12 @@ try {
   await snap("scored");
   const end = await progress();
   assert.ok(end > start);
+  await tap("prefs");
+  await page.locator('dialog [name="sound"]').waitFor();
+  assert.equal(await page.locator("dialog .switch-view, dialog .setting-link").count(), 0);
+  await snap("in-game-settings");
+  await page.getByRole("button", { name: "Done" }).tap();
+  assert.equal(await page.locator("#points").textContent(), String(score(played)));
   await tap("finish");
   await tap("end");
   await tap("filter-missed");

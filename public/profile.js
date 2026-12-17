@@ -40,6 +40,7 @@ export function editProfile(who, back) {
     ${who.handle ? '<button type="button" class="remove-profile text">Use original profile</button>' : ""}
   </form>`,
     "daily-sheet profile-sheet",
+    back,
   );
   const form = $("#costume"),
     grid = $(".looks", form),

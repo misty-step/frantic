@@ -279,6 +279,8 @@ dialog h2,
   position: relative;
 }
 .primary {
+  /* Swap text and paper together when the player changes themes. */
+  transition-property: transform, box-shadow;
   background: light-dark(var(--night), var(--lime));
   color: light-dark(var(--cream), var(--night));
   box-shadow: 0 5px var(--violet);

@@ -1,4 +1,4 @@
-import { $, popup, modal, btn, icon, esc, get, save, toast } from "./ui.js";
+import { $, popup, modal, icon, esc, get, save, toast } from "./ui.js";
 import { avatar } from "./avatars.js";
 import { request } from "./account.js";
 import { cue } from "./feel.js";
@@ -20,19 +20,19 @@ export async function reminders(back) {
 
     <div class="reminder-controls"><small role="status">Checking this device…</small></div>`,
     "daily-sheet reminder-sheet",
+    back,
   );
   const panel = $(".reminder-controls");
-  const closeButton = btn("games", icon("back", 18) + "My games", "text");
   const ios =
     /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   const explain = (message) => {
-    panel.innerHTML = "<p>" + esc(message) + "</p>" + closeButton;
+    panel.innerHTML = "<p>" + esc(message) + "</p>";
   };
   if (ios && !installed)
     return explain(
-      "On iPhone or iPad, open Frantic in Safari. Tap Share → Add to Home Screen. Open the new icon, sign in and open Notifications.",
+      "On iPhone or iPad, open Frantic in Safari. Tap Share → Add to Home Screen. Open the new icon, sign in and go to Settings → Notifications.",
     );
   if (!("Notification" in window && "PushManager" in window && "serviceWorker" in navigator))
     return explain(
@@ -68,8 +68,7 @@ export async function reminders(back) {
     </div><label class="toggle push-setting"><span>Friend beats my score<small>When a friend finishes the same Daily with more points than you.</small></span><input id="score-alert" type="checkbox" ${state.scores ? "checked" : ""}></label>
     <small role="status"></small><p class="error" role="alert">${blocked ? denied : ""}</p>
     ${blocked ? "" : '<button type="button" class="btn primary">' + icon("bell", 20) + label + "</button>"}
-    ${state.enabled ? '<button type="button" class="text disable-reminder">Turn off notifications</button>' : ""}
-    ${closeButton}`;
+    ${state.enabled ? '<button type="button" class="text disable-reminder">Turn off notifications</button>' : ""}`;
     const time = $("#notify-at", panel),
       daily = $("#daily-alert", panel),
       scores = $("#score-alert", panel);

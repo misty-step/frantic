@@ -13,7 +13,9 @@ Daily puzzle gives everyone the same board and rules, refreshed at each player�
 
 Keep guest play immediate. Give each guest a private history with a generated public cat alias and a recovery key for another device. Save daily results, streaks, standings and round-by-round practice and party performance. Keep party names and private history off the public leaderboard.
 
-Offer optional passkey accounts through My games. Creating an account protects the guest’s existing cat, history, streak and one daily attempt, and retires the guest key. Let returning players sign in on a new device and sign out on a shared one. Keep unrelated guest history separate. Never require sign-in to play.
+Give players one panel with two views. My games brings together progress, past rounds and friends. Settings groups the Daily profile, account access and device preferences including notifications. Let guests sign in from either view. During a game, keep the immediate controls for appearance, sound and haptics available without leaving play.
+
+Offer optional passkey accounts. Creating an account protects the guest’s existing cat, history, streak and one daily attempt, and retires the guest key. Let returning players sign in on a new device and sign out on a shared one. Keep unrelated guest history separate. Never require sign-in to play.
 
 When a player shares a daily score, send one link with one illustrated preview. Keep public previews limited to the result and an invitation to play. Opening the link should let a friend take their own shot at today’s puzzle. Keep a separate image download.
 
