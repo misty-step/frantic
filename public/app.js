@@ -519,6 +519,12 @@ document.addEventListener("submit", async (e) => {
     button.innerHTML = old;
   }
 });
+// Drop stale history and results when a shared browser switches accounts in another tab.
+window.addEventListener("storage", ({ key }) => {
+  if (!key || key === "frantic.member" || key === "frantic.account") {
+    if (!r || r.kind === "daily") quit();
+  }
+});
 const params = new URL(location.href).searchParams;
 const code = (params.get("room") || "").toUpperCase();
 const puzzle = params.get("daily");
@@ -535,6 +541,9 @@ if (code && /^[A-Z0-9]{4}$/.test(code)) {
       if (!err.denied) $(".error").textContent = message(err);
     });
   } else entry("join", code);
+} else if ($('meta[name="frantic-score"]')) {
+  const ticket = $('meta[name="frantic-score"]');
+  preview({ day: ticket.dataset.day, points: Number(ticket.content) });
 } else if (puzzle !== null) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(puzzle)) {
     popup("Daily puzzle", "<p>Loading your run…</p>");

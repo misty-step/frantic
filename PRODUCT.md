@@ -11,4 +11,8 @@ Let visitors watch the launch trailer from home. Use the vertical cut on mobile 
 
 Daily puzzle gives everyone the same board and rules, refreshed at midnight UTC. Start with Classic, 4×4, three letters and two minutes. Each account gets one attempt per puzzle. Opening the preview costs nothing. Starting commits the attempt, and leaving or reloading never stops the clock. A started run can finish across midnight. Check words and scores on the server. Rank finished runs by points with equal ranks for ties. Share results and an invitation without giving away letters or words.
 
-Keep guest play immediate. Give each player a private account with a generated public cat alias and a recovery key for another device. Save daily results, streaks, standings and round-by-round practice and party performance. Keep party names and private history off the public leaderboard.
+Keep guest play immediate. Give each guest a private history with a generated public cat alias and a recovery key for another device. Save daily results, streaks, standings and round-by-round practice and party performance. Keep party names and private history off the public leaderboard.
+
+Offer optional passkey accounts through My games. Creating an account protects the guest’s existing cat, history, streak and one daily attempt, and retires the guest key. Let returning players sign in on a new device and sign out on a shared one. Keep unrelated guest history separate. Never require sign-in to play.
+
+When a player shares a daily score, send one link with one illustrated preview. Show only the public result and an invitation to play. Opening the link should let a friend take their own shot at today’s puzzle. Keep a separate image download.

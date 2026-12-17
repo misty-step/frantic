@@ -38,6 +38,7 @@ const paths = {
   solo: "M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 20v-2q0-5 7-5t7 5v2Z",
   bolt: "M14 2 4 14h7l-1 8 10-12h-7Z",
   clock: "M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4M12 10v4l3 1M18 8l2-2",
+  download: "M4 15v6h16v-6M12 3v13m-5-5 5 5 5-5",
   share: "M5 10v10h14V10M12 15V2m-5 5 5-5 5 5",
   copy: "M9 9h12v12H9ZM15 5V3H3v12h2",
   check: "M4 12l5 5L20 6",

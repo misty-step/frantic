@@ -11,4 +11,8 @@ Keep the home choices focused on hosting, joining and solo practice. Present cre
 
 Offer Watch trailer beside Play solo. Let the film fill a dark, dismissible player with native controls. Open with the player's sound preference and stop playback on dismissal.
 
-Give Daily puzzle its own violet ticket on the cover. Show the date, player cat and rules before the clock starts. Let a player return to a running board, or review a completed one without replaying it. Keep today’s standings and My games close at hand. A shareable scorecard uses the torn-paper wordmark, cat, race checks and a picture of the run that reveals no answers. Keep the player’s recovery key out of normal views and all shared content.
+Give Daily puzzle its own violet ticket on the cover. Show the date, player cat and rules before the clock starts. Let a player return to a running board, or review a completed one without replaying it. Keep today’s standings and My games close at hand. A shareable scorecard uses the torn-paper wordmark, cat, race checks and a score that reveals no answers. Keep the player’s recovery key out of normal views and all shared content.
+
+Treat the passkey as the player’s backstage pass. Keep the cat and alias prominent, the primary action obvious and recovery controls tucked away. Explain what happens to guest games before someone signs in. Show a clear signed-in state.
+
+Give a score one compact landscape poster, readable at chat width. Lead with the points, a punchy cat cutout and the date. Keep the race checks and a tight strip of run stats. Match the sheet, the image a player saves and the link preview. No extra text block, homepage teaser or second attachment.

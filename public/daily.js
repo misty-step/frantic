@@ -1,6 +1,8 @@
+import { share, copy } from "./scorecard.js";
+import { authenticate, supported } from "./passkeys.js";
 import { $, btn, clock, esc, icon, modal, nameTag, popup, save, toast } from "./ui.js";
 import { avatar } from "./avatars.js";
-import { request, accountKey, flush } from "./account.js";
+import { request, accountKey, flush, isMember } from "./account.js";
 
 const stamp = (day, options = { month: "short", day: "numeric", year: "numeric" }) =>
   new Date(day).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
@@ -22,6 +24,7 @@ async function sheet(title, get, render) {
     const data = await get();
     if (modal.open && marker.isConnected) render(data);
   } catch (error) {
+    if (modal.open && marker.isConnected && error.signIn) return account(null, true);
     if (modal.open && marker.isConnected)
       marker.textContent =
         error instanceof TypeError || error.name === "TimeoutError"
@@ -30,13 +33,23 @@ async function sheet(title, get, render) {
   }
 }
 
-export function preview() {
+export function preview(challenge) {
   return sheet(
     "Daily puzzle",
     () => request("today"),
     ({ day, state, who, streak, ends, now, settings }) => {
       const fresh = state === "fresh",
         done = state === "done";
+      const target =
+        challenge &&
+        (challenge.day === day
+          ? (fresh ? "Can you beat " : "Score to beat · ") +
+            qty(challenge.points, "point") +
+            (fresh ? "?" : "")
+          : stamp(challenge.day, { month: "short", day: "numeric" }) +
+            " · " +
+            qty(challenge.points, "point") +
+            " · New board today");
       const intro = fresh
         ? "Same board for everyone. Once you start, the clock keeps running."
         : done
@@ -58,6 +71,9 @@ export function preview() {
             stat(clock(settings.seconds), "Time"),
             stat(settings.min + "+", "Letters"),
           ) +
+          (target
+            ? '<div class="daily-caption challenge">' + icon("bolt", 18) + target + "</div>"
+            : "") +
           "<p>" +
           intro +
           "</p><small>Scores appear as <b>" +
@@ -214,13 +230,27 @@ export function games(page = 0) {
       return { ...(await request("history", { page })), saved };
     },
     ({ who, items, active, streak, games, words, best, saved }) => {
+      currentProfile = who;
       popup(
         "My games",
         '<div class="profile">' +
           nameTag(who) +
-          link("daily-key", "key", "Account") +
+          (isMember()
+            ? link("daily-key", "check", "Account")
+            : '<small class="guest-label">Guest</small>') +
           "</div>" +
-          stats(stat(games, "Rounds"), stat(words, "Words"), stat(streak, "Day streak")) +
+          (!isMember()
+            ? btn(
+                "daily-key",
+                icon("key", 18) + "Create account or sign in" + icon("arrow", 18),
+                "save-games",
+              )
+            : "") +
+          stats(
+            stat(games, games === 1 ? "Round" : "Rounds"),
+            stat(words, words === 1 ? "Word" : "Words"),
+            stat(streak, "Day streak"),
+          ) +
           '<div class="daily-caption">Daily best · ' +
           best +
           " pts</div>" +
@@ -246,23 +276,69 @@ export function games(page = 0) {
   );
 }
 
-function backup() {
+let currentProfile;
+
+function account(who, expired = false) {
+  const member = isMember() && !expired;
+  const actions = supported()
+    ? (expired
+        ? ""
+        : btn(
+            "daily-register",
+            icon("key") + (member ? "Add a passkey" : "Create account"),
+            "btn primary",
+          )) +
+      (member
+        ? ""
+        : btn(
+            "daily-login",
+            "Sign in with a passkey" + icon("arrow", 18),
+            expired ? "btn primary" : "text login",
+          ))
+    : "<p>To use a passkey, open Frantic in a browser that supports passkeys.</p>";
+  const info = expired
+    ? "Sign in with your passkey to get back to your games."
+    : member
+      ? "Your games and streak are saved. You can add a passkey for another device."
+      : "Keep your games and streak with a passkey. Sign in with your face, fingerprint or device PIN.";
+  const badge = who
+    ? '<div class="pass">' +
+      avatar(who.cat) +
+      "<div><small>" +
+      (member ? "Signed in" : "Guest") +
+      "</small><strong>" +
+      esc(who.name) +
+      "</strong></div>" +
+      icon(member ? "check" : "bolt", 30) +
+      "</div>"
+    : "";
   popup(
     "Account",
-    "<p>Your games sync to this private account. Save your key before clearing browser data or changing devices.</p>" +
-      '<details class="key-box"><summary>Show recovery key</summary><p>Anyone with this key can use your account. Keep it private.</p>' +
-      '<input readonly aria-label="Recovery key">' +
-      link("daily-copy-key", "copy", "Copy key") +
-      "</details>" +
-      '<details class="key-box"><summary>Use an existing account</summary>' +
-      "<p>Save your current key first. Switching accounts keeps the two histories separate.</p>" +
-      '<input id="restore-key" type="password" autocomplete="off" aria-label="Enter recovery key" placeholder="Paste recovery key">' +
-      btn("daily-restore", "Restore account", "btn primary") +
-      "</details>" +
-      historyButton(),
-    "daily-sheet",
+    badge +
+      "<p>" +
+      info +
+      "</p>" +
+      (!member && !expired
+        ? "<small>A new account replaces your guest key. Signing in to an existing account keeps guest games separate.</small>"
+        : "") +
+      actions +
+      '<small class="auth-status" role="status"></small>' +
+      (member || expired
+        ? btn("daily-logout", expired ? "Continue as guest" : "Sign out", "text login")
+        : '<details class="key-box"><summary>Show guest recovery key</summary><p>Anyone with this key can use your account. Keep it private.</p>' +
+          '<input readonly aria-label="Recovery key">' +
+          link("daily-copy-key", "copy", "Copy key") +
+          "</details>" +
+          '<details class="key-box"><summary>Restore a guest profile</summary>' +
+          "<p>Save your current guest key first. The two histories stay separate.</p>" +
+          '<input id="restore-key" type="password" autocomplete="off" aria-label="Enter recovery key" placeholder="Paste recovery key">' +
+          btn("daily-restore", "Restore guest", "btn primary") +
+          "</details>") +
+      (expired ? "" : historyButton()),
+    "daily-sheet account-sheet",
   );
   const box = $(".key-box", modal);
+  if (!box) return;
   box.ontoggle = () => {
     $("input", box).value = box.open ? accountKey() : "";
   };
@@ -288,82 +364,6 @@ async function restore() {
   toast("Restored " + who.name);
 }
 
-async function copy(text, success) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast(success);
-  } catch {
-    const field = document.createElement("textarea");
-    field.readOnly = true;
-    field.value = text;
-    field.setAttribute("aria-label", "Select and copy");
-    modal.append(field);
-    field.select();
-  }
-}
-
-function share(r) {
-  const p = r.players[0];
-  const longest = Math.max(0, ...r.words.map((w) => w.word.length));
-  const title = "Frantic Daily · " + stamp(r.day);
-  const text =
-    title +
-    "\n" +
-    qty(p.points, "point") +
-    " · " +
-    qty(p.count, "word") +
-    (longest ? " · Longest " + longest + " letters" : "") +
-    "\n" +
-    (r.streak > 1 ? qty(r.streak, "day") + " in a row · " : "") +
-    "Can you beat it?";
-  const url = location.origin + "/?daily=1";
-  popup(
-    "Share score",
-    '<div id="card"></div><small>Bars show finds every five seconds. No spoilers.</small>' +
-      (navigator.share ? btn("daily-send", icon("share") + "Share", "btn primary") : "") +
-      pair(
-        link("daily-copy", "copy", "Copy result"),
-        '<a id="download" download="frantic-' + r.day + '.png" hidden>Save card</a>',
-      ),
-    "daily-sheet score-sheet",
-  );
-  const card = $("#card"),
-    download = $("#download");
-  let file;
-  const payload = { title, text, url };
-  $("[data-action=daily-copy]").onclick = () => copy(text + "\n" + url, "Result copied");
-  const send = $("[data-action=daily-send]");
-  if (send)
-    send.onclick = async () => {
-      try {
-        if (file && navigator.canShare?.({ ...payload, files: [file] }))
-          await navigator.share({ ...payload, files: [file] });
-        else await navigator.share(payload);
-      } catch (e) {
-        if (e.name !== "AbortError") await copy(text + "\n" + url, "Result copied");
-      }
-    };
-  card.textContent = text;
-  import("./scorecard.js")
-    .then(async ({ draw }) => {
-      const canvas = await draw(r, stamp(r.day));
-      if (!card.isConnected) return;
-      canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", text);
-      card.replaceChildren(canvas);
-      canvas.toBlob((blob) => {
-        if (!blob || !card.isConnected) return;
-        file = new File([blob], download.download, { type: "image/png" });
-        download.href = URL.createObjectURL(file);
-        download.hidden = false;
-        modal.addEventListener("close", () => URL.revokeObjectURL(download.href), { once: true });
-      });
-    })
-    .catch(() => {
-      /* The text result works even if the artwork is unavailable. */
-    });
-}
-
 export function dailyAction(id, button, r, enter) {
   if (id === "daily") return preview();
   if (id === "games") return games();
@@ -371,7 +371,9 @@ export function dailyAction(id, button, r, enter) {
   if (id === "daily-start" || id === "daily-open")
     return enter(button.dataset.day, id === "daily-start");
   if (id === "daily-leaders") return leaders(button.dataset.day);
-  if (id === "daily-key") return backup();
+  if (id === "daily-key") return account(currentProfile);
+  if (["daily-login", "daily-register", "daily-logout"].includes(id))
+    return authenticate(id.slice(6), button, games);
   if (id === "daily-copy-key") return copy(accountKey(), "Key copied");
   if (id === "daily-restore") return restore();
   if (id === "daily-share") return share(r);

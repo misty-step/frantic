@@ -4,10 +4,12 @@
   "private": true,
   "scripts": {
     "test": "node --test test/*.test.js",
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --infer-origin-from-routes=false",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
+    "@simplewebauthn/server": "14.2.1",
     "effect": "3.22.1"
   },
   "devDependencies": {

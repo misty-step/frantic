@@ -19,9 +19,13 @@ Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a
 
 ## Daily puzzle
 
-[Open today’s puzzle](https://frantic.mistystep.io/?daily=1). Everyone gets one timed run per account on the same 4×4 grid. Opening the preview is free. Start commits the attempt. Reload or use My games to resume while the original clock runs. The puzzle changes at 00:00 UTC. Players who start just before then still get the full two minutes. Finish early to lock your score. Results include replayable words, a leaderboard with shared ranks for ties and a spoiler-free share card. Each bar represents five seconds of finds.
+[Open today’s puzzle](https://frantic.mistystep.io/?daily=1). Everyone gets one timed run per account on the same 4×4 grid. Opening the preview is free. Start commits the attempt. Reload or use My games to resume while the original clock runs. The puzzle changes at 00:00 UTC. Players who start just before then still get the full two minutes. Finish early to lock your score. Results include replayable words, a leaderboard with shared ranks for ties and a spoiler-free share card. Share and Copy link send a single public link. The in-app preview, link preview and Save image use the same 1200×630 PNG. Opening a friend’s score goes to today’s puzzle without starting the clock.
 
-My games shows past daily boards, current streak and private summaries of practice and party rounds completed on this browser or a linked device. A random recovery key creates the account without an email address. Back it up under My games → Account and paste it on another device to restore. Anyone with that key controls the account. Clearing browser storage without saving the key loses access. Switching accounts keeps histories separate. The one-run rule applies per account. It cannot enforce one account per person.
+## Accounts
+
+Play as a guest or open **My games → Create account or sign in**. Registering a passkey keeps the guest cat, daily attempt, streak, practice and party history, and retires the guest recovery key. Use a synced passkey or your other device to sign in. To add another passkey, open **My games → Account** within five minutes of signing in. Save a backup passkey before losing access to your first one. There is no email reset.
+
+Signing in to an existing account keeps guest history separate. Sign out on a shared browser to return to guest play. Guests can still transfer a profile with the guest recovery key. Keep it private. Clearing browser storage without a backup loses guest access. The one-run rule applies per account, and guests may have more than one account.
 
 ## Run and test
 
@@ -37,14 +41,18 @@ node scripts/party.mjs http://127.0.0.1:8787
 node scripts/picker.mjs http://127.0.0.1:8787
 node scripts/portraits.mjs http://127.0.0.1:8787
 node scripts/trailer.mjs http://127.0.0.1:8787
-node scripts/daily.mjs http://127.0.0.1:8787
+node scripts/daily.mjs http://localhost:8787
+node scripts/accounts.mjs http://localhost:8787
 ```
 
 Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.
 
-The daily walkthrough creates ranked attempts only against a local Worker. It checks two accounts, one board, reloads, scoring, sharing and account recovery.
+The daily and account walkthroughs create ranked attempts only against a local Worker. They check scores, guest recovery, the native share payload and metadata, and sign-in across isolated browser profiles with a virtual authenticator. Use localhost for passkeys. The dev script preserves the local origin for WebAuthn.
 
 ## How it works
+
+- Passkeys use SimpleWebAuthn with required device verification, a discoverable credential and single-use challenges. Signed-in requests require a 30-day, secure HttpOnly session cookie plus a matching account selector. Stored session tokens are hashed. Sign-out revokes the current session. The registered account keeps its original ledger owner.
+- Opening Share score issues a random, reusable link to a completed score. Anyone with the link can see the date, cat, points, word count, longest length and streak. The Worker generates Open Graph metadata and renders a PNG with resvg. Run `node scripts/tickets.mjs` after changing portraits or the wordmark.
 
 - A separate SQLite Durable Object stores the shared daily puzzles, account digests and runs. The first start freezes the board and settings for the date. The server checks every daily path and deadline. Only completed daily attempts enter the rankings, with the top 25 and your own place shown. The client queues unranked practice and party summaries on reveal and retries on reconnect. Those summaries never contribute to leaderboard points.
 

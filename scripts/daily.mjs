@@ -40,6 +40,12 @@ const board = async (p) => {
 try {
   const a = await phone(),
     b = await phone(true);
+  await a.addInitScript(() => {
+    navigator.canShare = () => true;
+    navigator.share = async (payload) => {
+      window.sent = payload;
+    };
+  });
   await a.goto(origin, { waitUntil: "networkidle" });
   await snap(a, "home");
   await tap(a, "daily");
@@ -76,7 +82,21 @@ try {
   await snap(a, "card");
   await tap(a, "daily-copy");
   const text = await a.evaluate(() => navigator.clipboard.readText());
-  assert(text.includes("/?daily=1") && !text.split("\n")[1].includes(word));
+  assert(text.startsWith(origin + "/s/") && /^[a-f0-9]{32}$/.test(text.split("/").at(-1)));
+  await tap(a, "daily-send");
+  assert.deepEqual(await a.evaluate(() => window.sent), { url: text });
+  const friend = await phone();
+  await friend.goto(text);
+  await friend.locator('[data-action="daily-start"]').waitFor();
+  assert((await friend.locator(".challenge").innerText()).includes(score(word)));
+  const unfurl = await friend.request.get(text);
+  const html = await unfurl.text();
+  assert(html.includes('property="og:image" content="' + text + '.png"'));
+  assert(!html.includes("/share.png"));
+  const image = await friend.request.get(text + ".png");
+  assert.equal(image.headers()["content-type"], "image/png");
+  assert((await image.body()).length > 20000);
+  await snap(friend, "invite");
   const download = a.waitForEvent("download");
   await a.locator("#download").tap();
   await (await download).saveAs(out + "/result-card.png");

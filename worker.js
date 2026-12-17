@@ -2,6 +2,16 @@ import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { newRoom, move, availability } from "./game.js";
 import { initialize, records } from "./records.js";
+import {
+  begin,
+  finish,
+  initIdentity,
+  expired,
+  resolveOwner,
+  sessionAge,
+  challengeAge,
+} from "./identity.js";
+import { sharedPage } from "./ticket.js";
 import { RuleError } from "./public/round.js";
 
 const reply = (data, status = 200) =>
@@ -10,10 +20,10 @@ const reply = (data, status = 200) =>
     headers: { "Cache-Control": "no-store" },
   });
 
-async function command(body) {
+async function command(body, limit = 2048) {
   const reader = body?.getReader();
   if (!reader) return null;
-  const bytes = new Uint8Array(2048);
+  const bytes = new Uint8Array(limit);
   let size = 0;
   try {
     for (;;) {
@@ -70,12 +80,41 @@ export class Ledger extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     initialize(ctx.storage.sql);
+    initIdentity(ctx.storage.sql);
   }
 
-  request(owner, cmd) {
+  card(id) {
+    const row = [...this.ctx.storage.sql.exec("SELECT card FROM tickets WHERE id=?", id)][0];
+    return row ? JSON.parse(row.card) : null;
+  }
+
+  async auth(origin, proof, flow, session, cmd) {
     const db = this.ctx.storage;
     try {
-      return { room: db.transactionSync(() => records(db.sql, owner, cmd, Date.now())) };
+      if (cmd.type === "logout") {
+        db.sql.exec("DELETE FROM sessions WHERE hash=?", proof.session);
+        db.sql.exec("DELETE FROM challenges WHERE hash=?", flow);
+        return { room: { signedOut: true } };
+      }
+      if (cmd.type === "verify") {
+        return { room: await finish(db, origin, proof, flow, cmd.response, session) };
+      }
+      return { room: await begin(db, origin, cmd.type, proof, flow) };
+    } catch (e) {
+      return {
+        error: e instanceof RuleError ? e.message : "Couldn’t verify this passkey. Try again.",
+      };
+    }
+  }
+
+  request(proof, cmd) {
+    const db = this.ctx.storage;
+    try {
+      return {
+        room: db.transactionSync(() =>
+          records(db.sql, resolveOwner(db.sql, proof, Date.now()), cmd, Date.now()),
+        ),
+      };
     } catch (e) {
       if (e instanceof RuleError) return { error: e.message };
       throw e;
@@ -112,15 +151,79 @@ async function trailer(request, assets) {
   return new Response(body, { status: 206, headers });
 }
 
+async function digest(value) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
+}
+const sessionName = "__Host-frantic";
+const flowName = "__Host-frantic-flow";
+function cookie(request, name) {
+  return (
+    (request.headers.get("cookie") || "")
+      .split(";")
+      .map((v) => v.trim())
+      .find((v) => v.startsWith(name + "="))
+      ?.slice(name.length + 1) || ""
+  );
+}
+function set(response, name, value, seconds) {
+  response.headers.append(
+    "Set-Cookie",
+    name + "=" + value + "; Max-Age=" + seconds + "; Path=/; HttpOnly; Secure; SameSite=Strict",
+  );
+}
+
+async function accountCall(request, url, env, cmd, auth) {
+  const handle = /^member\.([a-zA-Z0-9_-]{16,96})$/.exec(cmd.key)?.[1];
+  if (!handle && !guestKey.test(cmd.key)) return reply({ error: "Start a new session." }, 400);
+  const token = cookie(request, sessionName);
+  const proof = {
+    session: token ? await digest("session:" + token) : "",
+    guest: handle ? "" : await digest("account:" + cmd.key),
+    handle,
+  };
+  delete cmd.key;
+  const db = env.LEDGER.getByName("frantic");
+  if (!auth) {
+    const result = await db.request(proof, cmd);
+    return reply(result, result.error === expired ? 401 : result.error ? 409 : 200);
+  }
+  const starting = ["register", "login"].includes(cmd.type);
+  const flow = starting ? crypto.randomUUID() : cookie(request, flowName);
+  const key = crypto.randomUUID();
+  const result = await db.auth(
+    url.origin,
+    proof,
+    await digest("flow:" + flow),
+    await digest("session:" + key),
+    cmd,
+  );
+  const response = reply(result, result.error ? 409 : 200);
+  if (!result.error) {
+    set(response, flowName, starting ? flow : "", starting ? challengeAge : 0);
+    if (!starting)
+      set(
+        response,
+        sessionName,
+        cmd.type === "verify" ? key : "",
+        cmd.type === "verify" ? sessionAge : 0,
+      );
+  }
+  return response;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/s/")) return sharedPage(request, env, ctx);
     if (url.pathname.startsWith("/trailer/")) return trailer(request, env.ASSETS);
     if (url.pathname === "/api/health") {
       return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev" });
     }
     const account = url.pathname === "/api/account";
-    if (!account && url.pathname !== "/api/table") return reply({ error: "Not found." }, 404);
+    const auth = url.pathname === "/api/auth";
+    if (!auth && !account && url.pathname !== "/api/table")
+      return reply({ error: "Not found." }, 404);
     if (
       request.method !== "POST" ||
       request.headers.get("origin") !== url.origin ||
@@ -132,9 +235,20 @@ export default {
     if (!(await env.TRAFFIC.limit({ key })).success) {
       return reply({ error: "Too many requests. Try again shortly." }, 429);
     }
-    const cmd = await command(request.body);
-    if (typeof cmd?.key !== "string" || !guestKey.test(cmd.key) || typeof cmd.type !== "string") {
+    const cmd = await command(request.body, auth ? 16384 : 2048);
+    if (
+      typeof cmd?.key !== "string" ||
+      (!account && !auth && !guestKey.test(cmd.key)) ||
+      typeof cmd.type !== "string"
+    ) {
       return reply({ error: "Start a new session." }, 400);
+    }
+    if (auth) {
+      if (!["register", "login", "verify", "logout"].includes(cmd.type))
+        return reply({ error: "Invalid request." }, 400);
+      if (!(await env.ENTRIES.limit({ key: "auth:" + key })).success)
+        return reply({ error: "Please wait a minute." }, 429);
+      return accountCall(request, url, env, cmd, true);
     }
     if (account) {
       if (
@@ -148,21 +262,13 @@ export default {
           "leaders",
           "record",
           "restore",
+          "share",
         ].includes(cmd.type)
       )
         return reply({ error: "Unknown puzzle command." }, 400);
       if (!["sync", "word"].includes(cmd.type) && !(await env.PREVIEWS.limit({ key })).success)
         return reply({ error: "Please wait a moment." }, 429);
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode("account:" + cmd.key),
-      );
-      delete cmd.key;
-      const owner = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, "0")).join(
-        "",
-      );
-      const result = await env.LEDGER.getByName("frantic").request(owner, cmd);
-      return reply(result, result.error ? 409 : 200);
+      return accountCall(request, url, env, cmd, false);
     }
     if (["join", "create"].includes(cmd.type) && !(await env.ENTRIES.limit({ key })).success) {
       return reply({ error: "Too many tries. Wait one minute." }, 429);

@@ -8,7 +8,8 @@ export async function post(data, url = "/api/table") {
   const body = await response.json();
   if (!response.ok) {
     const err = new Error(body.error || "Please try again.");
-    err.denied = response.status === 409;
+    err.signIn = response.status === 401;
+    err.denied = response.status === 409 || err.signIn;
     throw err;
   }
   return body.room;

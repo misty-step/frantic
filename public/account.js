@@ -2,7 +2,13 @@ import { get, save, person } from "./ui.js";
 import { post } from "./api.js";
 
 // A recovery key is a bearer credential. Never put one in a URL or a share card.
+export const isMember = () => !!get("member");
 export function accountKey() {
+  if (isMember()) return "member." + get("member");
+  return guestKey();
+}
+
+function guestKey() {
   const existing = get("account");
   if (existing) return existing;
   const fresh = crypto.randomUUID();
@@ -56,7 +62,14 @@ export async function flush() {
         const raw = localStorage.getItem(id);
         if (!raw) continue;
         const { entry, key } = JSON.parse(raw);
-        await request("record", entry, key);
+        if (key.startsWith("member.") && key !== accountKey()) continue;
+        try {
+          await request("record", entry, key);
+        } catch (e) {
+          // A key retired on another device must not block this profile’s queue.
+          if (e.signIn && key !== accountKey()) continue;
+          throw e;
+        }
         localStorage.removeItem(id);
       }
       return true;

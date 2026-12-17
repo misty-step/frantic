@@ -8,7 +8,7 @@ const date = (now) => new Date(now).toISOString().slice(0, 10);
 
 // Expose only a generated alias. Neither a private room name nor an account ID
 // is a public identifier. Account keys themselves never reach this database.
-function alias(owner) {
+export function alias(owner) {
   const cat = parseInt(owner.slice(0, 4), 16) % catNames.length;
   return { cat, name: catNames[cat] + " #" + owner.slice(4, 9).toUpperCase() };
 }
@@ -24,6 +24,7 @@ export function initialize(sql) {
       UNIQUE(owner,kind,token)
     );
     CREATE INDEX IF NOT EXISTS history ON runs(owner,ends DESC,id DESC);
+    CREATE TABLE IF NOT EXISTS tickets (run INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, card TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS podium ON runs(kind,token,points DESC,ends);
   `);
 }
@@ -218,6 +219,23 @@ export function records(sql, owner, cmd, now) {
     run = attempt();
   }
   check(run && puzzle, "No attempt on this account. Open today’s puzzle.");
+  if (type === "share") {
+    check(complete(), "Finish the puzzle before sharing.");
+    const saved = one("SELECT id FROM tickets WHERE run=?", run.id);
+    if (saved) return saved;
+    // Only this public, spoiler-free snapshot is visible to link preview bots.
+    const card = {
+      day,
+      cat: who.cat,
+      points: run.points,
+      count: run.count,
+      longest: run.longest,
+      streak: streak(day),
+    };
+    const id = crypto.randomUUID().replaceAll("-", "");
+    sql.exec("INSERT INTO tickets VALUES(?,?,?)", run.id, id, JSON.stringify(card));
+    return { id };
+  }
   const board = JSON.parse(puzzle.board);
   const settings = JSON.parse(puzzle.rules);
   const words = JSON.parse(run.detail);
