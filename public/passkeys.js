@@ -95,7 +95,9 @@ export async function authenticate(type, button, games) {
           : e.name === "SecurityError"
             ? "Open Frantic in your browser to use a passkey."
             : e.name === "InvalidStateError"
-              ? "This passkey is already saved. Try signing in."
+              ? key.startsWith("member.")
+                ? "This passkey is already saved. Choose another device or password manager."
+                : "This passkey is already saved. Try signing in."
               : e.name === "NotSupportedError"
                 ? "This device can’t save a passkey. Try another browser."
                 : e instanceof TypeError
