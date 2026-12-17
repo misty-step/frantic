@@ -237,7 +237,8 @@ async function accountCall(request, url, env, cmd, auth) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/s/")) return sharedPage(request, env, ctx);
+    if (url.pathname.startsWith("/s/") || url.pathname.startsWith("/i/"))
+      return sharedPage(request, env, ctx);
     if (url.pathname.startsWith("/trailer/")) return trailer(request, env.ASSETS);
     if (url.pathname === "/api/health") {
       return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev" });
@@ -286,6 +287,7 @@ export default {
           "restore",
           "share",
           "friends",
+          "rotateLink",
           "invite",
           "accept",
           "decline",

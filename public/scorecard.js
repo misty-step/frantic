@@ -50,7 +50,9 @@ export async function share(room) {
   const native = navigator.share && (!navigator.canShare || navigator.canShare({ url }));
   card.insertAdjacentHTML(
     "afterend",
-    "<small>Friends can tap your score to play today’s puzzle.</small>" +
+    (ticket.social
+      ? "<small>Anyone with this link can play and send you a friend request.</small>"
+      : "<small>Friends can tap your score to play today’s puzzle.</small>") +
       (native
         ? btn("daily-send", icon("share") + "Share score", "btn primary")
         : btn("daily-copy", icon("copy") + "Copy score link", "btn primary")) +

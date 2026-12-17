@@ -1,3 +1,4 @@
+import { showCode } from "./invites.js";
 import { $, esc, icon, btn, modal, popup, toast, pop } from "./ui.js";
 import { avatar } from "./avatars.js";
 import { cue } from "./feel.js";
@@ -10,7 +11,7 @@ function contact(row) {
  <span>${row.state === "incoming" ? action("accept", "Accept") + action("decline", "Decline") : row.state === "outgoing" ? action("cancelInvite", "Cancel") : action("removeFriend", "Remove")}</span></li>`;
 }
 
-export function showFriends({ who, contacts, day }, edit) {
+export function showFriends({ who, contacts, day, link }, edit) {
   const group = (state, title) => {
     const rows = contacts.filter((r) => r.state === state);
     return rows.length
@@ -25,6 +26,7 @@ export function showFriends({ who, contacts, day }, edit) {
  ${
    who.handle
      ? `<div class="my-handle"><span>You’re <b>@${esc(who.handle)}</b></span>${btn("daily-copy-handle", icon("copy", 15) + "Copy", "text")}</div>
+ <button type="button" class="invite-open">${icon("qr", 22)} Invite by link or QR code ${icon("arrow", 18)}</button>
  <form id="new-friend"><label for="find-handle">Add a friend</label><div><input id="find-handle" aria-label="Friend’s handle" placeholder="@handle" required maxlength="17" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
  <button type="submit">Send request</button></div></form>`
      : `<p>Pick a public handle so friends can find you.</p><button class="btn primary pick-handle">Choose a handle ${icon("arrow", 18)}</button>`
@@ -57,7 +59,9 @@ export function showFriends({ who, contacts, day }, edit) {
         const next = await request("friends");
         if (
           idle() &&
-          (next.day !== day || JSON.stringify(next.contacts) !== JSON.stringify(contacts))
+          (next.link !== link ||
+            next.day !== day ||
+            JSON.stringify(next.contacts) !== JSON.stringify(contacts))
         ) {
           showFriends(next, edit);
           return;
@@ -98,6 +102,7 @@ export function showFriends({ who, contacts, day }, edit) {
     }
   }
   if (form) {
+    $(".invite-open", modal).onclick = () => showCode({ who, link });
     form.onsubmit = (e) => {
       e.preventDefault();
       e.stopPropagation();

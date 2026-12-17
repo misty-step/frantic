@@ -243,3 +243,162 @@ input#find-handle {
     translate: 0 80%;
   }
 }
+
+.invite-open {
+  width: 100%;
+  min-height: 48px;
+  gap: 9px;
+  background: var(--ink);
+  color: var(--sheet);
+  border-radius: 8px;
+  font-size: clamp(14px, 4vw, 17px);
+  margin-bottom: 8px;
+}
+.invite-print,
+.invite-target:not(.compact) .invite-by {
+  background:
+    radial-gradient(#0002 1px, transparent 1.5px) 0 0/6px 6px,
+    var(--lime);
+  color: var(--night);
+  text-align: center;
+  border-radius: 7px;
+  padding: 12px;
+  overflow: hidden;
+}
+.invite-print::before,
+.invite-target:not(.compact) .invite-by::before {
+  content: "";
+  display: block;
+  height: 16px;
+  margin: -12px -12px 4px;
+  background: repeating-conic-gradient(var(--night) 0 25%, transparent 0 50%) 0 0/16px 16px;
+}
+.invite-print > b {
+  display: inline-block;
+  font: 28px/1 var(--display);
+  text-transform: uppercase;
+  background: var(--night);
+  color: var(--cream);
+  padding: 4px 12px;
+  rotate: -2deg;
+}
+.friend-code {
+  width: min(92%, 32dvh, 274px);
+  min-width: min(100%, 190px);
+  margin: 2px auto 10px;
+  background: white;
+  border: 3px solid var(--night);
+  box-shadow: 4px 4px var(--night);
+}
+.friend-code svg {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1;
+  shape-rendering: crispEdges;
+}
+.invite-by {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.invite-by > div {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.invite-by strong {
+  font-size: 21px;
+  line-height: 1.1;
+}
+.invite-by .avatar {
+  width: 74px;
+  height: auto;
+  filter: drop-shadow(1px 2px var(--cream));
+  flex: none;
+}
+.daily-sheet .invite-by small {
+  display: block;
+  margin: 2px 0 0;
+  text-align: inherit;
+  font: 600 15px var(--mb-mono);
+  color: inherit;
+}
+.invite-target:not(.compact) .invite-by {
+  display: block;
+}
+.invite-target:not(.compact) .invite-by div {
+  text-align: center;
+}
+.invite-target:not(.compact) .avatar {
+  width: min(56%, 22dvh);
+  rotate: -6deg;
+}
+.invite-target:not(.compact) strong {
+  font: 38px/1 var(--display);
+  text-transform: uppercase;
+}
+.invite-sheet {
+  text-align: center;
+}
+.invite-sheet .daily-links .btn {
+  margin: 0;
+  width: auto;
+  min-height: 44px;
+  font-size: 18px;
+  padding: 6px 16px;
+}
+.reset-invite summary {
+  padding: 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.invite-target.compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 7px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--sheet));
+  border-radius: 8px;
+}
+.compact .invite-by {
+  justify-content: flex-start;
+  flex: 1;
+}
+.compact .invite-by strong {
+  font-size: 16px;
+}
+.daily-sheet .compact .invite-by small {
+  font-size: 12px;
+}
+.compact .invite-by .avatar {
+  width: 45px;
+}
+.daily-sheet .compact .btn {
+  min-height: 42px;
+  font-size: 16px;
+  padding: 6px 10px;
+  margin: 0;
+  width: auto;
+  background: var(--violet);
+  color: var(--cream);
+  gap: 4px;
+}
+.invite-target .error:empty {
+  display: none;
+}
+@media (max-width: 365px) {
+  .compact .btn svg {
+    display: none;
+  }
+  .compact .invite-by .avatar {
+    width: 35px;
+  }
+}
+.invite-sheet > .text {
+  justify-content: center;
+  width: 100%;
+}

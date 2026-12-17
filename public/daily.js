@@ -1,3 +1,4 @@
+import { invitePanel, connect } from "./invites.js";
 import { showFriends } from "./friends.js";
 import { reminders } from "./reminder.js";
 import { editProfile } from "./profile.js";
@@ -20,14 +21,14 @@ const rankButton = (day) =>
 const historyButton = () => link("games", "history", "My games");
 
 // Ignore a slow response after the player has dismissed or replaced a sheet.
-async function sheet(title, get, render) {
+async function sheet(title, get, render, retry) {
   popup(title, '<p class="loading-sheet" role="status">Loading…</p>', "daily-sheet");
   const marker = $(".loading-sheet", modal);
   try {
     const data = await get();
     if (modal.open && marker.isConnected) render(data);
   } catch (error) {
-    if (modal.open && marker.isConnected && error.signIn) return account(null, true);
+    if (modal.open && marker.isConnected && error.signIn) return account(null, true, retry);
     if (modal.open && marker.isConnected)
       marker.textContent =
         error instanceof TypeError || error.name === "TimeoutError"
@@ -36,12 +37,67 @@ async function sheet(title, get, render) {
   }
 }
 
+function wireInvitation(who, person, fields, reopen) {
+  const setup = !isMember()
+    ? () =>
+        account(who, false, async () => {
+          const data = await request("today", fields);
+          if (!modal.open || !$(".auth-status", modal)) return;
+          if (data.inviter?.state === "open" && !data.who.handle)
+            return editProfile(data.who, reopen);
+          return reopen();
+        })
+    : !who.handle && person.state === "open"
+      ? () => editProfile(who, reopen)
+      : null;
+  connect(person, fields, setup, friendList, reopen);
+}
+
+export function invitation(token) {
+  const reopen = () => invitation(token);
+  return sheet(
+    "Friend invite",
+    () => request("today", { link: token }),
+    ({ who, inviter }) => {
+      if (!inviter)
+        return popup(
+          "Invite unavailable",
+          "<p>Ask your friend for a fresh link or scan their new QR code.</p>" +
+            btn("daily", "Play Daily", "btn primary"),
+          "daily-sheet",
+        );
+      const hint = {
+        open: !isMember()
+          ? "Sign in or create an account to send a request."
+          : !who.handle
+            ? "Choose a handle to send a request."
+            : "Once they accept, compare your Daily scores on the Friends leaderboard.",
+        incoming: "This player already sent you a request.",
+        outgoing: "You’ll see each other’s Daily scores once they accept.",
+        friend: "You’re already friends. See how your Daily scores stack up.",
+        self: "This is your link. Share it with a friend.",
+      };
+      popup(
+        "Friend invite",
+        invitePanel(inviter) +
+          "<p>" +
+          hint[inviter.state] +
+          "</p>" +
+          link("daily", "calendar", "Play Daily"),
+        "daily-sheet invite-sheet",
+      );
+      wireInvitation(who, inviter, { link: token }, reopen);
+    },
+    reopen,
+  );
+}
+
 let previewChallenge;
 export function preview(challenge) {
   return sheet(
     "Daily puzzle",
-    () => request("today"),
-    ({ day, state, who, streak, ends, now, resetsAt, settings }) => {
+    () => request("today", challenge ? { score: challenge.score } : {}),
+    ({ day, state, who, streak, ends, now, resetsAt, settings, inviter }) => {
       currentProfile = who;
       previewChallenge = challenge;
       const fresh = state === "fresh",
@@ -56,6 +112,7 @@ export function preview(challenge) {
             " · " +
             qty(challenge.points, "point") +
             " · New board today");
+      const sender = inviter && inviter.state !== "self" ? inviter : null;
       const intro = fresh
         ? "Same board for everyone. Once you start, the clock keeps running."
         : done
@@ -80,9 +137,7 @@ export function preview(challenge) {
           (target
             ? '<div class="daily-caption challenge">' + icon("bolt", 18) + target + "</div>"
             : "") +
-          "<p>" +
-          intro +
-          "</p>" +
+          (sender ? invitePanel(sender, true) : "<p>" + intro + "</p>") +
           (isMember()
             ? btn(
                 "daily-edit",
@@ -105,6 +160,7 @@ export function preview(challenge) {
           '<span id="rollover"></span></small>',
         "daily-sheet",
       );
+      if (sender) wireInvitation(who, sender, { score: challenge.score }, () => preview(challenge));
       const ticker = $("#rollover"),
         offset = now - Date.now();
       const reset = resetsAt;
@@ -123,6 +179,7 @@ export function preview(challenge) {
       }
       tick();
     },
+    () => preview(challenge),
   );
 }
 
@@ -348,7 +405,7 @@ export function games(page = 0) {
 
 let currentProfile;
 
-function account(who, expired = false) {
+function account(who, expired = false, after = games) {
   const member = isMember() && !expired;
   const actions = supported()
     ? (expired
@@ -407,6 +464,7 @@ function account(who, expired = false) {
       (expired ? "" : historyButton()),
     "daily-sheet account-sheet",
   );
+  $(".auth-status", modal).after = after;
   const box = $(".key-box", modal);
   if (!box) return;
   box.ontoggle = () => {
@@ -453,7 +511,11 @@ export function dailyAction(id, button, r, enter) {
   if (id === "daily-reminder" && isMember()) return reminders(games);
   if (id === "daily-key") return account(currentProfile);
   if (["daily-login", "daily-register", "daily-logout"].includes(id))
-    return authenticate(id.slice(6), button, games);
+    return authenticate(
+      id.slice(6),
+      button,
+      id === "daily-logout" ? games : $(".auth-status", modal).after,
+    );
   if (id === "daily-copy-key") return copy(accountKey(), "Key copied");
   if (id === "daily-restore") return restore();
   if (id === "daily-share") return share(r);

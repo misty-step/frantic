@@ -27,13 +27,15 @@ Play as a guest or open **My games → Create account or sign in**. Registering 
 
 Signing in to an existing account keeps guest history separate. Sign out on a shared browser to return to guest play. Guests can still transfer a profile with the guest recovery key. Keep it private. Clearing browser storage without a backup loses guest access. The one-run rule applies per account, and guests may have more than one account.
 
-Signed in, open **My games → Edit profile** to set a public display name, claim a unique @handle and dress a Copy Cat. Choose a base, mood, glasses, hat and ink or roll the dice. Display names can repeat. Handles are case insensitive and use 3–16 letters, digits or underscores with at least one letter. Changes apply to Daily standings including past scores. Use original profile releases the handle. Party seats stay separate. A new share uses your current cat and leaves out both names. Existing links keep their original picture.
+Signed in, open **My games → Edit profile** to set a public display name, claim a unique @handle and dress a Copy Cat. Choose a base, mood, glasses, hat and ink or roll the dice. Display names can repeat. Handles are case insensitive and use 3–16 letters, digits or underscores with at least one letter. Changes apply to Daily standings including past scores. Use original profile releases the handle. Party seats stay separate. The chat preview and image show your cat and stats without either name. Opening a new score link shows your current public profile and an Add friend button. Guest shares and scores from before this feature stay anonymous.
 
 **My games → Notifications → Daily reminder** lets you opt into a push on this device at a chosen local time. On iPhone or iPad, add Frantic to your Home Screen and open it there. The reminder follows the saved time zone through daylight saving changes. Save again to switch zones. Frantic skips a puzzle you’ve already started. Turn it off here or sign out to stop it on this device. Opening the timed reminder shows the preview.
 
 ### Friends
 
-Open **My games → Friends** to share your own handle or send a request by exact @handle. Only a recipient can accept. Either friend can remove the connection. A name or handle change keeps friendships with the original account. Tap **Friends** on a Daily leaderboard to see only your own and accepted friends’ finished scores, ranked within that group. Tap Everyone to return to global standings.
+Open **My games → Friends** to share your own handle or send a request by exact @handle. Tap **Invite by link or QR code** to let a friend scan your phone or send them the link. They can tap **Add friend** on the invite or on your shared Daily score. Opening either link sends nothing. Only a recipient can accept. Either friend can remove the connection. A name or handle change keeps friendships with the original account. Tap **Friends** on a Daily leaderboard to see only your own and accepted friends’ finished scores, ranked within that group. Tap Everyone to return to global standings.
+
+**Reset invite link** retires your previous link and QR code and removes friend actions from previous score links. The scores still open. Switching back to your original profile also retires the links. Existing connections stay intact.
 
 Turn on **My games → Notifications → Friend beats my score** for alerts on this device. A later, strictly higher finish on the same puzzle sends the winning handle and points. Ties, earlier results and pending requests stay quiet. Opening the alert goes to that date’s Friends leaderboard. You can enable either or both notification types.
 
@@ -56,6 +58,7 @@ node scripts/accounts.mjs http://localhost:8787
 node scripts/profile.mjs http://localhost:8787
 node scripts/reminder.mjs http://localhost:8787
 node scripts/friends.mjs http://localhost:8787
+node scripts/invites.mjs http://localhost:8787
 ```
 
 Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.

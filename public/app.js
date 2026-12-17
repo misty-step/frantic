@@ -1,6 +1,6 @@
 import { post } from "./api.js";
 import { accountKey, request, remember } from "./account.js";
-import { dailyAction, preview, leaders } from "./daily.js";
+import { dailyAction, preview, leaders, invitation } from "./daily.js";
 import { chooseCat } from "./picker.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
@@ -543,7 +543,13 @@ if (code && /^[A-Z0-9]{4}$/.test(code)) {
   } else entry("join", code);
 } else if ($('meta[name="frantic-score"]')) {
   const ticket = $('meta[name="frantic-score"]');
-  preview({ day: ticket.dataset.day, points: Number(ticket.content) });
+  preview({
+    day: ticket.dataset.day,
+    points: Number(ticket.content),
+    score: location.pathname.split("/")[2],
+  });
+} else if (location.pathname.startsWith("/i/")) {
+  invitation(location.pathname.split("/")[2]);
 } else if (/^\d{4}-\d{2}-\d{2}$/.test(params.get("friends")) && get("member")) {
   leaders(params.get("friends"), true);
 } else if (puzzle !== null) {

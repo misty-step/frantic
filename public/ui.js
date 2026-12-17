@@ -21,6 +21,7 @@ export const save = (k, v) => {
 export const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 export const clock = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const paths = {
+  qr: "M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h-3zM21 14v2m-7 5h2m4-2v2h1",
   bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Zm6 3q2 3 4 0M12 3V1",
   pencil: "m4 16 13-13 4 4-13 13-5 1Zm10-10 4 4",
   dice: "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Zm2 4h.1M17 7h.1M12 12h.1M7 17h.1M17 17h.1",

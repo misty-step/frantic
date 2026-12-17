@@ -15,12 +15,14 @@ Keep guest play immediate. Give each guest a private history with a generated pu
 
 Offer optional passkey accounts through My games. Creating an account protects the guest’s existing cat, history, streak and one daily attempt, and retires the guest key. Let returning players sign in on a new device and sign out on a shared one. Keep unrelated guest history separate. Never require sign-in to play.
 
-When a player shares a daily score, send one link with one illustrated preview. Show only the public result and an invitation to play. Opening the link should let a friend take their own shot at today’s puzzle. Keep a separate image download.
+When a player shares a daily score, send one link with one illustrated preview. Keep public previews limited to the result and an invitation to play. Opening the link should let a friend take their own shot at today’s puzzle. Keep a separate image download.
 
-Give signed-in players a public Daily identity. They can choose a display name, claim a unique @handle and build a personal Copy Cat. Show their current identity on the Daily leaderboard and keep their history and existing attempts when they edit it. Keep guest aliases and the separate party seat system. Score links carry a snapshot of the portrait without the name or handle.
+Give signed-in players a public Daily identity. They can choose a display name, claim a unique @handle and build a personal Copy Cat. Show their current identity on the Daily leaderboard and keep their history and existing attempts when they edit it. Keep guest aliases and the separate party seat system. Score previews carry a snapshot of the portrait without the name or handle.
 
 Offer a Daily push reminder per device, off by default. Send it at the player’s chosen local time only if they have yet to start that puzzle. Ask for notification permission only after a deliberate tap. Make it easy to change the time or turn reminders off. A notification opens the free Daily preview.
 
 Let signed-in players send a request to an exact @handle. Connect only on acceptance. Keep requests and friendships private and tied to accounts across handle changes. Allow declining, withdrawing and removing. Rank only the player and accepted friends in the Friends view of each Daily leaderboard. Keep global standings available.
 
 Offer an independent, opt-in push when a friend finishes the same puzzle after you with a higher score. Skip ties and repeats. Open the relevant friends leaderboard from the alert. Use each device’s local day for Daily reminders. Keep the shared calendar board and the one-attempt rule when clocks change, including travel and daylight saving.
+
+Let players with a public handle share a reusable friend invite by link or QR code. Opening a new shared Daily result from a named player also offers a friend request. Show the current profile before sending. Preserve the invitation through account setup. Opening a link never sends a request or starts a game. Keep older scores and guest shares anonymous. Retiring the profile or resetting the invite disables the friend action on those links while leaving the score playable.

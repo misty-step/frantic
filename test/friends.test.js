@@ -254,3 +254,71 @@ test("keep local reminders separate from optional score notifications across UTC
   assert.equal((await state()).enabled, false);
   assert.equal(sql.exec("SELECT * FROM score_devices").length, 0);
 });
+
+test("invite and score links show only the current profile and need deliberate mutual consent", () => {
+  const { send, play, rename, sql } = setup();
+  const { link } = send(a, "friends");
+  assert.match(link, /^[a-f0-9]{32}$/);
+  assert.equal(send(a, "friends").link, link);
+  play(a, 22, 4800);
+  const share = () => send(a, "share", { day }, now + 5000);
+  const { id: score } = share();
+  assert.deepEqual(share(), { id: score, social: true });
+  const view = (player, fields = { link }) => send(player, "today", fields).inviter;
+  assert.equal(view(a).state, "self");
+  assert.deepEqual(view("guest"), { ...send(a, "today").who, state: "open" });
+  assert.equal(view(b, { score: link }), undefined);
+  assert.equal(view(b, { link: score }), undefined);
+  assert.equal(view(b, { score: "bad" }), undefined);
+  assert.throws(() => send("guest", "invite", { score }), /Sign in/);
+  assert.throws(() => send(a, "invite", { link }), /own/);
+  assert.equal(send(a, "history").requests, 0);
+  rename(a, "rocket");
+  rename(c, "nifty");
+  assert.equal(view(b, { score }).handle, "rocket");
+  send(b, "invite", { score });
+  assert.equal(view(b).state, "outgoing");
+  assert.equal(send(c, "history").requests, 0);
+  assert.throws(() => send(b, "invite", { link }), /already/);
+  const incoming = view(a, { link: send(b, "friends").link });
+  assert.equal(incoming.state, "incoming");
+  send(a, "accept", { id: incoming.id });
+  assert.equal(view(b, { score }).state, "friend");
+  assert.throws(() => send(b, "rotateLink", { link }));
+  const next = send(a, "rotateLink", { link });
+  assert.notEqual(next.link, link);
+  assert.throws(() => send(a, "rotateLink", { link }));
+  assert.equal(view(c), undefined);
+  assert.equal(view(c, { score }), undefined);
+  assert.throws(() => send(c, "invite", { score, handle: "rocket" }), /available/);
+  assert.equal(view(b, { link: next.link }).state, "friend");
+  assert.equal(
+    JSON.parse(sql.exec("SELECT card FROM portrait_tickets WHERE id=?", score)[0].card).points,
+    22,
+  );
+  const second = share().id;
+  assert.notEqual(second, score);
+  send(a, "resetProfile");
+  rename(a, "rocket");
+  assert.equal(view(c, { link: next.link }), undefined);
+  assert.equal(view(c, { score: second }), undefined);
+  assert.notEqual(share().id, second);
+});
+
+test("guest and pre-invite portrait scores never acquire an inviter", () => {
+  const { send, play, sql } = setup();
+  play("guest", 8, 4100);
+  const anon = send("guest", "share", { day }, now + 5101);
+  assert.equal(send(a, "today", { score: anon.id }).inviter, undefined);
+  play(b, 9, 4100);
+  const legacy = "e".repeat(32);
+  sql.exec(
+    "INSERT INTO portrait_tickets SELECT id,?,?,? FROM runs WHERE owner=?",
+    "2-1-2-3-4",
+    legacy,
+    "{}",
+    b,
+  );
+  assert.notEqual(send(b, "share", { day }, now + 5101).id, legacy);
+  assert.equal(send(a, "today", { score: legacy }).inviter, undefined);
+});

@@ -1,5 +1,5 @@
 import { calendar } from "./calendar.js";
-import { initFriends, friends, signedIn } from "./friends.js";
+import { initFriends, friends, signedIn, friendLink, inviter } from "./friends.js";
 import { check, defaults, submit } from "./public/round.js";
 import { makeBoard } from "./public/rules.js";
 import { validLook } from "./public/stickers.js";
@@ -31,6 +31,7 @@ function saveProfile(sql, owner, cmd) {
     "Sign in to edit your profile.",
   );
   if (cmd.type === "resetProfile") {
+    sql.exec("DELETE FROM friend_links WHERE owner=?", owner);
     sql.exec("DELETE FROM profiles WHERE owner=?", owner);
     return alias(owner);
   }
@@ -110,8 +111,17 @@ export function records(sql, owner, cmd, now) {
   const type = cmd.type;
   if (type === "profile" || type === "resetProfile") return saveProfile(sql, owner, cmd);
   const who = profile(sql, owner);
+  if (type === "rotateLink") {
+    check(who.handle && typeof cmd.link === "string", "Open Friends to reset your link.");
+    return { who, link: friendLink(sql, owner, cmd.link) };
+  }
   if (["friends", "invite", "accept", "decline", "cancelInvite", "removeFriend"].includes(type)) {
-    return { who, day: today, contacts: friends(sql, owner, cmd, now, publicPlayer) };
+    return {
+      who,
+      day: today,
+      contacts: friends(sql, owner, cmd, now, publicPlayer),
+      link: who.handle ? friendLink(sql, owner) : undefined,
+    };
   }
   if (type === "restore") {
     check(one("SELECT 1 FROM accounts WHERE owner=?", owner), "That key doesn’t match an account.");
@@ -275,6 +285,7 @@ export function records(sql, owner, cmd, now) {
       day,
       now,
       resetsAt: local.midnight(now),
+      ...(cmd.link || cmd.score ? { inviter: inviter(sql, owner, cmd, publicPlayer) } : {}),
       who,
       streak: streak(),
       settings: puzzle ? JSON.parse(puzzle.rules) : daily,
@@ -307,11 +318,13 @@ export function records(sql, owner, cmd, now) {
   check(run && puzzle, "No attempt on this account. Open today’s puzzle.");
   if (type === "share") {
     check(complete(), "Finish the puzzle before sharing.");
-    const portrait = who.look && [who.cat, ...who.look].join("-");
+    // A new key leaves pre-invite tickets anonymous, even with an identical portrait.
+    const token = who.handle && friendLink(sql, owner);
+    const portrait = who.look && [who.cat, ...who.look, token].join("-");
     const saved = portrait
       ? one("SELECT id FROM portrait_tickets WHERE run=? AND portrait=?", run.id, portrait)
       : one("SELECT id FROM tickets WHERE run=?", run.id);
-    if (saved) return saved;
+    if (saved) return { ...saved, ...(token ? { social: true } : {}) };
     // Only this public, spoiler-free snapshot is visible to link preview bots.
     const card = {
       day,
@@ -332,7 +345,8 @@ export function records(sql, owner, cmd, now) {
         JSON.stringify(card),
       );
     else sql.exec("INSERT INTO tickets VALUES(?,?,?)", run.id, id, JSON.stringify(card));
-    return { id };
+    if (token) sql.exec("INSERT INTO score_links VALUES(?,?)", id, token);
+    return { id, ...(token ? { social: true } : {}) };
   }
   const board = JSON.parse(puzzle.board);
   const settings = JSON.parse(puzzle.rules);

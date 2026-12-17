@@ -90,6 +90,17 @@ async function poster(card, assets, origin) {
 
 export async function sharedPage(request, env, ctx) {
   const url = new URL(request.url);
+  if (/^\/i\/[0-9a-f]{32}$/.test(url.pathname) && ["GET", "HEAD"].includes(request.method)) {
+    // Resolve the person only inside the app. Chat crawlers get a generic invitation.
+    return shareShell(
+      env,
+      request,
+      url.origin + url.pathname,
+      url.origin + "/share.png",
+      "Add me on Frantic",
+      "Compare Daily scores on the Friends leaderboard.",
+    );
+  }
   const match = /^\/s\/([0-9a-f]{32})(\.png)?$/.exec(url.pathname);
   const missing = () => new Response("Score not found.", { status: 404 });
   if (!match || !["GET", "HEAD"].includes(request.method)) return missing();
@@ -115,9 +126,19 @@ export async function sharedPage(request, env, ctx) {
     if (!head) ctx.waitUntil(caches.default.put(png, res.clone()));
     return res;
   }
-  const page = await env.ASSETS.fetch(url.origin + "/");
-  const title = "Can you beat " + points(card.points) + "?";
-  const description = caption(card);
+  return shareShell(
+    env,
+    request,
+    path,
+    png,
+    "Can you beat " + points(card.points) + "?",
+    caption(card),
+    card,
+  );
+}
+
+async function shareShell(env, request, path, png, title, description, card) {
+  const page = await env.ASSETS.fetch(new URL("/", path).href);
   const headers = new Headers(page.headers);
   for (const field of ["content-length", "etag", "content-encoding", "last-modified"])
     headers.delete(field);
@@ -125,7 +146,7 @@ export async function sharedPage(request, env, ctx) {
   headers.set("X-Robots-Tag", "noindex");
   const html = (await page.text()).replace(
     /<title>[^]*?(?=<link rel="icon")/,
-    `<title>${title} · Frantic Daily</title>
+    `<title>${title}${card ? " · Frantic Daily" : ""}</title>
     <meta name="description" content="${description}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
@@ -138,8 +159,8 @@ export async function sharedPage(request, env, ctx) {
     <meta property="og:image:alt" content="${description}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="${png}" />
-    <meta name="frantic-score" content="${card.points}" data-day="${card.day}" />
+    ${card ? `<meta name="frantic-score" content="${card.points}" data-day="${card.day}" />` : ""}
     `,
   );
-  return new Response(head ? null : html, { headers });
+  return new Response(request.method === "HEAD" ? null : html, { headers });
 }
