@@ -111,7 +111,7 @@ export async function sharedPage(request, env, ctx) {
     return res;
   }
   const page = await env.ASSETS.fetch(url.origin + "/");
-  const title = "Can you beat my score? · Frantic Daily";
+  const title = "Can you beat " + points(card.points) + "?";
   const description = caption(card);
   const headers = new Headers(page.headers);
   for (const field of ["content-length", "etag", "content-encoding", "last-modified"])
@@ -120,7 +120,7 @@ export async function sharedPage(request, env, ctx) {
   headers.set("X-Robots-Tag", "noindex");
   const html = (await page.text()).replace(
     /<title>[^]*?(?=<link rel="icon")/,
-    `<title>${title}</title>
+    `<title>${title} · Frantic Daily</title>
     <meta name="description" content="${description}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />

@@ -92,6 +92,14 @@ try {
   const unfurl = await friend.request.get(text);
   const html = await unfurl.text();
   assert(html.includes('property="og:image" content="' + text + '.png"'));
+  assert(
+    html.includes(
+      'property="og:title" content="Can you beat ' +
+        score(word) +
+        (score(word) === 1 ? " point?" : " points?") +
+        '"',
+    ),
+  );
   assert(!html.includes("/share.png"));
   const image = await friend.request.get(text + ".png");
   assert.equal(image.headers()["content-type"], "image/png");
