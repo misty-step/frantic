@@ -12,7 +12,7 @@ async function derive(material, salt, info, bits) {
   );
 }
 
-export async function encryptedScore(keys, message) {
+export async function encryptPush(keys, message) {
   const client = raw(keys.p256dh);
   const recipient = await crypto.subtle.importKey("raw", client, curve, false, []);
   const pair = await crypto.subtle.generateKey(curve, true, ["deriveBits"]);
@@ -94,7 +94,7 @@ export async function sendScores(db, post, clock) {
     }
     let body;
     try {
-      body = await encryptedScore(row, { day: row.day, handle: row.username, points: row.points });
+      body = await encryptPush(row, { day: row.day, handle: row.username, points: row.points });
     } catch {
       drop();
       continue;

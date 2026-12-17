@@ -21,7 +21,7 @@ When a player shares a daily score, send one link with one illustrated preview. 
 
 Give signed-in players a public Daily identity. They can choose a display name, claim a unique @handle and build a personal Copy Cat. Show their current identity on the Daily leaderboard and keep their history and existing attempts when they edit it. Keep guest aliases and the separate party seat system. Score previews carry a snapshot of the portrait without the name or handle.
 
-Offer a Daily push reminder per device, off by default. Send it at the player’s chosen local time only if they have yet to start that puzzle. Ask for notification permission only after a deliberate tap. Make it easy to change the time or turn reminders off. A notification opens the free Daily preview.
+Offer a Daily push reminder per device, off by default. Send it at the player’s chosen local time only if they have yet to start that puzzle. Ask for notification permission only after a deliberate tap. Make it easy to change the time or turn reminders off. A notification opens the free Daily preview. A signed-in player can send one immediate test to the current subscribed device, even after playing. Never change reminder times, friend alerts or puzzle state for a test. Distinguish acceptance by the push service from receipt on the device.
 
 Let signed-in players send a request to an exact @handle. Connect only on acceptance. Keep requests and friendships private and tied to accounts across handle changes. Allow declining, withdrawing and removing. Rank only the player and accepted friends in the Friends view of each Daily leaderboard. Keep global standings available.
 

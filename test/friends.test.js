@@ -173,6 +173,83 @@ async function subscribe(db, daily = false) {
   return { proof, cmd };
 }
 
+function testCommand({ keys }) {
+  return { type: "testPush", device, endpoint, keys, testId: crypto.randomUUID() };
+}
+
+test("a test push works after playing, without touching alerts, preferences or alarms", async () => {
+  const { db, sql, play } = setup();
+  const { proof, cmd } = await subscribe(db);
+  await reminder(db, proof, { ...cmd, daily: true, scores: false });
+  play(a, 9, 120000);
+  const snapshot = () => [
+    db.at,
+    ...["reminders", "score_devices", "finishes", "score_alerts"].map((table) =>
+      sql.exec(`SELECT * FROM ${table}`),
+    ),
+  ];
+  const before = snapshot();
+  const request = testCommand(cmd);
+  const calls = [];
+  const send = async (url, options) => {
+    calls.push({ url, ...options });
+    return new Response(null, { status: 201 });
+  };
+  assert.deepEqual(await reminder(db, proof, request, send), { accepted: true });
+  await assert.rejects(reminder(db, proof, testCommand(cmd), send), /15 seconds/);
+  assert.equal(calls.length, 1);
+  const [push] = calls;
+  assert.equal(push.url, endpoint);
+  assert.equal(push.headers.TTL, "60");
+  assert.equal(push.headers.Urgency, "high");
+  assert.equal(push.headers["Content-Encoding"], "aes128gcm");
+  assert.ok(push.body.length && !Buffer.from(push.body).includes(request.testId));
+  assert.deepEqual(snapshot(), before);
+});
+
+test("only the signed-in owner can test a matching active device and endpoint", async () => {
+  const { db, sql } = setup();
+  const { proof, cmd } = await subscribe(db);
+  const other = { session: "session-b", handle: "private-" + b };
+  sql.exec("INSERT INTO sessions VALUES(?,?,?)", other.session, b, Date.now() + 600000);
+  const request = testCommand(cmd);
+  let calls = 0;
+  const send = async () => {
+    calls++;
+    return new Response(null, { status: 201 });
+  };
+  for (const who of [{ guest: true }, other, { ...proof, session: "expired" }])
+    await assert.rejects(reminder(db, who, request, send));
+  for (const patch of [
+    { device: crypto.randomUUID() },
+    { endpoint: endpoint + "-other" },
+    { keys: null },
+    { testId: "invalid" },
+  ])
+    await assert.rejects(reminder(db, proof, { ...request, ...patch }, send));
+  await reminder(db, proof, { type: "disableReminder", device });
+  await assert.rejects(reminder(db, proof, request, send), /off and back on/);
+  assert.equal(calls, 0);
+});
+
+test("refused test pushes surface failure without retries or removing subscriptions", async () => {
+  for (const status of [404, 410, 429, 503]) {
+    const { db } = setup();
+    const { proof, cmd } = await subscribe(db);
+    let calls = 0;
+    const send = async () => {
+      calls++;
+      return new Response(null, { status });
+    };
+    await assert.rejects(
+      reminder(db, proof, testCommand(cmd), send),
+      status === 404 || status === 410 ? /off and back on/ : /try again/i,
+    );
+    assert.equal(calls, 1);
+    assert.equal((await reminder(db, proof, { type: "reminder", device })).scores, true);
+  }
+});
+
 test("only one encrypted alert on a strict overtake for a prior score, including automatic finishes", async () => {
   for (const scenario of [
     "early",

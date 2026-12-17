@@ -370,6 +370,41 @@
   display: flex;
   margin: 0 auto;
 }
+.test-push {
+  width: 100%;
+  color: var(--accent);
+  border: 1px solid var(--hair);
+  border-radius: 7px;
+  margin-block: 7px 2px;
+  font-size: 15px;
+}
+.test-push:disabled {
+  opacity: 0.65;
+}
+.test-status:not(:empty),
+.test-hint {
+  margin: 8px auto;
+  text-align: center;
+  text-wrap: pretty;
+}
+.test-status.received {
+  color: var(--accent);
+  font-weight: 600;
+}
+.test-status.failed {
+  color: var(--bad);
+}
+@media (max-height: 720px) {
+  .reminder-sheet .reminder-art {
+    height: 78px;
+  }
+  .reminder-sheet .reminder-art strong {
+    font-size: 24px;
+  }
+  .reminder-sheet .push-setting {
+    padding-block: 7px;
+  }
+}
 .reminder-controls[aria-busy] {
   opacity: 0.6;
   pointer-events: none;

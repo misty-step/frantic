@@ -130,7 +130,7 @@ export class Ledger extends DurableObject {
   async request(proof, cmd) {
     const db = this.ctx.storage;
     try {
-      if (["reminder", "setReminder", "disableReminder"].includes(cmd.type)) {
+      if (["reminder", "setReminder", "disableReminder", "testPush"].includes(cmd.type)) {
         return { room: await reminder(db, proof, cmd) };
       }
       const room = db.transactionSync(() =>
@@ -301,6 +301,7 @@ export default {
           "reminder",
           "setReminder",
           "disableReminder",
+          "testPush",
         ].includes(cmd.type)
       )
         return reply({ error: "Unknown puzzle command." }, 400);

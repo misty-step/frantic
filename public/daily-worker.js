@@ -7,6 +7,10 @@ self.addEventListener("push", (event) => {
   try {
     score = event.data?.json();
   } catch {}
+  if (typeof score?.testId === "string") {
+    event.waitUntil(showTest(score.testId));
+    return;
+  }
   const valid = dayPattern.test(score?.day) && Number.isSafeInteger(score?.points);
   const friend =
     valid && /^[a-z0-9_]{3,16}$/.test(score.handle || "") ? "@" + score.handle : "A friend";
@@ -23,9 +27,29 @@ self.addEventListener("push", (event) => {
     }),
   );
 });
+async function showTest(testId) {
+  await self.registration.showNotification("Frantic · Test notification", {
+    body: "Your cat got the message. Push is working on this device!",
+    icon: "/icon.png",
+    tag: "frantic-test",
+    renotify: true,
+    data: "test",
+  });
+  const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const page of pages) page.postMessage({ testId });
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const day = event.notification.data;
+  if (day === "test") {
+    event.waitUntil(
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then(([page]) => (page ? page.focus() : self.clients.openWindow("/"))),
+    );
+    return;
+  }
   const path = dayPattern.test(day) ? "/?friends=" + day : "/?daily=1";
   event.waitUntil(
     (async () => {

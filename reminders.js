@@ -1,5 +1,5 @@
 import { calendar } from "./calendar.js";
-import { compareScores, sendScores } from "./score-push.js";
+import { compareScores, encryptPush, sendScores } from "./score-push.js";
 import { check } from "./public/round.js";
 import { resolveOwner } from "./identity.js";
 
@@ -149,12 +149,59 @@ export function schedule(db) {
   return db.deleteAlarm();
 }
 
-export async function reminder(db, proof, cmd) {
+function checkKeys({ p256dh, auth } = {}) {
+  check(
+    typeof p256dh === "string" &&
+      /^[A-Za-z0-9_-]{87}=?$/.test(p256dh) &&
+      typeof auth === "string" &&
+      /^[A-Za-z0-9_-]{22}(==)?$/.test(auth),
+    "Reconnect your notifications.",
+  );
+}
+
+// Test only the signed-in player's saved subscription. Daily-only subscriptions
+// supply their encryption keys for this request without enrolling in score alerts.
+async function testPush({ sql, kv }, owner, { device, endpoint, keys, testId }, send) {
+  const registered = () =>
+    first(
+      sql,
+      "SELECT 1 FROM reminders WHERE owner=? AND device=? AND endpoint=?",
+      owner,
+      device,
+      endpoint,
+    );
+  const reconnect = "Turn notifications off and back on for this device, then try again.";
+  check(pushUrl(endpoint) && registered(), reconnect);
+  check(typeof testId === "string" && /^[a-f0-9-]{36}$/.test(testId), "Retry the test.");
+  checkKeys(keys || {});
+  const now = Date.now();
+  const cooldown = "push-test:" + owner;
+  check(!(kv.get(cooldown) > now), "Wait 15 seconds between tests.");
+  kv.put(cooldown, now + 15000);
+  let body;
+  try {
+    body = await encryptPush(keys, { testId });
+  } catch {
+    check(false, reconnect);
+  }
+  const auth = await authorization(kv, new URL(endpoint).origin, now);
+  check(registered(), reconnect);
+  const status = await post(send, endpoint, auth, body, 60, "high");
+  check(status !== 404 && status !== 410, reconnect);
+  check(
+    status >= 200 && status < 300,
+    "The push service didn’t confirm the test. Try again shortly.",
+  );
+  return { accepted: true };
+}
+
+export async function reminder(db, proof, cmd, send = fetch) {
   const { sql, kv } = db;
   const { device, time, zone, endpoint } = cmd;
   check(!proof.guest, "Sign in to set a reminder.");
   check(typeof device === "string" && /^[a-f0-9-]{36}$/.test(device), "Check this device.");
   const owner = resolveOwner(sql, proof, Date.now());
+  if (cmd.type === "testPush") return testPush(db, owner, cmd, send);
   if (cmd.type === "reminder") {
     const publicKey = (await signingKeys(kv)).public;
     const current = first(
@@ -183,14 +230,7 @@ export async function reminder(db, proof, cmd) {
     const scores = cmd.scores === true;
     check(daily || scores, "Choose which notifications to receive.");
     const { p256dh, auth } = cmd.keys || {};
-    if (scores)
-      check(
-        typeof p256dh === "string" &&
-          /^[A-Za-z0-9_-]{87}=?$/.test(p256dh) &&
-          typeof auth === "string" &&
-          /^[A-Za-z0-9_-]{22}(==)?$/.test(auth),
-        "Reconnect your notifications.",
-      );
+    if (scores) checkKeys({ p256dh, auth });
     calendar(zone);
     const next = nextTime(Date.now(), time, zone);
     const due = daily ? next : NO_TIMER;
@@ -247,7 +287,7 @@ export async function reminder(db, proof, cmd) {
 
 // Existing Daily reminders are empty signals. Only an explicit score opt-in
 // registers encryption keys and enables a personalized notification.
-async function post(send, endpoint, auth, body, ttl) {
+async function post(send, endpoint, auth, body, ttl, urgency = "normal") {
   try {
     const result = await send(endpoint, {
       method: "POST",
@@ -255,7 +295,7 @@ async function post(send, endpoint, auth, body, ttl) {
       headers: {
         Authorization: auth,
         TTL: String(ttl),
-        Urgency: "normal",
+        Urgency: urgency,
         ...(body.length
           ? { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }
           : { Topic: "frantic-daily" }),

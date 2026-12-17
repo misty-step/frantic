@@ -33,6 +33,8 @@ Signed in, open **Settings → Edit profile** to set a public display name, clai
 
 **Settings → Notifications → Daily reminder** lets you opt into a push on this device at a chosen local time. On iPhone or iPad, add Frantic to your Home Screen and open it there. The reminder follows the saved time zone through daylight saving changes. Save again to switch zones. Frantic skips a puzzle you’ve already started. Turn it off here or sign out to stop it on this device. Opening the timed reminder shows the preview.
 
+Use **Settings → Notifications → Send test notification** after enabling either alert on this device. The test sends a single encrypted push even if you’ve played today. It leaves the schedule and any unsaved edits alone. Keep the panel open for device confirmation. If the push service accepts the message but no alert appears, check your notification settings and Focus mode.
+
 ### Friends
 
 Open **My games → Friends** to share your own handle or send a request by exact @handle. Tap **Invite by link or QR code** to let a friend scan your phone or send them the link. They can tap **Add friend** on the invite or on your shared Daily score. Opening either link sends nothing. Only a recipient can accept. Either friend can remove the connection. A name or handle change keeps friendships with the original account. Tap **Friends** on a Daily leaderboard to see only your own and accepted friends’ finished scores, ranked within that group. Tap Everyone to return to global standings.

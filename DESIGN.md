@@ -21,7 +21,7 @@ Let players dress the photocopied cats like a cut-and-paste concert flyer. Mix e
 
 Keep both home shortcuts. Make My games and Settings the two headlines of one sheet, with a swipe of ink behind the current one. In My games pair the tappable portrait with Friends and give the rest of the space to results. Group Edit profile, Notifications and Account in Settings, with distinct icons, then appearance, sound and haptics. Keep those three local controls available immediately, even offline. Lead back to the view that opened each editor. Keep the close button for leaving the sheet entirely.
 
-Separate account security from public identity. Show what will be public before saving. Use one bell, one time picker and device-specific instructions when notifications need setup.
+Separate account security from public identity. Show what will be public before saving. Use one bell, one time picker and device-specific instructions when notifications need setup. In Settings → Notifications, give connected devices a separate Send test notification button with inline progress and a distinct test message. Confirm receipt only after the device reports it. Keep the test separate from saving changes and turning alerts off.
 
 Give friends a shared gig poster with two Copy Cats. Put the request count beside Friends in My games. Keep adding by handle, answering invitations and removing friends on one sheet. Use the same score rows and a clear Everyone or Friends choice on the Daily leaderboard. Separate score alerts from the timed reminder, with both off until requested. Show the local midnight reset in the preview.
 

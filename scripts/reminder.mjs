@@ -17,6 +17,9 @@ const ctx = await chromium.launchPersistentContext("", {
     "--disable-default-apps",
   ],
   viewport: { width: 390, height: 844 },
+  recordVideo: process.env.FRANTIC_VIDEO
+    ? { dir: out, size: { width: 390, height: 844 } }
+    : undefined,
   isMobile: true,
   hasTouch: true,
   timezoneId: "America/Los_Angeles",
@@ -53,6 +56,8 @@ try {
   await tap("daily-register");
   await settings();
   await tap("daily-reminder");
+  await p.locator(".test-hint").waitFor();
+  assert.equal(await p.locator(".test-push").count(), 0);
   await p.locator("#daily-alert").check();
   await p.locator("#notify-at").waitFor();
   await shot("reminder");
@@ -67,12 +72,31 @@ try {
   await p.locator("#notify-at").waitFor();
   assert.equal(await p.locator("#notify-at").inputValue(), time);
   await shot("enabled");
+  const test = p.getByRole("button", { name: "Send test notification" });
+  await p.locator("#score-alert").check();
+  await test.click();
+  await p.locator(".test-status.received").waitFor({ timeout: 20000 });
+  await shot("received");
+  assert(await p.locator("#score-alert").isChecked());
+  const notificationTitle = await p.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const tests = await registration.getNotifications({ tag: "frantic-test" });
+    for (const n of tests) n.close();
+    return tests.map((n) => n.title);
+  });
+  assert.deepEqual(notificationTitle, ["Frantic · Test notification"]);
+  await tap("sheet-back");
+  await tap("daily-reminder");
+  await p.locator("#notify-at").waitFor();
+  assert.equal(await p.locator("#notify-at").inputValue(), time);
+  assert.equal(await p.locator("#score-alert").isChecked(), false);
+  console.log("PASS received one real test push, saved reminder unchanged, draft kept separate");
   let notification;
   for (let i = 0; i < 167 && !notification; i++) {
     await p.waitForTimeout(1000);
     notification = await p.evaluate(async () => {
       const r = await navigator.serviceWorker.ready;
-      const [n] = await r.getNotifications();
+      const [n] = await r.getNotifications({ tag: "frantic-daily" });
       return n && [n.title, n.body, n.tag];
     });
   }
@@ -91,6 +115,7 @@ try {
   await p.locator("#daily-alert").waitFor();
   assert(!(await p.locator("#daily-alert").isChecked()));
   assert.equal(await p.locator(".disable-reminder").count(), 0);
+  assert.equal(await p.locator(".test-push").count(), 0);
   console.log("PASS Web Push on the selected local minute and opt-out");
 } finally {
   await ctx.close();

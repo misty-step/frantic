@@ -12,6 +12,74 @@ function bytes(key) {
 const denied =
   "Notifications are blocked. Allow them in your browser or device settings, then reopen this screen.";
 
+// Keep the same registration scope and subscription, but explicitly upgrade
+// older workers that interpret every unfamiliar push as a Daily reminder.
+const workerUrl = new URL("/daily-worker.js?v=2", location.origin).href;
+
+function wireTest(panel, device, sub, reg) {
+  const button = $(".test-push", panel);
+  const status = $(".test-status", panel);
+  let listening;
+  button.onclick = async () => {
+    if (button.disabled || panel.hasAttribute("aria-busy")) return;
+    button.disabled = true;
+    const testId = crypto.randomUUID();
+    listening?.abort();
+    const controller = (listening = new AbortController());
+    const stop = () => controller.abort();
+    status.textContent = "Sending test…";
+    status.classList.remove("received", "failed");
+    navigator.serviceWorker.addEventListener(
+      "message",
+      (event) => {
+        if (event.data?.testId !== testId) return;
+        stop();
+        status.classList.add("received");
+        status.textContent = "Received on this device. Check your notifications.";
+        if (panel.isConnected && modal.open) cue("success");
+      },
+      { signal: controller.signal },
+    );
+    modal.addEventListener("close", stop, { once: true, signal: controller.signal });
+    try {
+      for (let i = 0; reg.active?.scriptURL !== workerUrl; i++) {
+        if (i === 50) {
+          status.classList.add("failed");
+          status.textContent = "Notifications are still updating. Reopen Settings and try again.";
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        if (!panel.isConnected || controller.signal.aborted) return;
+      }
+      await request("testPush", {
+        device,
+        endpoint: sub.endpoint,
+        keys: sub.toJSON().keys,
+        testId,
+      });
+      if (!controller.signal.aborted) {
+        status.textContent = "Sent. Waiting for this device…";
+        setTimeout(() => {
+          if (!controller.signal.aborted)
+            status.textContent = "No receipt yet. Check notification permissions and Focus mode.";
+        }, 10000);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) {
+        status.classList.add("failed");
+        status.textContent = e.denied
+          ? e.message
+          : "Couldn’t confirm the test. Check your connection.";
+      }
+    } finally {
+      setTimeout(stop, 60000);
+      setTimeout(() => {
+        button.disabled = false;
+      }, 15000);
+    }
+  };
+}
+
 export async function reminders(back) {
   popup(
     "Notifications",
@@ -46,9 +114,7 @@ export async function reminders(back) {
   try {
     const [state, reg] = await Promise.all([
       request("reminder", { device }),
-      navigator.serviceWorker
-        .register("/daily-worker.js")
-        .then(() => navigator.serviceWorker.ready),
+      navigator.serviceWorker.register(workerUrl).then(() => navigator.serviceWorker.ready),
     ]);
     const sub = await reg.pushManager.getSubscription();
     if (!panel.isConnected || !modal.open) return;
@@ -68,7 +134,16 @@ export async function reminders(back) {
     </div><label class="toggle push-setting"><span>Friend beats my score<small>When a friend finishes the same Daily with more points than you.</small></span><input id="score-alert" type="checkbox" ${state.scores ? "checked" : ""}></label>
     <small role="status"></small><p class="error" role="alert">${blocked ? denied : ""}</p>
     ${blocked ? "" : '<button type="button" class="btn primary">' + icon("bell", 20) + label + "</button>"}
+    ${
+      enabled
+        ? `<button type="button" class="test-push">${icon("bell", 18)} Send test notification</button>
+      <small class="test-status" role="status"></small>`
+        : blocked
+          ? ""
+          : '<small class="test-hint">Enable an alert on this device to send a test.</small>'
+    }
     ${state.enabled ? '<button type="button" class="text disable-reminder">Turn off notifications</button>' : ""}`;
+    if (enabled) wireTest(panel, device, sub, reg);
     const time = $("#notify-at", panel),
       daily = $("#daily-alert", panel),
       scores = $("#score-alert", panel);
