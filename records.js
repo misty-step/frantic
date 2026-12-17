@@ -1,3 +1,5 @@
+import { calendar } from "./calendar.js";
+import { initFriends, friends, signedIn } from "./friends.js";
 import { check, defaults, submit } from "./public/round.js";
 import { makeBoard } from "./public/rules.js";
 import { validLook } from "./public/stickers.js";
@@ -74,6 +76,7 @@ function saveProfile(sql, owner, cmd) {
 }
 
 export function initialize(sql) {
+  initFriends(sql);
   sql.exec(`
     CREATE TABLE IF NOT EXISTS accounts (owner TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS profiles (
@@ -102,10 +105,14 @@ export function initialize(sql) {
 export function records(sql, owner, cmd, now) {
   const rows = (q, ...args) => [...sql.exec(q, ...args)];
   const one = (...args) => rows(...args)[0];
-  const today = date(now);
+  const local = calendar(cmd.zone);
+  const today = local.date(now);
   const type = cmd.type;
   if (type === "profile" || type === "resetProfile") return saveProfile(sql, owner, cmd);
   const who = profile(sql, owner);
+  if (["friends", "invite", "accept", "decline", "cancelInvite", "removeFriend"].includes(type)) {
+    return { who, day: today, contacts: friends(sql, owner, cmd, now, publicPlayer) };
+  }
   if (type === "restore") {
     check(one("SELECT 1 FROM accounts WHERE owner=?", owner), "That key doesn’t match an account.");
     return who;
@@ -199,6 +206,10 @@ export function records(sql, owner, cmd, now) {
     return {
       who,
       ...stats,
+      requests: one(
+        "SELECT count(*) n FROM friendships WHERE recipient=? AND accepted IS NULL",
+        owner,
+      ).n,
       active: rows(
         "SELECT token AS day FROM runs WHERE owner=? AND kind='daily' AND ends>? ORDER BY token DESC",
         owner,
@@ -211,13 +222,12 @@ export function records(sql, owner, cmd, now) {
   }
 
   const day = cmd.day ?? today;
-  check(
-    typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) && day <= today,
-    "Check the puzzle date.",
-  );
+  check(typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day), "Check the puzzle date.");
   const attempt = () =>
     one("SELECT * FROM runs WHERE owner=? AND kind='daily' AND token=?", owner, day);
   let run = attempt();
+  // Westbound travel and the UTC cutover must never strand an existing run.
+  check(day <= today || run, "Check the puzzle date.");
   const complete = () => run && run.ends <= now;
   const rank = (points) =>
     1 +
@@ -230,19 +240,23 @@ export function records(sql, owner, cmd, now) {
   const total = () =>
     one("SELECT count(*) AS n FROM runs WHERE kind='daily' AND token=? AND ends<=?", day, now).n;
   if (type === "leaders") {
+    const circle = cmd.scope === "friends";
+    if (circle) signedIn(sql, owner);
     const leaders = rows(
       `SELECT owner,points,count,display,username,cat,look FROM runs LEFT JOIN profiles USING(owner) WHERE kind='daily' AND token=? AND ends<=?
-      ORDER BY points DESC, ends, id LIMIT 25`,
+      ${circle ? "AND (runs.owner=? OR runs.owner IN (SELECT peer FROM peers WHERE player=?))" : ""}
+      ORDER BY points DESC, ends, id ${circle ? "" : "LIMIT 25"}`,
       day,
       now,
+      ...(circle ? [owner, owner] : []),
     );
     if (complete() && !leaders.some((p) => p.owner === owner)) leaders.push(run);
     let place = 0;
     return {
       day,
-      total: total(),
+      total: circle ? leaders.length : total(),
       leaders: leaders.map((p, i) => {
-        if (i === 25) place = rank(p.points);
+        if (!circle && i === 25) place = rank(p.points);
         else if (!i || p.points !== leaders[i - 1].points) place = i + 1;
         return {
           ...(p.owner === owner ? who : publicPlayer(p.owner, p)),
@@ -260,6 +274,7 @@ export function records(sql, owner, cmd, now) {
     return {
       day,
       now,
+      resetsAt: local.midnight(now),
       who,
       streak: streak(),
       settings: puzzle ? JSON.parse(puzzle.rules) : daily,
@@ -286,6 +301,8 @@ export function records(sql, owner, cmd, now) {
       starts + JSON.parse(puzzle.rules).seconds * 1000,
     );
     run = attempt();
+    if (one("SELECT 1 FROM peers WHERE player=? LIMIT 1", owner))
+      sql.exec("INSERT INTO finishes VALUES(?,?)", run.id, run.ends);
   }
   check(run && puzzle, "No attempt on this account. Open today’s puzzle.");
   if (type === "share") {
@@ -352,6 +369,7 @@ export function records(sql, owner, cmd, now) {
     check(now >= run.starts, "Wait for the start.");
     run.ends = now;
     sql.exec("UPDATE runs SET ends=? WHERE id=?", now, run.id);
+    sql.exec("UPDATE finishes SET due=? WHERE run=?", now, run.id);
   } else check(["sync", "start", "finish"].includes(type), "Unknown puzzle command.");
 
   const visible = now >= run.starts ? board : [];

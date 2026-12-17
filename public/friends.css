@@ -1,0 +1,245 @@
+.social-menu,
+.rank-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 12px 0 4px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--sheet));
+  border-radius: 10px;
+}
+.social-menu button,
+.rank-switch button {
+  font-size: clamp(14px, 3.8vw, 16px);
+  gap: 6px;
+  border-radius: 7px;
+}
+.social-menu svg,
+.rank-switch svg {
+  color: var(--accent);
+}
+.social-menu b {
+  color: var(--cream);
+  background: var(--violet);
+  font-size: 13px;
+  line-height: 20px;
+  min-width: 20px;
+  border-radius: 99px;
+}
+.rank-switch [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.rank-switch [aria-pressed="true"] svg {
+  color: var(--sheet);
+}
+.duo {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background:
+    radial-gradient(#ffffff40 1px, transparent 1.2px) 0 0/6px 6px,
+    var(--violet);
+  height: clamp(104px, 15dvh, 142px);
+  overflow: hidden;
+  border-radius: 6px;
+}
+.duo:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lime);
+  clip-path: polygon(0 0, 48% 0, 42% 43%, 50% 40%, 44% 100%, 0 100%);
+  z-index: -1;
+}
+.duo .avatar {
+  width: min(44%, 147px);
+  height: auto;
+  translate: 0 9%;
+  rotate: 8deg;
+  filter: drop-shadow(2px -2px var(--cream)) drop-shadow(-2px 1px var(--night));
+}
+.duo .avatar:last-child {
+  rotate: -8deg;
+  scale: -1 1;
+}
+.duo > svg:nth-child(2) {
+  position: absolute;
+  z-index: 1;
+  fill: var(--cream);
+  color: var(--night);
+  width: 15%;
+  rotate: -9deg;
+  filter: drop-shadow(2px 3px var(--night));
+}
+.my-handle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.my-handle b {
+  color: var(--accent);
+}
+#new-friend {
+  margin-top: 9px;
+}
+#new-friend label {
+  font-weight: 600;
+}
+#new-friend > div {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+input#find-handle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  height: 46px;
+  font-size: 16px;
+  padding-inline: 10px;
+}
+#new-friend button,
+.friends [data-contact="accept"] {
+  padding-inline: 12px;
+  border-radius: 9px;
+  background: var(--violet);
+  color: var(--cream);
+  font-size: 15px;
+}
+.friends h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  font: 24px/1 var(--display);
+  margin: 21px 0 3px;
+}
+.friends h3 b {
+  background: var(--lime);
+  color: var(--night);
+  font: 600 14px var(--mb-mono);
+  padding: 2px 6px;
+  rotate: -4deg;
+}
+.friends ul {
+  padding: 0;
+  margin: 0;
+}
+.friends li {
+  border-top: 1px solid var(--hair);
+  gap: 9px;
+  padding-block: 7px;
+  flex-wrap: wrap;
+}
+.friends li .avatar {
+  width: 49px;
+}
+.friends li > div {
+  min-width: 90px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.friends li small {
+  font-size: 14px;
+}
+.friends li span {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.friends :where([data-contact]) {
+  font-size: 14px;
+  color: var(--detail);
+}
+.friends [data-confirm] {
+  color: var(--bad);
+}
+.friends .error {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.friends .friends-board {
+  font-size: 23px;
+  margin: 17px 0 6px;
+}
+.friends .daily-links {
+  margin-top: 8px;
+}
+.friends .duo[data-busy] ~ * {
+  pointer-events: none;
+  opacity: 0.7;
+}
+.reminder-controls .push-setting {
+  font-size: 17px;
+  font-weight: 600;
+  border: 0;
+}
+.push-setting small {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.reminder-controls .reminder-time {
+  border: 0;
+  padding-top: 0;
+}
+.reminder-controls > label:last-of-type {
+  border-top: 1px solid var(--hair);
+  margin-block: 10px;
+}
+.reminder-controls .btn {
+  margin: 0 0 9px;
+  font-size: clamp(19px, 5.2vw, 24px);
+}
+.reminder-controls small:empty {
+  display: none;
+}
+@media (max-width: 360px) {
+  .social-menu button,
+  .rank-switch button {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .social-menu svg {
+    width: 16px;
+  }
+  #new-friend button {
+    font-size: 14px;
+    padding-inline: 9px;
+  }
+  .friends .friends-board {
+    font-size: 20px;
+  }
+  .friends .daily-links .text {
+    font-size: 14px;
+  }
+  .my-handle {
+    font-size: 13px;
+  }
+  .reminder-art {
+    height: 100px;
+  }
+}
+@media (hover: hover) {
+  .social-menu button:hover,
+  .rank-switch [aria-pressed="false"]:hover {
+    background: var(--sheet);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .duo .avatar {
+    animation: race-in 0.33s var(--mb-ease-out);
+  }
+}
+@keyframes race-in {
+  from {
+    translate: 0 80%;
+  }
+}

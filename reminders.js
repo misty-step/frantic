@@ -1,8 +1,10 @@
+import { calendar } from "./calendar.js";
+import { compareScores, sendScores } from "./score-push.js";
 import { check } from "./public/round.js";
 import { resolveOwner } from "./identity.js";
 
 const DAY = 86400000;
-const date = (now) => new Date(now).toISOString().slice(0, 10);
+const NO_TIMER = 8640000000000000;
 const first = (sql, q, ...args) => [...sql.exec(q, ...args)][0];
 
 export function initReminders(sql) {
@@ -12,6 +14,15 @@ export function initReminders(sql) {
       endpoint TEXT NOT NULL UNIQUE, zone TEXT NOT NULL, time TEXT NOT NULL,
       due INTEGER NOT NULL, last TEXT, retries INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS score_devices(
+      device TEXT PRIMARY KEY REFERENCES reminders(device) ON DELETE CASCADE, since INTEGER NOT NULL,
+      p256dh TEXT NOT NULL, auth TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS score_alerts(
+      run INTEGER NOT NULL, device TEXT NOT NULL REFERENCES score_devices(device) ON DELETE CASCADE,
+      friendship TEXT NOT NULL, due INTEGER NOT NULL,retries INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(run,device)
+    );
+    CREATE INDEX IF NOT EXISTS score_clock ON score_alerts(due);
     CREATE INDEX IF NOT EXISTS due_reminders ON reminders(due);
     CREATE INDEX IF NOT EXISTS player_devices ON reminders(owner);
     CREATE INDEX IF NOT EXISTS reminder_sessions ON reminders(session);
@@ -127,9 +138,14 @@ export async function authorization(kv, origin, now) {
   return header;
 }
 
-function schedule(db) {
-  const due = first(db.sql, "SELECT due FROM reminders ORDER BY due LIMIT 1")?.due;
-  if (due) return db.setAlarm(due);
+export function schedule(db) {
+  const due = first(
+    db.sql,
+    `SELECT min(next) AS due FROM (
+    SELECT min(due) next FROM reminders UNION ALL SELECT min(due) FROM finishes UNION ALL SELECT min(due) FROM score_alerts
+  )`,
+  )?.due;
+  if (due && due < NO_TIMER) return db.setAlarm(due);
   return db.deleteAlarm();
 }
 
@@ -143,11 +159,18 @@ export async function reminder(db, proof, cmd) {
     const publicKey = (await signingKeys(kv)).public;
     const current = first(
       sql,
-      "SELECT time,zone FROM reminders WHERE device=? AND owner=?",
+      `SELECT time,zone,due FROM reminders WHERE device=? AND owner=?`,
       device,
       owner,
     );
-    return { publicKey, enabled: !!current, ...current };
+    return {
+      publicKey,
+      enabled: !!current,
+      time: current?.time,
+      zone: current?.zone,
+      daily: !!current && current.due !== NO_TIMER,
+      scores: !!current && !!first(sql, "SELECT 1 FROM score_devices WHERE device=?", device),
+    };
   }
   if (cmd.type === "disableReminder") {
     sql.exec("DELETE FROM reminders WHERE device=? AND owner=?", device, owner);
@@ -156,16 +179,30 @@ export async function reminder(db, proof, cmd) {
       cmd.type === "setReminder" && pushUrl(endpoint),
       "This browser’s push service is unavailable.",
     );
-    const due = nextTime(Date.now(), time, zone);
-    db.transactionSync(() => {
-      const active = first(
-        sql,
-        "SELECT owner FROM reminders WHERE device=? OR endpoint=?",
-        device,
-        endpoint,
-      );
+    const daily = cmd.daily !== false;
+    const scores = cmd.scores === true;
+    check(daily || scores, "Choose which notifications to receive.");
+    const { p256dh, auth } = cmd.keys || {};
+    if (scores)
       check(
-        !active || active.owner === owner,
+        typeof p256dh === "string" &&
+          /^[A-Za-z0-9_-]{87}=?$/.test(p256dh) &&
+          typeof auth === "string" &&
+          /^[A-Za-z0-9_-]{22}(==)?$/.test(auth),
+        "Reconnect your notifications.",
+      );
+    calendar(zone);
+    const next = nextTime(Date.now(), time, zone);
+    const due = daily ? next : NO_TIMER;
+    db.transactionSync(() => {
+      check(
+        !first(
+          sql,
+          "SELECT 1 FROM reminders WHERE (device=? OR endpoint=?) AND owner<>?",
+          device,
+          endpoint,
+          owner,
+        ),
         "Turn off the previous reminder on this device first.",
       );
       check(
@@ -191,21 +228,66 @@ export async function reminder(db, proof, cmd) {
         time,
         due,
       );
+      if (scores)
+        sql.exec(
+          `INSERT INTO score_devices VALUES(?,?,?,?)
+        ON CONFLICT(device) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,
+          since=CASE WHEN score_devices.auth=excluded.auth THEN score_devices.since ELSE excluded.since END`,
+          device,
+          Date.now(),
+          p256dh,
+          auth,
+        );
+      else sql.exec("DELETE FROM score_devices WHERE device=?", device);
     });
   }
   await schedule(db);
   return { enabled: cmd.type === "setReminder" };
 }
 
-// A zero-byte push is the signal. The installed worker provides all copy and
-// opens a fixed local URL. No names, device keys or results are sent in a body.
+// Existing Daily reminders are empty signals. Only an explicit score opt-in
+// registers encryption keys and enables a personalized notification.
+async function post(send, endpoint, auth, body, ttl) {
+  try {
+    const result = await send(endpoint, {
+      method: "POST",
+      redirect: "manual",
+      headers: {
+        Authorization: auth,
+        TTL: String(ttl),
+        Urgency: "normal",
+        ...(body.length
+          ? { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }
+          : { Topic: "frantic-daily" }),
+      },
+      body,
+      signal: AbortSignal.timeout(6000),
+    });
+    await result.body?.cancel();
+    return result.status;
+  } catch (e) {
+    console.warn("Push connection failed", e.name);
+    return 503;
+  }
+}
+
 export async function deliver(db, send = fetch, clock = Date.now) {
   const { sql, kv } = db;
   const due = [...sql.exec("SELECT * FROM reminders WHERE due<=? ORDER BY due LIMIT 24", clock())];
   try {
+    compareScores(db, clock());
+    await sendScores(
+      db,
+      async (endpoint, body, ttl) => {
+        const auth = await authorization(kv, new URL(endpoint).origin, clock());
+        return post(send, endpoint, auth, body, ttl);
+      },
+      clock,
+    );
     for (const row of due) {
       const origin = new URL(row.endpoint).origin;
       const auth = await authorization(kv, origin, clock());
+      const { date, midnight } = calendar(row.zone);
       const now = clock(),
         day = date(now);
       const next = nextTime(now, row.time, row.zone);
@@ -230,26 +312,13 @@ export async function deliver(db, send = fetch, clock = Date.now) {
         first(sql, "SELECT 1 FROM runs WHERE owner=? AND kind='daily' AND token=?", row.owner, day)
       )
         continue;
-      let status;
-      try {
-        const result = await send(row.endpoint, {
-          method: "POST",
-          redirect: "manual",
-          headers: {
-            Authorization: auth,
-            TTL: String(Math.min(3600, Math.ceil((DAY - (now % DAY)) / 1000))),
-            Topic: "frantic-daily",
-            Urgency: "normal",
-          },
-          body: new Uint8Array(),
-          signal: AbortSignal.timeout(6000),
-        });
-        status = result.status;
-        await result.body?.cancel();
-      } catch (e) {
-        status = 503;
-        console.warn("Push connection failed", e.name);
-      }
+      const status = await post(
+        send,
+        row.endpoint,
+        auth,
+        new Uint8Array(),
+        Math.min(3600, Math.ceil((midnight(now) - now) / 1000)),
+      );
       if (status >= 300) console.warn("Push returned", status);
       const match = [row.device, row.endpoint, next];
       if (status === 404 || status === 410)

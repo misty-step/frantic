@@ -1,3 +1,4 @@
+import { showFriends } from "./friends.js";
 import { reminders } from "./reminder.js";
 import { editProfile } from "./profile.js";
 import { share, copy } from "./scorecard.js";
@@ -40,7 +41,7 @@ export function preview(challenge) {
   return sheet(
     "Daily puzzle",
     () => request("today"),
-    ({ day, state, who, streak, ends, now, settings }) => {
+    ({ day, state, who, streak, ends, now, resetsAt, settings }) => {
       currentProfile = who;
       previewChallenge = challenge;
       const fresh = state === "fresh",
@@ -106,14 +107,15 @@ export function preview(challenge) {
       );
       const ticker = $("#rollover"),
         offset = now - Date.now();
-      const reset = Date.parse(day) + 86400000;
+      const reset = resetsAt;
       function tick() {
         if (!modal.open || !ticker.isConnected) return;
-        const left = (fresh || done ? reset : ends) - Date.now() - offset;
-        if (left <= 0) return preview();
+        const instant = Date.now() + offset;
+        const left = (fresh || done ? reset : ends) - instant;
+        if (left <= 0 || instant >= reset) return preview(challenge);
         const seconds = Math.ceil(left / 1000);
         ticker.textContent =
-          (!fresh && !done ? "Time left " : "Next puzzle in ") +
+          (!fresh && !done ? "Time left " : "Next puzzle at midnight · ") +
           (seconds >= 3600
             ? Math.floor(seconds / 3600) + "h " + Math.floor((seconds % 3600) / 60) + "m"
             : clock(seconds));
@@ -124,10 +126,20 @@ export function preview(challenge) {
   );
 }
 
-function leaders(day) {
+function friendList() {
+  return sheet(
+    "Friends",
+    () => request("friends"),
+    (data) => {
+      currentProfile = data.who;
+      showFriends(data, (who) => editProfile(who, friendList));
+    },
+  );
+}
+export function leaders(day, circle = false) {
   return sheet(
     "Leaderboard",
-    () => request("leaders", { day }),
+    () => request("leaders", { day, scope: circle ? "friends" : "everyone" }),
     ({ leaders, total }) => {
       const list = leaders
         .map(
@@ -151,15 +163,35 @@ function leaders(day) {
         .join("");
       popup(
         "Leaderboard",
-        '<div class="daily-caption">' +
+        (isMember()
+          ? '<div class="rank-switch" role="group" aria-label="Show scores">' +
+            btn(
+              "daily-leaders",
+              icon("trophy", 17) + "Everyone",
+              "",
+              dayCode(day) + ' aria-pressed="' + !circle + '"',
+            ) +
+            btn(
+              "daily-circle",
+              icon("group", 18) + "Friends",
+              "",
+              dayCode(day) + ' aria-pressed="' + circle + '"',
+            ) +
+            "</div>"
+          : "") +
+          '<div class="daily-caption">' +
           stamp(day) +
           " · " +
           qty(total, "player") +
           "</div>" +
           (total
             ? '<ol class="standings">' + list + "</ol>"
-            : "<p>No scores yet. Be the first to finish!</p>") +
-          "<small>Daily points · Tied scores share a place.</small>" +
+            : circle
+              ? "<p>No scores yet. You and your friends will appear here as you finish this puzzle.</p>"
+              : "<p>No scores yet. Be the first to finish!</p>") +
+          (circle
+            ? link("daily-friends", "group", "Add or manage friends")
+            : "<small>Daily points · Tied scores share a place.</small>") +
           ($(".home")
             ? pair(link("daily", "calendar", "Daily puzzle"), historyButton())
             : link("close", "back", "Your results")),
@@ -243,7 +275,7 @@ export function games(page = 0) {
       const saved = await flush();
       return { ...(await request("history", { page })), saved };
     },
-    ({ who, items, active, streak, games, words, best, saved }) => {
+    ({ who, items, active, streak, games, words, best, saved, requests }) => {
       currentProfile = who;
       popup(
         "My games",
@@ -272,11 +304,18 @@ export function games(page = 0) {
                 icon("key", 18) + "Create account or sign in" + icon("arrow", 18),
                 "save-games",
               )
-            : btn(
-                "daily-reminder",
-                icon("bell", 18) + "Daily reminder" + icon("chevron", 15),
-                "reminder-entry",
-              )) +
+            : '<div class="social-menu">' +
+              btn(
+                "daily-friends",
+                icon("group", 21) +
+                  "Friends" +
+                  (requests
+                    ? '<b aria-label="' + requests + ' requests">' + requests + "</b>"
+                    : ""),
+                "friends-entry",
+              ) +
+              btn("daily-reminder", icon("bell", 19) + "Notifications", "notify-entry") +
+              "</div>") +
           stats(
             stat(games, games === 1 ? "Round" : "Rounds"),
             stat(words, words === 1 ? "Word" : "Words"),
@@ -401,6 +440,10 @@ export function dailyAction(id, button, r, enter) {
   if (id.startsWith("daily-page-")) return games(Number(id.slice(11)));
   if (id === "daily-start" || id === "daily-open")
     return enter(button.dataset.day, id === "daily-start");
+  if (id === "daily-circle" && isMember()) return leaders(button.dataset.day, true);
+  if (id === "daily-friends" && isMember()) return friendList();
+  if (id === "daily-copy-handle" && currentProfile?.handle)
+    return copy("@" + currentProfile.handle, "Handle copied");
   if (id === "daily-leaders") return leaders(button.dataset.day);
   if (id === "daily-edit" && isMember())
     return editProfile(

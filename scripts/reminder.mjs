@@ -53,6 +53,7 @@ try {
   await tap("daily-register");
   await profile();
   await tap("daily-reminder");
+  await p.locator("#daily-alert").check();
   await p.locator("#notify-at").waitFor();
   await shot("reminder");
   const time = await p.evaluate(() => new Date(Date.now() + 125000).toTimeString().slice(0, 5));
@@ -87,7 +88,8 @@ try {
     false,
   );
   await tap("daily-reminder");
-  await p.locator("#notify-at").waitFor();
+  await p.locator("#daily-alert").waitFor();
+  assert(!(await p.locator("#daily-alert").isChecked()));
   assert.equal(await p.locator(".disable-reminder").count(), 0);
   console.log("PASS Web Push on the selected local minute and opt-out");
 } finally {

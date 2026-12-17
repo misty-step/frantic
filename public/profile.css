@@ -19,21 +19,6 @@
 .edit-identity small {
   font-size: 13px;
 }
-.reminder-entry {
-  width: 100%;
-  justify-content: flex-start;
-  gap: 9px;
-  border-block: 1px solid var(--hair);
-  margin: 10px auto 0;
-  font-size: 15px;
-}
-.reminder-entry svg:first-child {
-  color: var(--accent);
-}
-.reminder-entry svg:last-child {
-  margin-left: auto;
-  rotate: -90deg;
-}
 .daily-sheet .edit-public {
   min-height: 34px;
   max-width: 100%;

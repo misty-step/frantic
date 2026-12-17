@@ -18,7 +18,10 @@ function guestKey() {
 }
 
 export const request = (type, fields = {}, key = accountKey()) =>
-  post({ ...fields, type, key }, "/api/account");
+  post(
+    { zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...fields, type, key },
+    "/api/account",
+  );
 
 // Queue each private round separately. A retry after a lost response can't add
 // a second result because the ledger also enforces the round's unique token.

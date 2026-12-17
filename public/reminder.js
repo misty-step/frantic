@@ -14,10 +14,10 @@ const denied =
 
 export async function reminders(back) {
   popup(
-    "Daily reminder",
+    "Notifications",
     `<div class="reminder-art">${avatar(1)}${icon("bell", 48)}
-      <strong>One little<br>nudge.</strong></div>
-    <p>Get a push on this device if you haven’t started today’s puzzle.</p>
+      <strong>Stay in<br>the race.</strong></div>
+
     <div class="reminder-controls"><small role="status">Checking this device…</small></div>`,
     "daily-sheet reminder-sheet",
   );
@@ -32,7 +32,7 @@ export async function reminders(back) {
   };
   if (ios && !installed)
     return explain(
-      "On iPhone or iPad, open Frantic in Safari. Tap Share → Add to Home Screen. Open the new icon, sign in and turn on Daily reminder.",
+      "On iPhone or iPad, open Frantic in Safari. Tap Share → Add to Home Screen. Open the new icon, sign in and open Notifications.",
     );
   if (!("Notification" in window && "PushManager" in window && "serviceWorker" in navigator))
     return explain(
@@ -55,19 +55,35 @@ export async function reminders(back) {
     const blocked = Notification.permission === "denied";
     const enabled = state.enabled && !!sub && !blocked;
     const label = enabled
-      ? "Save time"
+      ? "Save changes"
       : state.enabled
         ? "Reconnect notifications"
         : "Turn on notifications";
-    panel.innerHTML = `<div class="reminder-time"><label for="notify-at">Remind me at</label>
+    panel.innerHTML = `
+    <label class="toggle push-setting"><span>Daily reminder<small>Only if you haven’t started today’s puzzle.</small></span><input id="daily-alert" type="checkbox" ${state.daily ? "checked" : ""}></label>
+    <div class="time-setting"><div class="reminder-time"><label for="notify-at">Remind me at</label>
       <input type="time" required id="notify-at" value="${state.time || "09:00"}"></div>
-      <small>${esc(zone.replaceAll("_", " "))}${enabled ? " · On" : ""}</small>
-      ${state.zone && state.zone !== zone ? "<small>Previously set for " + esc(state.zone) + ". Save to switch time zones.</small>" : ""}
-      <small role="status"></small><p class="error" role="alert">${blocked ? denied : ""}</p>
-      ${blocked ? "" : '<button type="button" class="btn primary">' + icon("bell", 20) + label + "</button>"}
-      ${state.enabled ? '<button type="button" class="text disable-reminder">Turn off notifications</button>' : ""}
-      ${closeButton}`;
-    const time = $("#notify-at", panel);
+    <small>${esc(zone.replaceAll("_", " "))}</small>
+    ${state.zone && state.zone !== zone ? "<small>Previously set for " + esc(state.zone) + ". Save to switch time zones.</small>" : ""}
+    </div><label class="toggle push-setting"><span>Friend beats my score<small>When a friend finishes the same Daily with more points than you.</small></span><input id="score-alert" type="checkbox" ${state.scores ? "checked" : ""}></label>
+    <small role="status"></small><p class="error" role="alert">${blocked ? denied : ""}</p>
+    ${blocked ? "" : '<button type="button" class="btn primary">' + icon("bell", 20) + label + "</button>"}
+    ${state.enabled ? '<button type="button" class="text disable-reminder">Turn off notifications</button>' : ""}
+    ${closeButton}`;
+    const time = $("#notify-at", panel),
+      daily = $("#daily-alert", panel),
+      scores = $("#score-alert", panel);
+    const submit = $(".primary", panel);
+    function reflect() {
+      $(".time-setting", panel).hidden = !daily.checked;
+      time.disabled = !daily.checked;
+      if (submit) submit.disabled = !state.enabled && !daily.checked && !scores.checked;
+    }
+    panel.onchange = (e) => {
+      e.stopPropagation();
+      reflect();
+    };
+    reflect();
     const error = $(".error", panel);
     async function update(on) {
       if (panel.hasAttribute("aria-busy") || (on && !time.reportValidity())) return;
@@ -88,7 +104,15 @@ export async function reminders(back) {
             if (!sub) await next.unsubscribe().catch(() => {});
             return;
           }
-          await request("setReminder", { device, time: time.value, zone, endpoint: next.endpoint });
+          await request("setReminder", {
+            device,
+            time: time.value || "09:00",
+            zone,
+            endpoint: next.endpoint,
+            daily: daily.checked,
+            scores: scores.checked,
+            keys: scores.checked ? next.toJSON().keys : undefined,
+          });
         } else {
           await request("disableReminder", { device });
           await sub?.unsubscribe().catch(() => {});
@@ -96,7 +120,7 @@ export async function reminders(back) {
         if (!panel.isConnected || !modal.open) return;
         cue("success");
         await back();
-        toast(on ? "Daily reminder set for " + time.value : "Reminder turned off");
+        toast(on ? "Notifications saved" : "Notifications turned off");
       } catch (e) {
         error.textContent =
           Notification.permission === "denied"
@@ -113,7 +137,7 @@ export async function reminders(back) {
         panel.removeAttribute("aria-busy");
       }
     }
-    if (!blocked) $(".primary", panel).onclick = () => update(true);
+    if (submit) submit.onclick = () => update(daily.checked || scores.checked);
     if (state.enabled) $(".disable-reminder", panel).onclick = () => update(false);
   } catch (e) {
     explain(

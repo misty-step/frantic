@@ -1,0 +1,256 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { initialize, records } from "../records.js";
+import { initIdentity } from "../identity.js";
+import { initReminders, reminder, deliver, schedule } from "../reminders.js";
+import { compareScores } from "../score-push.js";
+import { calendar } from "../calendar.js";
+
+const a = "a123456789",
+  b = "b123456789",
+  c = "c123456789";
+const now = Date.parse("2026-12-18T03:00:00Z");
+const day = "2026-12-17",
+  zone = "America/Los_Angeles";
+const device = crypto.randomUUID();
+function setup() {
+  const conn = new DatabaseSync(":memory:");
+  conn.exec("PRAGMA foreign_keys=ON");
+  const sql = {
+    exec(q, ...values) {
+      return q.includes("CREATE TABLE") ? conn.exec(q) : conn.prepare(q).all(...values);
+    },
+  };
+  initialize(sql);
+  initIdentity(sql);
+  initReminders(sql);
+  const map = new Map();
+  const db = {
+    sql,
+    kv: { get: (k) => map.get(k), put: (k, v) => map.set(k, v) },
+    transactionSync: (fn) => fn(),
+    setAlarm(t) {
+      this.at = t;
+    },
+    deleteAlarm() {
+      this.at = null;
+    },
+  };
+  const send = (owner, type, data = {}, at = now) =>
+    records(sql, owner, { type, zone, ...data }, at);
+  const rename = (owner, handle) =>
+    send(owner, "profile", { name: handle, handle, cat: 2, look: [1, 2, 3, 4] });
+  for (const [member, handle] of [
+    [a, "nifty"],
+    [b, "sprout"],
+    [c, "echo"],
+  ]) {
+    sql.exec("INSERT INTO members VALUES(?,?)", member, "private-" + member);
+    rename(member, handle);
+  }
+  function link() {
+    const [{ id }] = send(a, "invite", { handle: "@SPROUT" }).contacts;
+    send(b, "accept", { id });
+    return id;
+  }
+  const play = (player, points, end) => {
+    send(player, "start", { day });
+    sql.exec("UPDATE runs SET points=? WHERE owner=?", points, player);
+    if (end) send(player, "finish", { day }, now + end);
+  };
+  return { db, sql, send, link, rename, play };
+}
+
+test("invites require exact handles and mutual consent, stay private and survive renames", () => {
+  const { send, rename } = setup();
+  assert.throws(() => send("guest", "friends"));
+  assert.throws(() => send("guest", "leaders", { scope: "friends" }));
+  assert.throws(() => send(a, "invite", { handle: "@nifty" }), /own/);
+  assert.throws(() => send(a, "invite", { handle: "spr" }), /No player/);
+  const [{ id }] = send(a, "invite", { handle: "@SpRoUt" }).contacts;
+  assert.equal(send(b, "history").requests, 1);
+  assert.throws(() => send(b, "invite", { handle: "nifty" }), /request/);
+  assert.throws(() => send(a, "accept", { id }));
+  assert.throws(() => send(c, "accept", { id }));
+  assert.throws(() => send(c, "cancelInvite", { id }));
+  assert.deepEqual(send(c, "friends").contacts, []);
+  send(b, "accept", { id });
+  assert.throws(() => send(a, "cancelInvite", { id }));
+  assert.throws(() => send(c, "removeFriend", { id }));
+  rename(b, "rocket");
+  rename(c, "sprout");
+  const data = send(a, "friends");
+  assert.equal(data.contacts[0].handle, "rocket");
+  assert(!JSON.stringify(data).includes(b));
+  assert.equal(send(c, "friends").contacts.length, 0);
+  send(a, "removeFriend", { id });
+  assert.deepEqual(send(b, "friends").contacts, []);
+  for (const [player, action] of [
+    [a, "cancelInvite"],
+    [b, "decline"],
+  ]) {
+    const [{ id }] = send(a, "invite", { handle: "rocket" }).contacts;
+    send(player, action, { id });
+    assert.throws(() => send(b, "accept", { id }));
+  }
+});
+
+test("rank inside the accepted circle, excluding a global winner, pending requests and unfinished runs", () => {
+  const { send, link, play } = setup();
+  link();
+  send(a, "invite", { handle: "echo" });
+  play(a, 2, 4000);
+  play(b, 2, 6000);
+  play(c, 54, 4000);
+  const sorted = (ms) => send(a, "leaders", { day, scope: "friends" }, now + ms);
+  assert.equal(sorted(5000).total, 1);
+  assert.deepEqual(
+    sorted(7000).leaders.map((p) => p.place),
+    [1, 1],
+  );
+  assert.deepEqual(
+    send(b, "leaders", { day }, now + 7000).leaders.map((p) => p.place),
+    [1, 2, 2],
+  );
+});
+
+test("calendar date changes at local midnight, including DST and fractional offsets", () => {
+  for (const [tz, from, until] of [
+    ["America/Los_Angeles", "2026-03-08T08:00Z", "2026-03-09T07:00Z"],
+    ["America/Los_Angeles", "2026-11-01T07:00Z", "2026-11-02T08:00Z"],
+    ["Asia/Kathmandu", "2026-12-17T13:00Z", "2026-12-17T18:15Z"],
+    ["Pacific/Kiritimati", "2026-12-17T11:00Z", "2026-12-18T10:00Z"],
+  ]) {
+    const c = calendar(tz),
+      t = Date.parse(until);
+    assert.equal(c.midnight(Date.parse(from)), t);
+    assert.notEqual(c.date(t - 1), c.date(t));
+  }
+  assert.throws(() => calendar("fake/Zone"));
+  const { send } = setup();
+  const edge = Date.parse("2026-12-18T08:00Z");
+  const local = send(a, "today", {}, edge - 1);
+  assert.equal(local.day, day);
+  assert.equal(local.resetsAt, edge);
+  assert.equal(send(a, "today", {}, edge).day, "2026-12-18");
+  assert.equal(send(a, "today", { zone: "Asia/Tokyo" }).day, "2026-12-18");
+  assert.throws(() => send(a, "start", { day: "2026-12-18" }));
+  const previous = send(a, "start", { day }, edge - 4000);
+  const old = send(a, "sync", { day }, edge);
+  assert.equal(old.ends, previous.ends);
+  send(b, "start", { day, zone: "Asia/Tokyo" }, now - 86400000);
+  assert.deepEqual(send(b, "sync", { day }).board, old.board);
+  send(a, "finish", { day }, edge + 1);
+  assert.equal(send(a, "history", {}, edge + 2).streak, 1);
+  const tokyo = send(c, "start", { day: "2026-12-18", zone: "Asia/Tokyo" });
+  assert.equal(send(c, "sync", { day: "2026-12-18" }).ends, tokyo.ends);
+  assert.equal(send(c, "start", { day: "2026-12-18" }, edge).ends, tokyo.ends);
+});
+const endpoint = "https://web.push.apple.com/test";
+async function subscribe(db, daily = false) {
+  const proof = { session: "session-a", handle: "private-" + a };
+  db.sql.exec("INSERT INTO sessions VALUES(?,?,?)", proof.session, a, Date.now() + 600000);
+  const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveBits",
+  ]);
+  const p256dh = Buffer.from(await crypto.subtle.exportKey("raw", pair.publicKey)).toString(
+    "base64url",
+  );
+  const auth = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64url");
+  const cmd = {
+    type: "setReminder",
+    zone,
+    device,
+    time: "19:00",
+    endpoint,
+    daily,
+    scores: true,
+    keys: { p256dh, auth },
+  };
+  await reminder(db, proof, cmd);
+  db.sql.exec("UPDATE score_devices SET since=?", now - 1);
+  return { proof, cmd };
+}
+
+test("only one encrypted alert on a strict overtake for a prior score, including automatic finishes", async () => {
+  for (const scenario of [
+    "early",
+    "timeout",
+    "tie",
+    "lower",
+    "later",
+    "stranger",
+    "removed",
+    "off",
+    "retry",
+    "different board",
+    "during round",
+  ]) {
+    const { db, sql, link, send, play } = setup();
+    const { proof, cmd } = await subscribe(db);
+    if (scenario === "during round") play(b, 10);
+    const id = link();
+    play(a, 5, scenario === "later" ? 9000 : 5000);
+    if (scenario !== "during round")
+      play(
+        scenario === "stranger" ? c : b,
+        scenario === "tie" ? 5 : scenario === "lower" ? 3 : 10,
+        scenario === "timeout" ? null : 7000,
+      );
+    if (scenario === "different board")
+      sql.exec("UPDATE runs SET token='2026-12-16' WHERE owner=?", a);
+    const due = now + (["timeout", "during round"].includes(scenario) ? 123000 : 10000);
+    await schedule(db);
+    assert.equal(db.at, now + 5000 + (scenario === "later" ? 2000 : 0));
+    compareScores(db, due - 1);
+    if (scenario === "removed") send(a, "removeFriend", { id }, due);
+    if (scenario === "off") await reminder(db, proof, { ...cmd, scores: false, daily: true });
+    let hits = 0;
+    const post = async (url, init) => {
+      assert.equal(url, endpoint);
+      assert.equal(init.headers["Content-Encoding"], "aes128gcm");
+      assert(!Buffer.from(init.body).includes("sprout"));
+      hits++;
+      return new Response(null, { status: scenario === "retry" && hits === 1 ? 503 : 201 });
+    };
+    await deliver(db, post, () => due);
+    await deliver(db, post, () => due + 1);
+    await deliver(db, post, () => due + 61000);
+    assert.equal(
+      hits,
+      scenario === "retry" ? 2 : ["early", "timeout", "during round"].includes(scenario) ? 1 : 0,
+      scenario,
+    );
+  }
+});
+
+test("keep local reminders separate from optional score notifications across UTC midnight", async () => {
+  const { db, sql, send } = setup();
+  const { proof, cmd } = await subscribe(db, true);
+  const state = () => reminder(db, proof, { type: "reminder", device });
+  assert.equal((await state()).scores, true);
+  assert.equal((await state()).daily, true);
+  await reminder(db, proof, { ...cmd, scores: false, daily: true });
+  assert.equal((await state()).scores, false);
+  assert.equal((await state()).daily, true);
+  sql.exec("UPDATE reminders SET due=?", now);
+  send(a, "start", { day }, now - 1);
+  let hits = 0;
+  await deliver(
+    db,
+    async () => {
+      hits++;
+      return new Response(null, { status: 201 });
+    },
+    () => now,
+  );
+  assert.equal(hits, 0);
+  assert.equal(db.at, now + 86400000);
+  await reminder(db, proof, { ...cmd, daily: false });
+  assert.equal((await state()).daily, false);
+  assert.equal(db.at, null);
+  await reminder(db, proof, { type: "disableReminder", device });
+  assert.equal((await state()).enabled, false);
+  assert.equal(sql.exec("SELECT * FROM score_devices").length, 0);
+});

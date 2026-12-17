@@ -19,7 +19,7 @@ Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a
 
 ## Daily puzzle
 
-[Open today’s puzzle](https://frantic.mistystep.io/?daily=1). Everyone gets one timed run per account on the same 4×4 grid. Opening the preview is free. Start commits the attempt. Reload or use My games to resume while the original clock runs. The puzzle changes at 00:00 UTC. Players who start just before then still get the full two minutes. Finish early to lock your score. Results include replayable words, a leaderboard with shared ranks for ties and a spoiler-free share card. Share and Copy link send a single public link. The in-app preview, link preview and Save image use the same 1200×630 PNG. Opening a friend’s score goes to today’s puzzle without starting the clock.
+[Open today’s puzzle](https://frantic.mistystep.io/?daily=1). Everyone gets one timed run per account on the same 4×4 grid. Opening the preview is free. Start commits the attempt. Reload or use My games to resume while the original clock runs. The puzzle changes at midnight in your device’s time zone. Everyone plays the same board for a given calendar date. The server checks the time and preserves attempts across time-zone changes. Players who start just before then still get the full two minutes. Finish early to lock your score. Results include replayable words, a leaderboard with shared ranks for ties and a spoiler-free share card. Share and Copy link send a single public link. The in-app preview, link preview and Save image use the same 1200×630 PNG. Opening a friend’s score goes to today’s puzzle without starting the clock.
 
 ## Accounts
 
@@ -29,7 +29,13 @@ Signing in to an existing account keeps guest history separate. Sign out on a sh
 
 Signed in, open **My games → Edit profile** to set a public display name, claim a unique @handle and dress a Copy Cat. Choose a base, mood, glasses, hat and ink or roll the dice. Display names can repeat. Handles are case insensitive and use 3–16 letters, digits or underscores with at least one letter. Changes apply to Daily standings including past scores. Use original profile releases the handle. Party seats stay separate. A new share uses your current cat and leaves out both names. Existing links keep their original picture.
 
-**My games → Daily reminder** lets you opt into a push on this device at a chosen local time. On iPhone or iPad, add Frantic to your Home Screen and open it there. The reminder follows the saved time zone through daylight saving changes. Save again to switch zones. Frantic skips a puzzle you’ve already started. Turn it off here or sign out to stop it on this device. Opening a notification shows the preview.
+**My games → Notifications → Daily reminder** lets you opt into a push on this device at a chosen local time. On iPhone or iPad, add Frantic to your Home Screen and open it there. The reminder follows the saved time zone through daylight saving changes. Save again to switch zones. Frantic skips a puzzle you’ve already started. Turn it off here or sign out to stop it on this device. Opening the timed reminder shows the preview.
+
+### Friends
+
+Open **My games → Friends** to share your own handle or send a request by exact @handle. Only a recipient can accept. Either friend can remove the connection. A name or handle change keeps friendships with the original account. Tap **Friends** on a Daily leaderboard to see only your own and accepted friends’ finished scores, ranked within that group. Tap Everyone to return to global standings.
+
+Turn on **My games → Notifications → Friend beats my score** for alerts on this device. A later, strictly higher finish on the same puzzle sends the winning handle and points. Ties, earlier results and pending requests stay quiet. Opening the alert goes to that date’s Friends leaderboard. You can enable either or both notification types.
 
 ## Run and test
 
@@ -49,6 +55,7 @@ node scripts/daily.mjs http://localhost:8787
 node scripts/accounts.mjs http://localhost:8787
 node scripts/profile.mjs http://localhost:8787
 node scripts/reminder.mjs http://localhost:8787
+node scripts/friends.mjs http://localhost:8787
 ```
 
 Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.
@@ -57,10 +64,12 @@ The daily and account walkthroughs create ranked attempts only against a local W
 
 The profile walkthrough checks handle conflicts across two accounts, the dressed timer, leaderboard, share and reset. The reminder walkthrough needs a push-capable Chrome build and network access. It opts a disposable headless profile into one real local Worker notification and verifies receipt and unsubscribe.
 
+The friends walkthrough uses two local test accounts and opts one disposable browser into a real score alert. It also checks the friend request, ranking and removal flows.
+
 ## How it works
 
 - Passkeys use SimpleWebAuthn with required device verification, a discoverable credential and single-use challenges. Signed-in requests require a 30-day, secure HttpOnly session cookie plus a matching account selector. Stored session tokens are hashed. Sign-out revokes the current session. The registered account keeps its original ledger owner.
-- The Ledger generates a Web Push signing key once and keeps it in Durable Object storage. Its alarm sends a signed, empty push to registered browser endpoints. The service worker supplies all copy and opens the Daily preview.
+- The Ledger generates a Web Push signing key once and keeps it in Durable Object storage. Its alarm checks Daily completions, including expired clocks, and sends signed pushes. A reminder uses an empty signal. Score alerts encrypt the date, handle and points per device using [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html).
 - Opening Share score issues a random, reusable link to a completed score. Anyone with the link can see the date, cat, points, word count, longest length and streak. The Worker generates Open Graph metadata and renders a PNG with resvg. Run `node scripts/tickets.mjs` after changing portraits or the wordmark.
 
 - A separate SQLite Durable Object stores the shared daily puzzles, account digests and runs. The first start freezes the board and settings for the date. The server checks every daily path and deadline. Only completed daily attempts enter the rankings, with the top 25 and your own place shown. The client queues unranked practice and party summaries on reveal and retries on reconnect. Those summaries never contribute to leaderboard points.

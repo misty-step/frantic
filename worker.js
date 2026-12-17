@@ -1,4 +1,4 @@
-import { deliver, initReminders, reminder } from "./reminders.js";
+import { deliver, initReminders, reminder, schedule } from "./reminders.js";
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { newRoom, move, availability } from "./game.js";
@@ -132,11 +132,11 @@ export class Ledger extends DurableObject {
       if (["reminder", "setReminder", "disableReminder"].includes(cmd.type)) {
         return { room: await reminder(db, proof, cmd) };
       }
-      return {
-        room: db.transactionSync(() =>
-          records(db.sql, resolveOwner(db.sql, proof, Date.now()), cmd, Date.now()),
-        ),
-      };
+      const room = db.transactionSync(() =>
+        records(db.sql, resolveOwner(db.sql, proof, Date.now()), cmd, Date.now()),
+      );
+      if (["start", "finish", "accept"].includes(cmd.type)) await schedule(db);
+      return { room };
     } catch (e) {
       if (e instanceof RuleError) return { error: e.message };
       throw e;
@@ -285,6 +285,12 @@ export default {
           "record",
           "restore",
           "share",
+          "friends",
+          "invite",
+          "accept",
+          "decline",
+          "cancelInvite",
+          "removeFriend",
           "profile",
           "resetProfile",
           "reminder",
@@ -293,6 +299,8 @@ export default {
         ].includes(cmd.type)
       )
         return reply({ error: "Unknown puzzle command." }, 400);
+      if (cmd.type === "invite" && !(await env.ENTRIES.limit({ key: "invite:" + key })).success)
+        return reply({ error: "Too many requests. Try again in a minute." }, 429);
       if (!["sync", "word"].includes(cmd.type) && !(await env.PREVIEWS.limit({ key })).success)
         return reply({ error: "Please wait a moment." }, 429);
       return accountCall(request, url, env, cmd, false);
