@@ -148,3 +148,31 @@ test("practice and party records retry safely, paginate, stay private and do not
   assert.equal(send(b, { type: "history" }).games, 0);
   assert.equal(history.best, 0);
 });
+
+test("Tour history keeps the full replay code with its private best word", () => {
+  const send = ledger();
+  const entry = {
+    kind: "tour",
+    type: "record",
+    token: crypto.randomUUID(),
+    seed: "ABCDEF-5R",
+    city: 2,
+    gig: 1,
+    best: 630,
+    points: 3900,
+    word: "SIGNED",
+    count: 11,
+    won: false,
+  };
+  send(a, entry);
+  for (const seed of ["ABCDEF-6r", "ABCDEF-6X", "ABCDEF-7R", ["ABCDEF-5R"]])
+    assert.throws(() => send(a, { ...entry, token: crypto.randomUUID(), seed }));
+  const { items } = send(a, { type: "history" });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].seed, entry.seed);
+  assert.equal(items[0].size, 5);
+  assert.equal(items[0].remix, true);
+  assert.equal(items[0].word, entry.word);
+  assert.equal(send(b, { type: "history" }).games, 0);
+  assert.equal(send(a, { type: "leaders" }).total, 0);
+});

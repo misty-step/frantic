@@ -311,10 +311,13 @@ function gameRow(g) {
       "game-row",
       dayCode(g.day),
     );
-  if (g.kind === "tour")
+  if (g.kind === "tour") {
+    const { size = 4, remix = false } = g;
     return `<details class="past-game"><summary class="game-row">${icon("bolt")}${title}${score}${icon("chevron", 16)}</summary>
-    <small>${g.won ? "Tour complete · " : ""}Gig ${g.gig} · Best word ${esc(g.word || "—")} · ${g.best} pts</small>
+    <small>${g.won ? "Tour complete · " : ""}Gig ${g.gig} · ${size}×${size} · ${remix ? "Remix" : "Plain"}<br>
+    Best word ${esc(g.word || "—")} · ${g.best} pts</small>
     ${btn("tour-link", "Replay " + esc(g.seed), "text", `data-seed="${esc(g.seed)}"`)}</details>`;
+  }
   const settings =
     (g.mode === "dibs" ? "First Dibs" : "Classic") +
     " · " +

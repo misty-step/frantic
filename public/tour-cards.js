@@ -1,0 +1,162 @@
+import { icon, esc } from "./ui.js";
+import { avatar } from "./avatars.js";
+import { art } from "./tour-art.js";
+import { bands, finishes, tier, quakeFactors, pyroCap } from "./tour-engine.js";
+
+const cat = (i) => avatar([8, 1, 2, 3, 4, 5, 6, 7, 0, 9, 10, 11][i]);
+const inks = ["#ff966d", "#96eadf", "#ffcc41", "#ff9cce", "#bdb1ff", "#d0fb37"];
+const parts = [
+  "Keys",
+  "Bass",
+  "Kick",
+  "Brass",
+  "Delay",
+  "Fuzz",
+  "Snare",
+  "Bells",
+  "Pluck",
+  "Organ",
+  "Flute",
+  "Toms",
+];
+const tint = (id) => inks[id % inks.length];
+export const portrait = (id) =>
+  `<span class="cat-print" style="--stock:${tint(id)}">${cat(id)}</span>`;
+const badges = (...values) =>
+  `<div class="backline">${values.map((v) => `<b>${v}</b>`).join("")}</div>`;
+const sample = (word, bright) =>
+  `<div class="example" aria-label="${word}">${[...word].map((x, i) => `<i class="${bright.includes(i) ? "hit" : ""}" style="--delay:${i * 55}ms">${x}</i>`).join("")}</div>`;
+function sleeve(type, id, tag, effect, description, example = "") {
+  return `<section class="sleeve ${type}" style="--stock:${type === "cat" ? tint(id) : type === "cut" ? "#ffb27c" : type === "zine" ? "#bdb1ff" : "#91eee3"}">
+  <div class="sleeve-art">${type === "cat" ? cat(id) : art(type, id, 114)}<small>${tag}</small></div>
+  <div class="ability">${effect}<p>${description}</p>${example}</div></section>`;
+}
+export function card(s, id, index) {
+  const live = s.phase === "play" && index !== undefined;
+  const next = s.band[index + 1];
+  const power = s.band[index]?.power || 0;
+  const lead = s.words.at(-1)?.at(-1);
+  const effects = [
+    [
+      badges("Play twice", "First + last"),
+      "Score both ends of every word twice, including their tile effects.",
+      sample("ENCORE", [0, 5]),
+    ],
+    [
+      badges("+1 mult", "Per edge tile"),
+      "Trace the outer ring. Three tiles on the edge add 3 to your multiplier.",
+    ],
+    [
+      badges("3 letters ×5", "4 letters ×1.5"),
+      "Make short words count. Longer words score normally.",
+      sample("AMP", [0, 1, 2]),
+    ],
+    [
+      badges("+10 pts", "+2 mult"),
+      "Get both bonuses for every letter after the fourth. Six letters earn both twice.",
+      sample("GUITAR", [4, 5]),
+    ],
+    [
+      badges("×1.5", "×2", "×2.5", "×3"),
+      "Start with the last letter of your previous word. Each link boosts the rest of this gig.",
+      live && lead
+        ? badges("Start with " + esc(lead), "Now ×" + (1 + s.chain * 0.5))
+        : sample("RAP→POP", [2, 4]),
+    ],
+    [
+      badges("+30 pts", "×1.5"),
+      "Every one of these letters adds points and boosts your multiplier.",
+      sample("QZXJKVW", [0, 1, 2, 3, 4, 5, 6]),
+    ],
+    [
+      badges("Play twice", "+3 mult"),
+      "Find a double letter anywhere in the word. All its tiles score twice.",
+      sample("BOOM", [1, 2]),
+    ],
+    [
+      badges("×3.5", "+$4"),
+      "Use the marked tile in a word of the exact length shown. Collect once per gig.",
+      live
+        ? badges(
+            s.claimed ? "Claimed" : s.hunt ? `◎ ${s.hunt.length} letters` : "Shake for a target",
+          )
+        : "",
+    ],
+    [
+      badges("Copy", icon("arrow", 19), "Next cat"),
+      "Borrow the ability immediately to the right. Put this cat last and it plays nothing.",
+      index !== undefined ? badges(next ? "Copying " + bands[next.id].name : "Move me left") : "",
+    ],
+    [
+      badges("+1 per play", "+" + pyroCap + " max"),
+      "Replace the last tile you play. Keep the extra multiplier from gig to gig.",
+      badges("Next play +" + Math.min(power + 1, pyroCap) + " mult"),
+    ],
+    [
+      badges("+$1 each", "$5 max"),
+      "Get paid for each unplayed vowel still on the board when you clear the gig.",
+      sample("AEIOU", [0, 1, 2, 3, 4]),
+    ],
+    [
+      badges(
+        ...quakeFactors
+          .slice(1)
+          .map((n, i) => `<small>${i + 1} ${i ? "shakes" : "shake"}</small>×${n}`),
+      ),
+      "Each shake boosts every word you play from then on. The bonus resets next gig.",
+      live ? badges("Now ×" + quakeFactors[3 - s.shakes]) : "",
+    ],
+  ];
+  return sleeve("cat", id, `No. ${String(id + 1).padStart(2, "0")} · ${parts[id]}`, ...effects[id]);
+}
+export function cutCard(s, id) {
+  const tips = [
+    "Touch the two letters in either order.",
+    "Pick a letter. The star fills in the best matching word.",
+    "Choose the original, then a touching tile to overwrite.",
+    "Choose a plain tile to get Foil, Hot Ink, Glass or Lead Type.",
+    `Remove one tile for good and draw another. Leave at least ${s.board.length} in the bag.`,
+  ];
+  return sleeve(
+    "cut",
+    id,
+    "Cutout · One use",
+    badges(
+      ["Swap tiles", "Wild tile", "Copy tile", "New finish", "Remove tile"][id],
+      id < 3 ? "This gig" : "Permanent",
+    ),
+    tips[id],
+  );
+}
+export function feature(s, type, id) {
+  if (type === "cat") return card(s, id);
+  if (type === "cut") return cutCard(s, id);
+  if (type === "pack")
+    return sleeve(
+      type,
+      0,
+      "Type Pack",
+      badges("Pick 1 of 3"),
+      "Tap a tile to buy it for your Print Bag. It joins the mix next gig.",
+    );
+  const t = tier(s, id);
+  return sleeve(
+    type,
+    id,
+    `Zine · ${t.name}`,
+    badges(
+      `<small>Level ${t.level}</small>${t.p} × ${t.m}`,
+      icon("arrow", 17),
+      `<small>Level ${t.level + 1}</small>${t.p + t.dp} × ${t.m + t.dm}`,
+    ),
+    `Every ${id}${id === 7 ? "+" : ""}-letter word starts with <b>${t.dp} more points</b> and <b>+${t.dm} mult</b> for the rest of the tour.`,
+  );
+}
+export function packChoice(x) {
+  const [name, desc, symbol] = finishes[x.mod] || [
+    "Linked letters",
+    "Play the whole tile in one step.",
+    "",
+  ];
+  return `<b class="ink-${x.mod || "plain"}">${x.mod === "wild" ? "★" : x.letter}</b><span><strong>${symbol} ${name}</strong>${desc}</span>${icon("arrow", 17)}`;
+}

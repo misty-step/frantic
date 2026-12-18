@@ -65,7 +65,7 @@ const toggle = (key, label, desc, checked, art = "") =>
   '" ' +
   (checked ? "checked" : "") +
   "></label>";
-function boardChoice(size, current) {
+export function boardLabel(size) {
   const grid =
     '<svg viewBox="0 0 36 36" aria-hidden="true">' +
     Array.from({ length: size * size }, (_, i) => {
@@ -83,7 +83,7 @@ function boardChoice(size, current) {
       );
     }).join("") +
     "</svg>";
-  return option("size", size, grid + size + " × " + size, current);
+  return grid + size + " × " + size;
 }
 function pick(name, title, art, values, current) {
   return (
@@ -142,7 +142,7 @@ export function rulesForm(s, solo = false) {
       );
   return (
     '<div class="board-sizes" role="group" aria-label="Board size">' +
-    [4, 5, 6].map((n) => boardChoice(n, s.size)).join("") +
+    [4, 5, 6].map((n) => option("size", n, boardLabel(n), s.size)).join("") +
     "</div>" +
     scoring +
     pick(

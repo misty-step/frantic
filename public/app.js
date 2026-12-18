@@ -14,6 +14,7 @@ import {
   openSettings,
   openTrailer,
   invite,
+  boardLabel,
   rulesForm,
   refreshOptions,
 } from "./menu.js";
@@ -248,7 +249,21 @@ async function openTour(id, button) {
   tour = module;
   return tour.action(id, button, quit);
 }
+function tourSetup(resume) {
+  const sizes = [4, 5, 6].map(
+    (n) =>
+      `<label class="opt"><input type="radio" name="tour-size" value="${n}" ${n === 4 ? "checked" : ""}>${boardLabel(n)}</label>`,
+  );
+  return `<details class="tour-setup">
+    <summary>${icon("settings", 19)}${resume ? "New tour" : "Tour setup"}<span>4×4 · Plain</span>${icon("chevron", 16)}</summary>
+    <div class="board-sizes" role="radiogroup" aria-label="Board size">${sizes.join("")}</div>
+    <label class="toggle"><span><b>Remix</b><small>Start with special tiles and higher targets.</small></span>
+      <input type="checkbox" name="tour-remix"></label>
+    ${btn("tour-configured", resume ? "Start new tour" : "Start tour", "btn primary")}
+  </details>`;
+}
 function soloMenu() {
+  const resume = !!get("tour.active");
   popup(
     "Play solo",
     btn(
@@ -260,11 +275,12 @@ function soloMenu() {
         "tour-start",
         avatar(0) +
           "<span><b>Tour</b>" +
-          (get("tour.active") ? "Resume your tour." : "Build your band. No clock.") +
+          (resume ? "Resume your tour." : "Build your band. No clock.") +
           "</span>" +
           icon("arrow"),
         "solo-choice road",
       ) +
+      tourSetup(resume) +
       btn("tour-code", icon("join", 16) + "Enter tour code", "text tour-code"),
     "solo-menu",
   );
@@ -503,6 +519,13 @@ function sound(on) {
 }
 document.addEventListener("change", (e) => {
   const { name, checked } = e.target;
+  if (name === "tour-size" || name === "tour-remix") {
+    const size = $("[name=tour-size]:checked").value,
+      mode = $("[name=tour-remix]").checked ? "Remix" : "Plain";
+    $(".tour-setup summary span").textContent = `${size}×${size} · ${mode}`;
+    cue("tap");
+    return;
+  }
   if (e.target.matches(".rule-options select")) {
     draft[name] = name === "mode" ? e.target.value : Number(e.target.value);
     if (draft.seconds <= 45) draft.quake = false;

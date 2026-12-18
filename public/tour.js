@@ -1,5 +1,7 @@
 import { $, btn, ib, icon, modal, popup, get, save, toast, esc, reduce } from "./ui.js";
-import { avatar } from "./avatars.js";
+import { art } from "./tour-art.js";
+import { portrait, card, feature, cutCard, packChoice } from "./tour-cards.js";
+import { tourCode, parseCode, tourPath as link, parseTourPath } from "./tour-code.js";
 import { wireBoard } from "./board.js";
 import { cue } from "./feel.js";
 import { enqueue } from "./account.js";
@@ -14,7 +16,9 @@ import {
   cutouts,
   finishes,
   run,
-  seedPattern,
+  newSeed,
+  target,
+  hecklerWords,
   letters,
   preview,
   play,
@@ -32,15 +36,11 @@ const main = $("main"),
 const num = (n) => n.toLocaleString("en-US");
 const place = (s) => cities[s.city - 1] || "Encore " + (s.city - 8);
 const city = (s) => "City " + s.city;
-const cat = (i) => avatar([8, 1, 2, 3, 4, 5, 6, 7, 0, 9, 10, 11][i]);
 const actionBtn = (a, label, cls = "", value = "", disabled = false) =>
   btn("tour-" + a, label, cls, `data-value="${value}" ${disabled ? "disabled" : ""}`);
-const codeButton = (s) => actionBtn("copy", icon("copy", 16) + s.seed, "tour-copy", s.seed);
-const link = (s) =>
-  "/tour/" +
-  [s.seed, s.city, s.best, s.band.map((c) => String.fromCharCode(97 + c.id)).join("") || "x"].join(
-    "-",
-  );
+const codeButton = (s) =>
+  actionBtn("copy", icon("copy", 16) + tourCode(s), "tour-copy", tourCode(s));
+const format = (s) => `${s.size}×${s.size}${s.remix ? " · Remix" : ""}`;
 const tourPoster = (s) =>
   `<img class="tour-poster" src="${link(s)}.png" width="1200" height="630" alt="Frantic Tour · ${city(s)} · ${num(s.best)} points for one word">`;
 let s,
@@ -54,7 +54,12 @@ let s,
 function saved() {
   try {
     const last = JSON.parse(get("tour.active"));
-    if (last && seedPattern.test(last.seed) && last.version === 1) return last;
+    if (
+      last?.version === 1 &&
+      typeof last.seed === "string" &&
+      parseCode(last.seed)?.seed === last.seed
+    )
+      return { size: 4, remix: false, ...last };
   } catch {}
 }
 function persist() {
@@ -63,12 +68,12 @@ function persist() {
     toast("Device storage unavailable. Keep this tab open.");
 }
 function record() {
-  const { token, seed, city, gig, word, best, count, total } = s;
+  const { token, city, gig, word, best, count, total } = s;
   enqueue({
     kind: "tour",
     token,
     ended: Date.now(),
-    seed,
+    seed: tourCode(s),
     city,
     gig,
     word,
@@ -79,51 +84,41 @@ function record() {
   });
 }
 function invite(button) {
-  const [code, stop, best, ids] = location.pathname.split("/")[2]?.split("-") || [];
-  const seed = button?.dataset.seed || code || new URL(location.href).searchParams.get("tour");
-  if (!seedPattern.test(seed)) return enterCode();
-  const other =
-    !button &&
-    code &&
-    /^[a-l]{1,5}$|^x$/.test(ids) &&
-    /^[1-9]\d{0,5}$/.test(stop) &&
-    /^\d{1,12}$/.test(best);
+  const other = !button && parseTourPath(location.pathname);
+  const setup =
+    other || parseCode(button?.dataset.seed || new URL(location.href).searchParams.get("tour"));
+  if (!setup) return enterCode();
   popup(
     "Tour challenge",
-    (other
-      ? tourPoster({
-          seed,
-          city: +stop,
-          best: +best,
-          band: ids === "x" ? [] : [...ids].map((x) => ({ id: x.charCodeAt(0) - 97 })),
-        })
-      : "") +
-      `<p>Start in Seattle with the same bag, shops and headliners. Your choices change the show.</p>${codeButton({ seed })}` +
-      actionBtn("new", "Play this tour", "btn primary", seed),
+    (other ? tourPoster(other) : "") +
+      `<p><b>Seattle · ${format(setup)}</b><br>Same bag, shops and headliners. Your choices change the show.</p>${codeButton(setup)}` +
+      actionBtn("new", "Play this tour", "btn primary", tourCode(setup)),
     "tour-sheet",
   );
 }
 function enterCode() {
   popup(
     "Tour code",
-    `<form id="tour-form"><label>Six characters<input required maxlength="6" placeholder="M8TDFV" autocomplete="off" autocapitalize="characters"></label><p role="alert"></p><button class="btn primary">Play this tour</button></form>`,
+    `<form id="tour-form"><label>Tour code<input required maxlength="9" placeholder="M8TDFV or M8TDFV-5R" autocomplete="off" autocapitalize="characters"></label><p role="alert"></p><button class="btn primary">Play this tour</button></form>`,
     "tour-sheet",
   );
   $("#tour-form").onsubmit = (e) => {
     e.preventDefault();
     e.stopPropagation();
     const seed = $("#tour-form input").value.trim().toUpperCase();
-    if (!seedPattern.test(seed))
-      $("#tour-form p").textContent = "Use six letters or numbers, excluding I, O, 0 and 1.";
+    if (!parseCode(seed))
+      $("#tour-form p").textContent = "Enter the full code, like M8TDFV or M8TDFV-5R.";
     else start(seed);
   };
 }
-function start(seed, replace = false) {
+function start(code, replace = false) {
+  const setup = code ? parseCode(code) : { seed: newSeed() };
+  if (!setup) return enterCode();
   if (!replace && saved())
     return popup(
       "Replace saved tour?",
       `<p>This will end your unfinished tour in ${esc(place(saved()))}.</p>` +
-        actionBtn("replace", "Start over", "btn primary", seed) +
+        actionBtn("replace", "Start over", "btn primary", code) +
         btn("close", "Cancel", "text"),
       "tour-sheet",
     );
@@ -131,7 +126,7 @@ function start(seed, replace = false) {
     s = saved();
     if (s) record();
   }
-  mount({ ...run(seed || undefined), token: crypto.randomUUID(), version: 1 });
+  mount({ ...run(setup.seed, setup), token: crypto.randomUUID(), version: 1 });
 }
 function mount(state) {
   s = state;
@@ -156,7 +151,7 @@ function route() {
 function menu() {
   popup(
     "On tour",
-    `<p>${city(s)} · ${place(s)} · ${gigs[s.gig - 1]}</p>${route()}${codeButton(s)}` +
+    `<p>${place(s)} · ${gigs[s.gig - 1]} · ${format(s)}</p>${route()}${codeButton(s)}` +
       actionBtn("leave", "Save & leave", "btn primary") +
       actionBtn("share", icon("share") + "Share tour", "btn") +
       actionBtn("end", "End tour", "text"),
@@ -171,6 +166,7 @@ function help() {
  <p><b>Pin & shake</b> keeps up to four tiles and draws a new board. Three shakes per gig. Tap Bag to see what’s waiting.</p>
  <p><b>Build your band.</b> Longer words start stronger. Add tile points, then trigger cats from left to right. Tap a portrait to move or sell it. Tap the score to skip the count.</p>
  ${tiersTable()}
+ <p><b>Headliners</b> · Gig 3 in each city has a special rule. Each of the eight headliners gets one show before anyone repeats. Watch for the gold ticket.</p>
  <p>Unused words pay $1 each. Save $5 to earn $1 interest, up to $5. Buy upgrades between gigs. Clear three gigs in each city to reach Brooklyn and unlock Encore.</p>
  ${route()}` + btn("close", "Back to the show", "btn primary"),
     "tour-sheet",
@@ -192,14 +188,14 @@ function bag() {
     `<div class="type-case">${list.map((t) => `<b class="ink-${t.mod || "plain"}">${glyph(t)}<sup>${finish(t)?.[2] || ""}</sup></b>`).join("")}</div>`;
   popup(
     "Print Bag · " + s.bag.length,
-    `<h3>On stage · 16</h3>${group(s.board)}
- <h3>Waiting · ${s.reserve.length}</h3>${group(s.bag.filter((t) => !shown.includes(t.id)))}
+    `<div class="bag-top">${art("bag", 0, 60)}<div>${format(s)}<strong>${s.board.length} on stage</strong></div></div>${group(s.board)}
+ <h3>Waiting · ${s.bag.length - s.board.length}</h3>${group(s.bag.filter((t) => !shown.includes(t.id)))}
  ${Object.entries(finishes)
    .map(
      ([id, [name, desc, symbol]]) => `<p><b class="ink-${id}">${symbol} ${name}</b> · ${desc}</p>`,
    )
    .join("")}
- <p>Glass loses its finish at 16 tiles. Each linked tile counts all its letters.</p>` +
+ <p>Glass loses its finish at ${s.board.length} tiles. Each linked tile counts all its letters.</p>` +
       codeButton(s),
     "tour-sheet",
   );
@@ -207,22 +203,23 @@ function bag() {
 function bandButton(c, i) {
   return btn(
     "tour-cat",
-    cat(c.id),
+    portrait(c.id),
     "band-cat",
     `data-value="${i}" aria-label="${bands[c.id].name}"`,
   );
 }
 function band() {
   return `<div class="lineup">${s.band.map(bandButton).join("")}${'<i aria-hidden="true">+</i>'.repeat(5 - s.band.length)}
- ${actionBtn("bag", icon("book", 20) + "Bag", "bag-key")}</div>`;
+ ${actionBtn("bag", art("bag", 0, 34) + "Bag", "bag-key")}</div>`;
 }
 function catInfo(i) {
   const c = s.band[i],
     b = bands[c.id];
+  riff(c.id);
   popup(
     b.name,
-    `<div class="band-feature">${cat(c.id)}<p>${b.desc}${c.power ? " Now +" + c.power + " mult." : ""}</p></div>
- <p>Band plays left to right.</p><div class="row">` +
+    card(s, c.id, i) +
+      `<div class="slot-caption">Band slot ${i + 1} · Plays left to right</div><div class="row">` +
       actionBtn("left", icon("back", 16) + "Left", "btn", i, i === 0) +
       actionBtn("right", "Right" + icon("arrow", 16), "btn", i, i === s.band.length - 1) +
       "</div>" +
@@ -232,7 +229,7 @@ function catInfo(i) {
 }
 function tools() {
   return s.pocket
-    .map((id, i) => actionBtn("cut", icon("bolt", 16) + cutouts[id].name, "use-cut", i))
+    .map((id, i) => actionBtn("cut", art("cut", id, 32) + cutouts[id].name, "use-cut", i))
     .join("");
 }
 function wordCounter() {
@@ -246,11 +243,11 @@ function gig() {
   const boss = bosses[s.boss];
   return `<div class="tour-gig">
  <div class="tour-desk">
- <div class="venue"><div><small>${city(s)} · ${gigs[s.gig - 1]}</small><h1>${place(s)}</h1></div>
+ <div class="venue"><div><small>${city(s)} · Gig ${s.gig}/3</small><h1>${place(s)}</h1></div>
  <div class="eq" aria-hidden="true">${"<i></i>".repeat(7)}</div>
  <div class="gig-total"><b>${num(s.score)}</b><small>of ${num(s.goal)} pts</small></div>
  <div class="gig-meter"><i style="width:${Math.min(100, (100 * s.score) / s.goal)}%"></i></div></div>
- ${boss ? `<div class="gig-boss">${icon("bolt", 16)}<span><b>${boss.name}</b> · ${boss.desc}</span></div>` : ""}
+ ${boss ? billing(s.boss, "Headliner · Live", true) : ""}
  <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 16)} <b>$${s.cash}</b></div>${band()}</div>
  <div class="tour-wide"><h2>Set list</h2>${s.words.map((w, i) => `<b>${i + 1} &nbsp; ${w}</b>`).join("") || "<p>Five words. Three shakes. No clock.</p>"}
  ${route()}${codeButton(s)}</div></div>
@@ -258,7 +255,7 @@ function gig() {
  <div class="gig-row">${wordCounter()}
  ${s.hunt ? `<small>◎ ${s.hunt.length} letters</small>` : ""}
  ${actionBtn("speed", speed + "×", "speed")}</div>
- <div class="gig-board">${s.board
+ <div class="gig-board" style="--side:${s.size}">${s.board
    .map(
      (
        t,
@@ -267,7 +264,7 @@ function gig() {
  <span>${t.burn ? "" : t.cover ? "▰" : glyph(t)}</span>${!t.cover && !t.burn ? `<sup>${finish(t)?.[2] || ""}</sup>${s.hunt?.i === i ? "<i>◎</i>" : ""}` : ""}</button>`,
    )
    .join("")}
- <svg aria-hidden="true" viewBox="0 0 400 400"><polyline/></svg></div>
+ <svg aria-hidden="true" viewBox="0 0 ${s.size * 100} ${s.size * 100}"><polyline/></svg></div>
  <div class="console" aria-live="polite"></div>
  <div class="tour-controls"></div>
  ${s.pocket.length ? `<div class="gig-row cuts">${tools()}</div>` : ""}
@@ -320,9 +317,12 @@ function status(text, detail = "") {
   box.innerHTML = `<b>${text}</b><span>${detail}</span>`;
 }
 function prompt() {
+  $(".console").classList.remove("missed");
   if (mode === "pin") return status("Pin up to 4", s.pins.length + " / 4");
   if (mode === "cut")
     return status(cutouts[s.pocket[cutIndex]].name, "Pick tile " + (slots.length + 1));
+  if (s.last && !s.lastScore && bosses[s.boss])
+    return status("<del>" + s.last + "</del>", bosses[s.boss].name + " · 0 pts");
   status(s.last || "Trace a word", s.last ? "+ " + num(s.lastScore) : "3+ letters");
 }
 function controls(path = []) {
@@ -353,7 +353,13 @@ function marks(path) {
   });
   $(".gig-board polyline").setAttribute(
     "points",
-    path.map((i) => [(i % 4) * 100 + 50, Math.floor(i / 4) * 100 + 50].join(",")).join(" "),
+    path
+      .map((i) =>
+        [((i % s.size) + 0.5) * 102 - s.size, (Math.floor(i / s.size) + 0.5) * 102 - s.size].join(
+          ",",
+        ),
+      )
+      .join(" "),
   );
 }
 function wire() {
@@ -382,7 +388,15 @@ function wire() {
             return;
           }
           slots.length = 0;
-          toast("Choose different tiles.");
+          toast(
+            [
+              "Pick two different tiles.",
+              "Pick a visible tile.",
+              "Copy onto a neighboring tile.",
+              "Choose a plain tile without a finish.",
+              "Keep at least " + s.board.length + " tiles.",
+            ][s.pocket[cutIndex]],
+          );
         }
       }
       riff("pin");
@@ -391,7 +405,8 @@ function wire() {
     };
     return;
   }
-  let n = 0;
+  let n = 0,
+    missed = false;
   board = wireBoard(grid, {
     onChange(path) {
       if (sequence) stopShow();
@@ -402,16 +417,52 @@ function wire() {
       n = path.length;
       marks(path);
       controls(path);
-      if (!n) return prompt();
+      if (!n) {
+        if (!missed) prompt();
+        return;
+      }
+      if (missed) {
+        missed = false;
+        $(".console").classList.remove("missed");
+        grid.querySelectorAll(".flub").forEach((t) => t.classList.remove("flub"));
+      }
       const r = preview(s, path),
         raw = path.map((i) => letters(s)[i]).join("");
-      status(r?.word || raw, r ? num(r.total) + " pts" : s.words.includes(raw) ? "Played" : "");
+      status(
+        r?.word || raw,
+        r?.cancel
+          ? r.cancel + " · 0 pts"
+          : r
+            ? num(r.total) + " pts"
+            : s.words.includes(raw)
+              ? "Already played"
+              : "",
+      );
     },
     onSubmit(path) {
       const r = play(s, path);
       if (!r) {
         cue("miss");
-        toast("Try a different word.");
+        missed = true;
+        const tiles = letters(s);
+        const raw = path.map((i) => tiles[i]).join("");
+        const why =
+          raw.length < 3
+            ? "Need 3+ letters"
+            : s.words.includes(raw)
+              ? "Already played"
+              : raw.includes("*")
+                ? "No unused match"
+                : "Not in dictionary";
+        const box = $(".console");
+        box.classList.add("missed");
+        status(raw, `${why}<small>No turn lost</small>`);
+        for (const i of path) grid.querySelector('[data-i="' + i + '"]').classList.add("flub");
+        pop(
+          box,
+          [-4, 4, -3, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          260,
+        );
         return;
       }
       s.last = r.word;
@@ -476,21 +527,49 @@ function show(r) {
   }
   const steps = reduce.matches || r.cancel ? [] : r.steps.slice();
   let beat = 0;
+  const score = $(".gig-total b");
+  const before = s.score - r.total;
+  // Reveal the door money on the receipt, after the last note.
+  if (s.loot)
+    $(".band-desk .tour-label b").textContent =
+      "$" + (s.cash - Object.values(s.loot).reduce((sum, v) => sum + v, 0));
+  function countUp(start) {
+    if (sequence !== frame) return;
+    const progress = Math.min(1, ((performance.now() - start) * Math.sqrt(speed)) / 440);
+    score.textContent = num(before + Math.round(r.total * (1 - (1 - progress) ** 3)));
+    if (progress < 1) requestAnimationFrame(() => countUp(start));
+  }
   function advance() {
     if (sequence !== frame) return;
     const step = steps.shift();
     if (step) {
       meter(beat);
-      status(step.label, num(step.p) + " × " + step.m);
+      const subtotal = steps.length ? Math.round(step.p * step.m) : r.total;
+      box.innerHTML = `<div class="beat"><b>${step.label}</b><span>${num(step.p)} × ${num(step.m)}</span></div><strong>${num(subtotal)} <small>pts</small></strong>`;
       const source =
         step.cat !== undefined
           ? document.querySelectorAll(".band-cat")[step.cat]
           : old.querySelector('[data-i="' + step.i + '"]');
+      if (step.i !== undefined && step.cat === undefined && !reduce.matches && source) {
+        const value = step.p - (frame.points ?? step.p);
+        if (value > 0) {
+          const tag = document.createElement("strong");
+          tag.className = "tile-credit";
+          tag.textContent = "+" + num(value);
+          source.append(tag);
+          tag.onanimationend = () => tag.remove();
+        }
+      }
+      frame.points = step.p;
+      if (source && step.i !== undefined) {
+        source.style.transformOrigin =
+          step.i % s.size === s.size - 1 ? "right" : step.i % s.size === 0 ? "left" : "center";
+      }
       pop(
         source,
         [
           { transform: "scale(.93)" },
-          { transform: "scale(1.1)", background: "#d0fb37", offset: 0.38 },
+          { transform: "scale(1.055)", background: "#d0fb37", color: "#11110f", offset: 0.38 },
           { transform: "scale(1)" },
         ],
         220 / Math.sqrt(speed),
@@ -499,11 +578,18 @@ function show(r) {
       riff(step.voice ?? (step.repeat ? "repeat" : "note"), beat++, speed);
       frame.pending = setTimeout(
         advance,
-        (step.cat !== undefined ? 200 : step.repeat ? 75 : 123) / speed,
+        (step.cat !== undefined || step.boss !== undefined
+          ? 380
+          : beat === 1
+            ? 295
+            : step.repeat
+              ? 130
+              : 192) / speed,
       );
     } else {
       old.remove();
-      status(r.cancel || r.word, r.total ? "+" + num(r.total) : "0 pts");
+      if (r.cancel) status("<del>" + r.word + "</del>", r.cancel + " · 0 pts");
+      else status(r.word, "+" + num(r.total));
       if (!r.total) cue("clash");
       else riff(done && s.phase !== "over" ? "win" : "land");
       if (done && s.phase !== "over") {
@@ -514,19 +600,18 @@ function show(r) {
         cue("quake");
         bounce();
       }
-      const score = $(".gig-total b");
-      score.textContent = num(s.score);
+      if (reduce.matches || !r.total) score.textContent = num(s.score);
+      else countUp(performance.now());
       $(".gig-meter i").style.width = Math.min(100, (100 * s.score) / s.goal) + "%";
       pop(score, [{ transform: "scale(1.35)" }, { transform: "scale(1)" }], 340);
-      pop(box, [{ transform: "scale(1.08)" }, { transform: "scale(1)" }]);
+      pop(box, [{ transform: "scale(.94)" }, { transform: "scale(1)" }]);
       frame.pending = setTimeout(
         stopShow,
-        reduce.matches ? 130 : (done ? 780 : 480) / Math.sqrt(speed),
+        reduce.matches ? 320 : (done ? 1120 : 680) / Math.sqrt(speed),
       );
     }
   }
-  const before = s.score - r.total;
-  $(".gig-total b").textContent = num(before);
+  score.textContent = num(before);
   $(".gig-meter i").style.width = Math.min(100, (100 * before) / s.goal) + "%";
   advance();
 }
@@ -541,7 +626,7 @@ function bounce() {
           { transform: "translateY(2px) scale(1.03)", offset: 0.75 },
           { transform: "none" },
         ],
-        160 + ((i % 4) + Math.floor(i / 4)) * 28,
+        160 + ((i % s.size) + Math.floor(i / s.size)) * 28,
       ),
     );
 }
@@ -549,77 +634,111 @@ function renderPlay() {
   main.innerHTML = gig();
   wire();
 }
-function shop() {
+function billing(id, label, live = false) {
+  const foe = bosses[id];
+  const words = id === 4 ? hecklerWords(s) : [];
+  const logos = ["bolt", "fog", "quake", "close", "mute", "clock", "length", "solo"];
+  return `<div class="gig-boss ${live ? "live" : ""}"><i>${icon(logos[id], 22)}</i><div>
+    <div class="billing"><b>${foe.name}</b><small>${label}</small></div>
+    ${foe.desc}
+    ${words.length ? `<details class="claims"><summary>${live ? "See" : "Preview"} ${words.length} claimed words ${icon("chevron", 15)}</summary>${words.map((w) => `<del>${w}</del>`).join(" ")}</details>` : ""}
+  </div></div>`;
+}
+function payout() {
   const { base, interest, spare, bonus } = s.loot;
-  const foe = bosses[headliner(s.seed, s.city)];
-  const title = s.gig === 3 ? place({ city: s.city + 1 }) : gigs[s.gig];
+  return `<details class="payout"><summary>${art("cash", 0, 42)}<span>Gig payout <b>+$${base + interest + spare + bonus}</b></span>
+  <strong>${num(s.score)} <small>pts</small></strong>${icon("chevron", 17)}</summary>
+  <div>${[
+    ["Gig fee", base],
+    ["Interest", interest],
+    ["Unused words", spare],
+    ["Band bonus", bonus],
+  ]
+    .map(([name, money]) => `<span>${name}<b>$${money}</b></span>`)
+    .join("")}</div></details>`;
+}
+function shop() {
+  const nextCity = s.city + Number(s.gig === 3),
+    gig = (s.gig % 3) + 1;
+  const foe = headliner(s.seed, nextCity);
+  const title =
+    gig === 1 ? place({ city: nextCity }) + " opener" : gig === 2 ? gigs[1] : bosses[foe].name;
+  const cue = "Gig " + gig + " of 3";
   return `<div class="merch">
- <div class="merch-info">
- <div class="tour-ticket"><small>${place(s)} · ${gigs[s.gig - 1]} ✓</small>
- <h1>Merch Table</h1><b>$${s.cash}</b></div>
- <details class="payout"><summary>Gig payout +$${base + interest + spare + bonus} · ${num(s.score)} pts</summary>
- Base $${base} · Interest $${interest} · Spare words $${spare} · Band $${bonus}</details>
- <div class="band-desk"><div class="tour-label">Your band · Tap to edit</div>${band()}</div>
- ${s.pocket.length ? `<div class="gig-row cuts">${tools()}</div>` : ""}
- ${s.gig < 3 ? `<div class="gig-boss">${icon("bolt", 17)}<span>Headliner · <b>${foe.name}</b><br>${foe.desc}</span></div>` : ""}
- </div>
- <div class="market">
- <div class="shelf">${s.shop.items
-   .map(({ type, id, sold, cost }, j) => {
-     const item = type === "cat" ? bands[id] : type === "cut" ? cutouts[id] : null;
-     const name = item?.name || (type === "pack" ? "Type Pack" : "Zine · " + tier(s, id).name);
-     const fine =
-       type === "zine"
-         ? id + (id === 7 ? "+" : "") + " letters · Lv " + (tier(s, id).level + 1)
-         : type === "pack"
-           ? "Pick 1 of 3"
-           : type === "cut"
-             ? "Cutout"
-             : "Bandmate";
-     return actionBtn(
-       "offer",
-       `${type === "cat" ? cat(id) : icon(type === "pack" ? "golden" : type === "cut" ? "bolt" : "book", 23)}<span><b>${name}</b><small>${fine}</small></span><em>${sold ? "✓" : "$" + cost}</em>`,
-       "offer " + type,
-       j,
-       sold,
-     );
-   })
-   .join("")}</div>
- <div class="trade">${actionBtn("reroll", icon("shuffle", 17) + "Reroll $" + (4 + s.shop.rolls), "text", "", s.cash < 4 + s.shop.rolls)}
- ${actionBtn("next", title + icon("arrow", 18), "btn primary")}</div>
- </div></div>`;
+    <div class="merch-info">
+    <div class="tour-ticket"><div><small>${place(s)} · ${gigs[s.gig - 1]} ✓</small>
+    <h1>Merch Table</h1></div><b><small>Cash</small>$${s.cash}</b></div>
+    ${payout()}
+    <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 15)}<small>Tap to edit</small></div>${band()}</div>
+    ${s.pocket.length ? `<div class="gig-row cuts">${tools()}</div>` : ""}
+    ${billing(foe, gig === 3 ? "Headliner · Next" : (gig === 1 ? place({ city: nextCity }) : "Later") + " · Headliner 3/3")}
+    </div>
+    <div class="market"><div class="shelf">${s.shop.items
+      .map(({ type, id, cost, sold }, j) => {
+        const name =
+          type === "cat"
+            ? bands[id].name
+            : type === "cut"
+              ? cutouts[id].name
+              : type === "pack"
+                ? "Type Pack"
+                : tier(s, id).name + " zine";
+        const fine =
+          type === "zine"
+            ? id + (id === 7 ? "+" : "") + " letters · Lv " + (tier(s, id).level + 1)
+            : type === "pack"
+              ? "Pick 1 of 3"
+              : type === "cut"
+                ? "Cutout"
+                : "";
+        return actionBtn(
+          "offer",
+          `${type === "cat" ? portrait(id) : art(type, id, 76)}<span class="bill"><b>${name}</b>${fine ? `<small>${fine}</small>` : ""}</span><em>${sold ? "Sold" : "$" + cost}</em>`,
+          "offer " + type,
+          j,
+          sold,
+        );
+      })
+      .join("")}</div>
+    <div class="trade">${actionBtn("reroll", icon("shuffle", 17) + "Reroll $" + (4 + s.shop.rolls), "text", "", s.cash < 4 + s.shop.rolls)}
+    ${actionBtn("next", `<span><small>Next · ${cue} · ${num(target(nextCity, gig, s))} pts</small>Play ${title}</span>` + icon("arrow", 20), "btn primary")}</div>
+    </div></div>`;
 }
 function offer(j) {
   const { id, type, cost, choices } = s.shop.items[j];
   const pack = type === "pack";
-  const item = type === "cat" ? bands[id] : type === "cut" ? cutouts[id] : null;
-  const t = type === "zine" ? tier(s, id) : null;
-  const full = (type === "cat" && s.band.length === 5) || (type === "cut" && s.pocket.length === 2);
-  const why = full
-    ? type === "cat"
+  const name =
+    type === "cat"
+      ? bands[id].name
+      : type === "cut"
+        ? cutouts[id].name
+        : pack
+          ? "Type Pack"
+          : tier(s, id).name + " zine";
+  const why =
+    type === "cat" && s.band.length === 5
       ? "Sell a cat to make room"
-      : "Two Cutouts already packed"
-    : cost > s.cash
-      ? "Need $" + (cost - s.cash) + " more"
-      : "";
+      : type === "cut" && s.pocket.length === 2
+        ? "Two Cutouts already packed"
+        : cost > s.cash
+          ? "Need $" + (cost - s.cash) + " more"
+          : "";
+  if (type === "cat") riff(id);
   popup(
-    item?.name || (pack ? "Type Pack" : "Zine · " + t.name),
-    pack
-      ? `<p>Pick one tile for your Print Bag · $${cost}</p>` +
-          choices
-            .map((x, i) =>
-              actionBtn(
-                "buy",
-                `<b class="ink-${x.mod}">${glyph(x)}</b><span>${finish(x)?.join(" · ") || "Linked letters"}</span>`,
-                "pick-type",
-                j + "-" + i,
-                !!why,
-              ),
-            )
-            .join("") +
-          why
-      : `<div class="band-feature">${type === "cat" ? cat(id) : icon(t ? "book" : "bolt", 48)}<p>${item?.desc || `Level up all ${id}${id === 7 ? "+" : ""}-letter words.<br>${t.p} × ${t.m} → ${t.p + t.dp} × ${t.m + t.dm}`}</p></div>` +
-          actionBtn("buy", why || "Buy · $" + cost, "btn primary", j, !!why),
+    name,
+    feature(s, type, id) +
+      `<div class="slot-caption">${pack ? "$" + cost + " per pack · " : ""}$${s.cash} in cash</div>` +
+      (pack
+        ? choices
+            .map((x, i) => actionBtn("buy", packChoice(x), "pick-type", j + "-" + i, !!why))
+            .join("") + (why ? `<strong>${why}</strong>` : "")
+        : actionBtn(
+            "buy",
+            why || (type === "cat" ? "Hire" : "Buy") + " · $" + cost,
+            "btn primary",
+            j,
+            !!why,
+          )),
     "tour-sheet",
   );
 }
@@ -627,7 +746,7 @@ function finalScreen() {
   const win = s.phase === "milestone";
   return `<div class="tour-final"><small>${city(s)} · ${place(s)} · ${gigs[s.gig - 1]}</small><h1>${win ? (s.city === 8 ? "Sold out!" : "Halfway there!") : s.city > 8 ? "What an encore!" : "Last call!"}</h1>
  ${tourPoster(s)}
- <p>${num(s.total)} points · ${s.count} words${s.word ? " · Best " + s.word : ""}</p>
+ <div class="tour-stats"><span><small>Total points</small>${num(s.total)}</span><span><small>Words</small>${s.count}</span>${s.word ? `<span><small>Best word</small>${s.word}</span>` : ""}</div>
  ${actionBtn(win ? "next" : "new", win ? (s.city === 8 ? "Play Encore" : "Keep touring") : "New tour", "btn primary")}
  <div class="row">${actionBtn("share", icon("share", 19) + "Share poster", "text")}${codeButton(s)}</div>
  ${win && s.city === 8 ? actionBtn("bow", "Take a bow", "text") : win ? actionBtn("leave", "Save & leave", "text") : actionBtn("leave", "Back home", "text")}</div>`;
@@ -671,17 +790,25 @@ export async function action(id, button, home) {
     await navigator.clipboard.writeText(v);
     return toast("Tour code copied");
   }
-  if (a === "start" || a === "resume") {
+  if (a === "start" || a === "resume" || a === "configured") {
     const last = saved();
-    if (last) return mount(last);
+    if (last && a !== "configured") return mount(last);
     if (a === "resume") return home();
-    return start();
+    return start(
+      tourCode({
+        seed: newSeed(),
+        size: Number($('[name="tour-size"]:checked')?.value) || 4,
+        remix: $('[name="tour-remix"]')?.checked,
+      }),
+    );
   }
+  if (a === "new" && !v && s) return start(tourCode({ ...s, seed: newSeed() }));
   if (a === "new" || a === "replace") return start(v, a === "replace");
   if (!s) return;
   const wasDone = sequence?.done;
+  const counting = !!sequence;
   if (sequence) stopShow();
-  if (a === "skip" || (wasDone && a !== "menu")) return;
+  if ((counting && a === "list") || a === "skip" || (wasDone && a !== "menu")) return;
   if (a === "menu") return s.phase === "over" ? leave() : menu();
   if (a === "help") return help();
   if (a === "leave") return leave();
@@ -700,6 +827,7 @@ export async function action(id, button, home) {
     record();
     return render();
   }
+
   if (a === "list")
     return popup(
       "Set list",
@@ -742,10 +870,10 @@ export async function action(id, button, home) {
     const c = cutouts[s.pocket[i]];
     return popup(
       c.name,
-      `<p>${c.desc}</p>` +
+      cutCard(s, c.id) +
         (s.phase === "play"
           ? actionBtn("use", "Pick a tile", "btn primary", i)
-          : "<p>Use during a gig.</p>") +
+          : '<div class="slot-caption">Use during a gig</div>') +
         actionBtn("discard", "Discard", "text", i),
       "tour-sheet",
     );

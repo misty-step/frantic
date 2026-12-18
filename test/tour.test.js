@@ -17,6 +17,9 @@ import {
   use,
   next,
   headliner,
+  hecklerWords,
+  bosses,
+  quakeFactors,
   target,
 } from "../public/tour-engine.js";
 
@@ -31,7 +34,7 @@ function stage(...ids) {
 }
 function conserved(s) {
   const ids = [...s.board.map((t) => t.id), ...s.reserve];
-  assert.equal(s.board.length, 16);
+  assert.equal(s.board.length, (s.size ?? 4) ** 2);
   assert.equal(new Set(ids).size, s.bag.length);
   assert.deepEqual(ids.sort(), s.bag.map((t) => t.id).sort());
 }
@@ -59,7 +62,119 @@ test("Tour seeds replay each draw, pinned shake, offer and next gig after JSON r
   next(copy);
   next(b);
   assert.deepEqual(copy, b);
-  assert.equal(new Set([1, 2, 3, 4, 5].map((city) => headliner("FRANTC", city))).size, 5);
+});
+test("All board sizes deal half the bag and keep seeded Remix finishes through shakes and saves", () => {
+  assert.throws(() => run("FRANTC", { size: 7 }));
+  assert.throws(() => run("FRANTC", { remix: "off" }));
+  for (const size of [4, 5, 6]) {
+    const plain = run("FRANTC", { size });
+    assert(!plain.bag.some((t) => t.mod));
+    const s = run("FRANTC", { size, remix: true });
+    assert.deepEqual(s, run("FRANTC", { size, remix: true }));
+    assert.equal(s.bag.length, size * size * 2);
+    assert.equal(s.next, s.bag.length);
+    assert.equal(s.reserve.length, size * size);
+    assert.equal(s.board.filter((t) => t.mod).length, size);
+    assert.equal(s.bag.filter((t) => t.mod).length, size * 2);
+    assert.deepEqual(
+      s.board.map((t) => t.id),
+      plain.board.map((t) => t.id),
+    );
+    assert(s.goal > plain.goal);
+    assert.equal(s.goal, target(1, 1, s));
+    for (const setup of [s, plain]) {
+      let previous = 0;
+      for (let city = 1; city <= 12; city++)
+        for (const gig of [1, 2, 3]) {
+          const goal = target(city, gig, setup);
+          assert(goal > previous);
+          previous = goal;
+        }
+    }
+    const last = s.board.at(-1);
+    s.pins = [s.board.length - 1];
+    assert(shake(s));
+    assert.equal(s.board.at(-1), last);
+    for (const t of s.board) assert.equal(t.mod, s.bag[t.id].mod);
+    conserved(s);
+    const copy = JSON.parse(JSON.stringify(s));
+    deal(copy);
+    deal(s);
+    assert.deepEqual(copy, s);
+    conserved(copy);
+  }
+  const legacy = stage(1);
+  delete legacy.size;
+  delete legacy.remix;
+  assert.equal(preview(legacy, red).total, 100);
+  deal(legacy);
+  assert.deepEqual([legacy.size, legacy.remix], [4, false]);
+  conserved(legacy);
+});
+test("Large boards use actual rows and edges for Alley, the Censor, Photocopy and the bag floor", () => {
+  for (const size of [5, 6]) {
+    const s = run("CATCAT", { size });
+    const path = [size + 1, size + 2, size + 3];
+    path.forEach((i, j) => (s.board[i].letter = "RED"[j]));
+    s.band = [{ id: 1, power: 0 }];
+    assert.equal(preview(s, path).total, 25);
+    s.pocket = [2, 4];
+    assert(!use(s, 0, [size - 1, size]));
+    assert(use(s, 0, [size - 1, 2 * size - 1]));
+    s.boss = 1;
+    s.board[2 * size + 1].cover = true;
+    play(s, path);
+    assert(!s.board[2 * size + 1].cover);
+    s.bag = s.bag.filter((t) => !s.reserve.includes(t.id));
+    s.reserve = [];
+    assert(!use(s, 0, [0]));
+    conserved(s);
+  }
+});
+test("Eight distinct seeded headliners rotate without repeats at Encore boundaries", () => {
+  assert.equal(bosses.length, 8);
+  const firsts = new Set();
+  for (const letter of "ABCDEFGHJKLMNPQRSTUVWXYZ") {
+    const seed = "FRANT" + letter;
+    firsts.add(headliner(seed, 1));
+    let last;
+    for (let cycle = 0; cycle < 10; cycle++) {
+      const lineup = bosses.map((_, i) => headliner(seed, cycle * bosses.length + i + 1));
+      assert.notEqual(lineup[0], last);
+      assert.equal(new Set(lineup).size, bosses.length);
+      assert(lineup.every((id) => bosses[id]));
+      last = lineup.at(-1);
+    }
+  }
+  assert(firsts.size > 1);
+});
+test("The Heckler names the actual blocked words before the gig, after a purchase and after shakes", () => {
+  const s = run("FRANTC", { size: 5, remix: true });
+  s.city = bosses.findIndex((_, i) => headliner(s.seed, i + 1) === 4) + 1;
+  s.gig = 2;
+  deal(s);
+  s.goal = 1;
+  play(s, solve(letters(s)).values().next().value);
+  assert.equal(s.phase, "shop");
+  const before = structuredClone(s);
+  const initial = hecklerWords(s);
+  assert(initial.length);
+  if (s.city > 1) {
+    const lastStop = { ...s, city: s.city - 1, gig: 3 };
+    assert.deepEqual(hecklerWords(lastStop), initial);
+  }
+  assert.deepEqual(s, before);
+  assert(buy(s, 5, 0));
+  const blocked = hecklerWords(s);
+  next(s);
+  assert.equal(s.boss, 4);
+  assert.deepEqual(s.marks, blocked);
+  do {
+    const found = solve(letters(s));
+    assert.deepEqual(hecklerWords(s), s.marks);
+    assert(s.marks.length > 0 && s.marks.length <= 8);
+    for (const word of s.marks) assert.equal(preview(s, found.get(word)).cancel, "The Heckler");
+  } while (shake(s));
 });
 test("Wilds score their best valid substitution. Linked letters count and cannot bypass adjacency or repeat", () => {
   const s = stage();
@@ -121,43 +236,50 @@ test("All twelve bandmates, including positional Copycat, stack and trigger on t
   const points = (...ids) => preview(stage(...ids), red).total;
   assert.equal(points(), 25);
   assert.equal(points(0), 36);
-  assert.equal(points(1), 175);
-  assert.equal(points(2), 88);
-  assert.equal(points(1, 2), 613);
-  assert.equal(points(2, 1), 238);
-  assert.equal(points(8, 1), 325);
-  assert.equal(points(1, 8), 175);
+  assert.equal(points(1), 100);
+  assert.equal(points(2), 125);
+  assert.equal(preview(stage(2), loop).total, 117);
+  assert.equal(points(1, 2), 500);
+  assert.equal(points(2, 1), 200);
+  assert.equal(points(8, 1), 175);
+  assert.equal(points(1, 8), 100);
   const longer = stage(3);
   longer.board[0].letter = "B";
   longer.board[1].letter = "E";
   longer.board[2].letter = "AT";
   longer.board[3].letter = "S";
-  assert(preview(longer, [0, 1, 2, 3]).total > 400);
+  assert.equal(preview(longer, [0, 1, 2, 3]).total, 350);
   longer.band[0].id = 2;
-  assert.equal(preview(longer, [0, 1, 2, 3]).total, 0);
+  assert.equal(preview(longer, [0, 1, 2, 3]).total, 180);
   const chain = stage(4);
   chain.words = ["STAR"];
   play(chain, red);
   assert.equal(chain.chain, 1);
   assert.equal(preview(stage(5), [12, 13, 14, 15]).total, 222);
-  assert.equal(preview(stage(6), loop).total, 116);
+  assert.equal(preview(stage(6), loop).total, 290);
   const hunt = stage(7);
   hunt.hunt = { length: 3, i: 1 };
   play(hunt, red);
-  assert.equal(hunt.cash, 12);
+  assert.equal(hunt.cash, 10);
   assert(hunt.claimed);
   const fire = stage(9);
   const end = fire.board[2].id;
   play(fire, red);
-  assert.equal(fire.band[0].power, 2);
+  assert.equal(fire.band[0].power, 1);
   assert.notEqual(fire.board[2].id, end);
+  fire.band[0].power = 42;
+  assert.equal(play(fire, loop).total, 390);
+  assert.equal(fire.band[0].power, 8);
   const vowels = stage(10);
   vowels.goal = 1;
   play(vowels, red);
-  assert.equal(vowels.loot.bonus, 10);
+  assert.equal(vowels.loot.bonus, 5);
   const q = stage(11);
-  q.shakes = 1;
-  assert.equal(preview(q, red).total, 55);
+  assert.deepEqual(quakeFactors, [1, 1.2, 1.4, 1.6]);
+  for (let i = 0; i <= 3; i++) {
+    q.shakes = 3 - i;
+    assert.equal(preview(q, red).total, 25 + 5 * i);
+  }
 });
 test("Scissors, Wite-Out, Photocopy, Ink Wash and Razor preserve physical tile identities", () => {
   const s = stage();
@@ -194,7 +316,8 @@ test("Headliners silence, reveal, quake once, burn and cancel exactly one word p
   fire.boss = 3;
   play(fire, red);
   shake(fire);
-  assert(fire.board[1].burn);
+  assert(fire.board[0].burn && fire.board[2].burn);
+  assert(!fire.board[1].burn);
   assert(!preview(fire, red));
   conserved(fire);
   const h = stage();
@@ -203,6 +326,29 @@ test("Headliners silence, reveal, quake once, burn and cancel exactly one word p
   assert.equal(play(h, red).cancel, "The Heckler");
   assert.equal(h.score, 0);
   assert.equal(h.words.length, 1);
+});
+test("The Metronome, Stage Fright and The Blackout check length, start and end independently", () => {
+  const s = stage();
+  s.boss = 5;
+  s.words = ["CAT"];
+  const half = preview(s, red);
+  assert.equal(half.total, 13);
+  assert.equal(half.steps.at(-1).boss, 5);
+  assert.equal(preview(s, loop).total, 78);
+  s.boss = 6;
+  assert.equal(preview(s, red).total, 13);
+  s.board[5].letter = "R";
+  assert.equal(preview(s, [5, 1, 2]).total, 25);
+  const b = stage();
+  b.boss = 7;
+  play(b, red);
+  assert.equal(letters(b)[2], "#");
+  play(b, loop);
+  assert.equal(letters(b)[2], "D");
+  assert.equal(letters(b)[7], "#");
+  shake(b);
+  assert.equal(letters(b)[7], "#");
+  conserved(b);
 });
 test("Payout, shop, sale, bag, milestones, increasing Encore and run loss", () => {
   const s = stage(0);

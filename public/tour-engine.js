@@ -1,4 +1,5 @@
 import { common, pathWord, quake, solve, valid } from "./rules.js";
+import { seedPattern } from "./tour-code.js";
 import dictionary from "./words.js";
 
 export const cities = [
@@ -12,26 +13,32 @@ export const cities = [
   "Brooklyn",
 ];
 export const gigs = ["Opening Gig", "Midnight Set", "Headliner"];
+export const quakeFactors = [1, 1.2, 1.4, 1.6];
+export const pyroCap = 8;
 export const bands = [
   ["Echo Cat", "Play the first and last tile twice.", 5],
-  ["Alley Cat", "+2 mult per tile on the outside edge.", 5],
-  ["Minimalist", "Three letters ×3.5. Five or more score zero.", 4],
-  ["Anthem Cat", "+15 points and +3 mult per letter past four.", 6],
-  ["Chain Cat", "Start with the last word’s ending for a stacking ×1.5, ×2, ×2.5… this gig.", 5],
+  ["Alley Cat", "+1 mult per tile on the outside edge.", 5],
+  ["Minimalist", "Three letters give ×5 mult. Four give ×1.5. Longer words score normally.", 4],
+  ["Anthem Cat", "+10 points and +2 mult per letter past four.", 6],
+  [
+    "Chain Cat",
+    "Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig.",
+    5,
+  ],
   ["Heavyweight", "+30 points and ×1.5 per Q, Z, X, J, K, V or W.", 4],
-  ["Double-Take", "Play every tile twice for double letters like OO.", 5],
-  ["Bounty Cat", "Hit the marked tile and length for ×3.5 and $6 once a gig.", 5],
+  ["Double-Take", "Double letters like OO play every tile twice and add +3 mult.", 5],
+  ["Bounty Cat", "Hit the marked tile and length for ×3.5 and $4 once a gig.", 5],
   ["Copycat", "Copy the next cat on the right.", 6],
-  ["Pyro Cat", "Replace the last tile. Gain +2 mult each play, forever.", 7],
-  ["Vowel Hoarder", "Earn $2 per unplayed vowel left on stage, up to $10.", 5],
-  ["Quake Cat", "Multiply by 1 plus 0.6 for each shake this gig.", 5],
+  ["Pyro Cat", "Replace the last tile. Gain +1 mult each play up to +8. Keep it between gigs.", 7],
+  ["Vowel Hoarder", "Earn $1 per unplayed vowel left on stage, up to $5.", 5],
+  ["Quake Cat", "One shake gives ×1.2 mult. Two give ×1.4. Three give ×1.6 until the gig ends.", 5],
 ].map(([name, desc, cost], id) => ({ name, desc, cost, id }));
 export const cutouts = [
   ["Scissors", "Swap any two tiles.", 2],
   ["Wite-Out", "Turn a tile wild for this gig.", 1],
   ["Photocopy", "Copy a tile onto its neighbor for this gig.", 2],
   ["Ink Wash", "Give a plain tile a permanent random finish.", 1],
-  ["Razor", "Cut a tile from your bag and draw another. Keep at least 16.", 1],
+  ["Razor", "Cut a tile from your bag and draw another. Keep enough for a full board.", 1],
 ].map(([name, desc, targets], id) => ({
   name,
   desc,
@@ -42,9 +49,12 @@ export const cutouts = [
 export const bosses = [
   ["Short Circuit", "Three-letter words score zero."],
   ["The Censor", "Play beside a hidden tile to reveal it."],
-  ["The Quake", "After two words the outer ring shifts clockwise."],
-  ["Scorched Earth", "Played spaces burn out for the gig."],
-  ["The Heckler", "Beat the heckler. Eight common words cancel for zero."],
+  ["The Quake", "After your second word, the outside tiles move one space clockwise."],
+  ["Scorched Earth", "The first and last spaces you trace burn out for the rest of the gig."],
+  ["The Heckler", "Claimed words use a turn and score zero. Each shake changes the list."],
+  ["The Metronome", "Match the previous word’s length and score half. Vary your word lengths."],
+  ["Stage Fright", "Start on the outside edge and score half. Start inside for full points."],
+  ["The Blackout", "Your last space goes dark. You can use it again after the next word."],
 ].map(([name, desc], id) => ({ name, desc, id }));
 export const finishes = {
   foil: ["Foil", "+25 points", "+"],
@@ -68,22 +78,26 @@ export function tier(s, n) {
   return { name, p: p + dp * lv, m: m + dm * lv, level: lv + 1, dp, dm };
 }
 const goals = [
-  [540, 1050, 1800],
-  [2600, 3800, 5600],
-  [7500, 10000, 14000],
-  [16000, 19000, 23500],
-  [26000, 31000, 37000],
-  [40000, 46500, 55000],
-  [62000, 70000, 81000],
-  [91000, 104000, 125000],
+  [540, 1050, 1700],
+  [2200, 3200, 4600],
+  [6200, 8300, 10500],
+  [12500, 15200, 18200],
+  [21000, 24000, 27800],
+  [31500, 35400, 40000],
+  [44300, 49400, 55000],
+  [61000, 67500, 75000],
 ];
-export function target(city, gig) {
-  return city <= 8
-    ? goals[city - 1][gig - 1]
-    : Math.min(999999999999, Math.round((goals[7][gig - 1] * 1.48 ** (city - 8)) / 100) * 100);
+export function target(city, gig, { size = 4, remix = false } = {}) {
+  const base = goals[Math.min(city, 8) - 1][gig - 1];
+  // Early finishes matter most before zine upgrades and a full band kick in.
+  const remixScale = city === 1 ? [2.6, 1.8, 1.5][gig - 1] : 1.3;
+  const scale = (1 + (size - 4) * 0.15) * (remix ? remixScale : 1);
+  const goal = base * scale * 1.48 ** Math.max(0, city - 8);
+  const unit = city > 8 ? 100 : 10;
+  return Math.min(999999999999, Math.round(goal / unit) * unit);
 }
 export const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-export const seedPattern = /^[2-9A-HJ-NP-Z]{6}$/;
+export { seedPattern };
 export const newSeed = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => alphabet[x % 32]).join("");
 // Separate random streams. Looking in the bag or playing an extra word can't change the shop.
@@ -107,16 +121,22 @@ function shuffle(list, roll) {
 }
 const series = (s, key) => random([s.seed, s.city, s.gig, key].join("/"));
 const mate = (id) => ({ id, power: 0 });
-export function run(seed = newSeed()) {
+export function run(seed = newSeed(), { size = 4, remix = false } = {}) {
   if (typeof seed !== "string" || !seedPattern.test(seed))
     throw Error("Use a six-character tour code.");
-  const bag = [..."AAAEEEEIIOOOUBCDDFGHLLMNNPRRSSTT"].map((letter, id) => ({ id, letter }));
+  if (![4, 5, 6].includes(size) || typeof remix !== "boolean") throw Error("Invalid tour setup.");
+  let type = "AAAEEEEIIOOOUBCDDFGHLLMNNPRRSSTT";
+  if (size >= 5) type += "AAEEIOUCDGHKLNRSTW";
+  if (size >= 6) type += "AAEEEIIOOBCDFGHLMNRSTV";
+  const bag = [...type].map((letter, id) => ({ id, letter }));
   const s = {
     seed,
+    size,
+    remix,
     city: 1,
     gig: 1,
     bag,
-    next: 32,
+    next: bag.length,
     band: [mate(0)],
     pocket: [],
     levels: [0, 0, 0, 0, 0],
@@ -127,22 +147,53 @@ export function run(seed = newSeed()) {
     count: 0,
   };
   deal(s);
+  // Keep the same opening letters as plain type, with finishes on both halves.
+  if (remix) {
+    const roll = series(s, "remix");
+    for (const ids of [s.board.map((t) => t.id), s.reserve]) {
+      const mods = shuffle(["foil", "hot", "wild", "mosh", "foil", "mosh"].slice(0, size), roll);
+      for (const id of shuffle(ids, roll).slice(0, size)) bag[id].mod = mods.pop();
+    }
+    s.board = s.board.map(({ id }) => draw(s, id));
+  }
   return s;
 }
 export function headliner(seed, city) {
-  return shuffle([0, 1, 2, 3, 4], random(seed + "boss" + Math.floor((city - 1) / 5)))[
-    (city - 1) % 5
-  ];
+  const draw = (cycle) =>
+    shuffle(
+      bosses.map((b) => b.id),
+      random(seed + "boss" + cycle),
+    );
+  const cycle = Math.floor((city - 1) / bosses.length);
+  const lineup = draw(cycle);
+  // Swapping only the first two keeps the previous cycle's last slot predictable.
+  if (cycle && lineup[0] === draw(cycle - 1).at(-1))
+    [lineup[0], lineup[1]] = [lineup[1], lineup[0]];
+  return lineup[(city - 1) % bosses.length];
+}
+export function hecklerWords(s, city = s.city + Number(s.gig === 3 && s.phase === "shop")) {
+  if (city === s.city && s.gig === 3 && s.phase === "play") return s.marks;
+  if (headliner(s.seed, city) !== 4) return [];
+  const upcoming = { ...s, city, gig: 3 };
+  deal(upcoming);
+  return upcoming.marks;
 }
 const vowel = (t) => /[AEIOU]/.test(t.letter);
 const hidden = (t) => t.burn || t.cover;
 export const letters = (s) =>
   s.board.map((t) => (hidden(t) ? "#" : t.mod === "wild" ? "*" : t.letter));
-const adjacent = (i, j) => Math.abs((i % 4) - (j % 4)) <= 1 && Math.abs((i >> 2) - (j >> 2)) <= 1;
+const adjacent = (i, j, size = 4) =>
+  Math.abs((i % size) - (j % size)) <= 1 &&
+  Math.abs(Math.floor(i / size) - Math.floor(j / size)) <= 1;
+const edge = (i, size = 4) =>
+  i < size || i >= size * (size - 1) || i % size === 0 || i % size === size - 1;
 export function deal(s) {
+  s.size ??= 4;
+  s.remix ??= false;
+  const count = s.size ** 2;
   Object.assign(s, {
     phase: "play",
-    goal: target(s.city, s.gig),
+    goal: target(s.city, s.gig, s),
     score: 0,
     last: null,
     lastScore: 0,
@@ -163,11 +214,11 @@ export function deal(s) {
   const ids = s.bag.map((t) => t.id);
   for (let i = 0; i < 8; i++) {
     const deck = shuffle(ids, roll);
-    s.board = deck.slice(0, 16).map((id) => ({ ...s.bag.find((t) => t.id === id) }));
-    s.reserve = deck.slice(16);
-    if (s.board.filter(vowel).length >= 4 && solve(letters(s)).size >= 18) break;
+    s.board = deck.slice(0, count).map((id) => draw(s, id));
+    s.reserve = deck.slice(count);
+    if (s.board.filter(vowel).length >= count / 4 && solve(letters(s)).size >= count + 2) break;
   }
-  if (s.boss === 1) for (let i of shuffle(s.board, roll).slice(0, 3)) i.cover = true;
+  if (s.boss === 1) for (const t of shuffle(s.board, roll).slice(0, s.size - 1)) t.cover = true;
   refresh(s, true);
 }
 function draw(s, id) {
@@ -216,7 +267,7 @@ export function shake(s) {
 function replace(s, i, cut = false) {
   const id = s.board[i].id;
   if (cut) delete s.overlays[id];
-  if (cut && s.bag.length > 16) s.bag = s.bag.filter((t) => t.id !== id);
+  if (cut && s.bag.length > s.board.length) s.bag = s.bag.filter((t) => t.id !== id);
   else {
     if (cut) delete s.bag.find((t) => t.id === id).mod;
     s.reserve.push(id);
@@ -244,7 +295,7 @@ export function use(s, index, path) {
     s.overlays[t.id] = { letter: t.letter, mod: t.mod };
   }
   if (id === 2) {
-    if (!adjacent(a, b)) return false;
+    if (!adjacent(a, b, s.size)) return false;
     s.overlays[u.id] = { mod: t.mod || null, letter: t.letter };
     Object.assign(u, s.overlays[u.id]);
   }
@@ -255,7 +306,7 @@ export function use(s, index, path) {
     if (s.overlays[t.id]) s.overlays[t.id].mod = t.mod;
   }
   if (id === 4) {
-    if (s.bag.length <= 16) return false;
+    if (s.bag.length <= s.board.length) return false;
     replace(s, a, true);
   }
   s.pocket.splice(index, 1);
@@ -268,6 +319,9 @@ export function use(s, index, path) {
 const pools = new Map();
 function candidates(pattern) {
   if (!pattern.includes("*")) return valid(pattern) ? [pattern] : [];
+  // The common case now starts on every Remix board.
+  if (pattern.indexOf("*") === pattern.lastIndexOf("*"))
+    return [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => pattern.replace("*", l)).filter(valid);
   if (!pools.has(pattern.length)) {
     const list = [];
     for (const [head, tails] of Object.entries(dictionary)) {
@@ -280,6 +334,7 @@ function candidates(pattern) {
   return pools.get(pattern.length).filter((w) => re.test(w));
 }
 const cap = (n) => Math.min(999999999999, Math.round(n));
+const nextPower = (mate) => Math.min(pyroCap, mate.power + 1);
 const value = (l) =>
   l === "ING" ? 14 : l.length === 2 ? 10 : /[KJXQZ]/.test(l) ? 12 : /[AEIOUNRTLS]/.test(l) ? 4 : 7;
 function score(s, path, word) {
@@ -325,23 +380,24 @@ function score(s, path, word) {
     pyro = false;
   ids.forEach((id, j) => {
     const n = word.length;
-    if (m === 0) return;
     const before = p * m;
     switch (id) {
       case 0:
+        break;
       case 6:
-        if (id === 6 && !double) return;
+        if (!double) return;
+        m += 3;
         break;
       case 1:
-        m += 2 * path.filter((i) => i < 4 || i >= 12 || i % 4 === 0 || i % 4 === 3).length;
+        m += path.filter((i) => edge(i, s.size)).length;
         break;
       case 2:
-        if (n === 3) m *= 3.5;
-        if (n >= 5) m = 0;
+        if (n === 3) m *= 5;
+        if (n === 4) m *= 1.5;
         break;
       case 3:
-        p += Math.max(0, n - 4) * 15;
-        m += Math.max(0, n - 4) * 3;
+        p += Math.max(0, n - 4) * 10;
+        m += Math.max(0, n - 4) * 2;
         break;
       case 4:
         m *= 1 + chain * 0.5;
@@ -355,16 +411,16 @@ function score(s, path, word) {
       case 7:
         if (bounty) {
           m *= 3.5;
-          cash += 6;
+          cash += 4;
         }
         break;
       case 9:
         pyro = true;
         power.push(j);
-        m += s.band[j].power + 2;
+        m += nextPower(s.band[j]);
         break;
       case 11:
-        m *= 1 + (3 - s.shakes) * 0.6;
+        m *= quakeFactors[3 - s.shakes];
         break;
       default:
         return;
@@ -372,6 +428,13 @@ function score(s, path, word) {
     if (id !== 0 && id !== 6 && p * m === before) return;
     add(bands[id].name, { cat: j, voice: id });
   });
+  if (
+    (s.boss === 5 && word.length === s.words.at(-1)?.length) ||
+    (s.boss === 6 && edge(path[0], s.size))
+  ) {
+    m /= 2;
+    add(bosses[s.boss].name, { boss: s.boss });
+  }
   return {
     word,
     steps,
@@ -380,7 +443,7 @@ function score(s, path, word) {
     cash,
     power,
     pyro,
-    total: ids.includes(2) && word.length >= 5 ? 0 : cap(p * m),
+    total: cap(p * m),
   };
 }
 export function preview(s, path) {
@@ -410,7 +473,7 @@ export function play(s, path) {
       s.best = total;
       s.word = word;
     }
-    for (const j of r.power) s.band[j].power += 2;
+    for (const j of r.power) s.band[j].power = nextPower(s.band[j]);
     if (r.bounty) {
       s.claimed = true;
       s.hunt = null;
@@ -421,14 +484,18 @@ export function play(s, path) {
       if (!s.used.includes(t.id)) s.used.push(t.id);
       if (s.boss === 1)
         s.board.forEach((u, j) => {
-          if (adjacent(i, j)) u.cover = false;
+          if (adjacent(i, j, s.size)) u.cover = false;
         });
       if (t.mod === "glass" && roll(4) === 0) {
         replace(s, i, true);
         r.steps.push({ ...r.steps.at(-1), label: "Shatter", i });
       } else if (t.mod === "mosh" || (r.pyro && i === path.at(-1))) replace(s, i);
-      if (s.boss === 3) s.board[i].burn = true;
+      if (s.boss === 3 && (i === path[0] || i === path.at(-1))) s.board[i].burn = true;
     }
+  }
+  if (s.boss === 7) {
+    for (const t of s.board) t.cover = false;
+    s.board[path.at(-1)].cover = true;
   }
   s.pins = [];
   if (s.boss === 2 && s.words.length === 2) {
@@ -445,8 +512,8 @@ export function play(s, path) {
         sum +
         (effective(s, i) === 10
           ? Math.min(
-              10,
-              2 * s.board.filter((t) => !hidden(t) && vowel(t) && !s.used.includes(t.id)).length,
+              5,
+              s.board.filter((t) => !hidden(t) && vowel(t) && !s.used.includes(t.id)).length,
             )
           : 0),
       0,

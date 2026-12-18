@@ -1,4 +1,5 @@
 import { sticker } from "./public/stickers.js";
+import { parseTourPath, tourCode } from "./public/tour-code.js";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm";
 
@@ -169,15 +170,13 @@ async function shareShell(env, request, path, png, title, description, card) {
   return new Response(request.method === "HEAD" ? null : html, { headers });
 }
 
-// Only the six-character seed and public, bounded poster stats travel in the URL.
+// Only the tour code and public, bounded poster stats travel in the URL.
 async function tourShare(request, env, url, ctx) {
-  const match =
-    /^\/tour\/([2-9A-HJ-NP-Z]{6})-([1-9]\d{0,5})-(0|[1-9]\d{0,11})-([a-l]{1,5}|x)(\.png)?$/.exec(
-      url.pathname,
-    );
-  if (!match || !["GET", "HEAD"].includes(request.method))
+  const tour = parseTourPath(url.pathname);
+  if (!tour || !["GET", "HEAD"].includes(request.method))
     return new Response("Tour not found.", { status: 404 });
-  const [, seed, city, best, lineup, isImage] = match;
+  const { city, best, band, isImage } = tour;
+  const code = tourCode(tour);
   const path = url.origin + url.pathname.replace(/\.png$/, ""),
     png = path + ".png";
   if (!isImage)
@@ -186,7 +185,7 @@ async function tourShare(request, env, url, ctx) {
       request,
       path,
       png,
-      "Frantic Tour · " + seed,
+      "Frantic Tour · " + code,
       `City ${city} · ${best} points in one word. Play the same tour.`,
     );
   const head = request.method === "HEAD";
@@ -208,7 +207,7 @@ async function tourShare(request, env, url, ctx) {
     return new Uint8Array(await res.arrayBuffer());
   };
   const portraits = [8, 1, 2, 3, 4, 5, 6, 7, 0, 9, 10, 11];
-  const ids = lineup === "x" ? [12] : [...lineup].map((c) => portraits[c.charCodeAt(0) - 97]);
+  const ids = band.length ? band.map(({ id }) => portraits[id]) : [12];
   const [font, logo, cats] = await Promise.all([
     read("/fonts/BarlowCondensed-BlackItalic.ttf"),
     read("/tickets/wordmark.png"),
@@ -234,11 +233,11 @@ async function tourShare(request, env, url, ctx) {
  <path d="M659 0H1200V630H493Z" fill="#11110f"/>
  <image xlink:href="${image(logo)}" x="40" y="31" width="368" height="155"/>
  <text x="506" y="140" font-size="87" fill="#4541df">TOUR</text>
- <text x="926" y="135" font-size="81" fill="#d0fb37">${seed}</text>
+ <text x="926" y="135" font-size="81" fill="#d0fb37">${code}</text>
  ${cats.map((c, i) => `<image xlink:href="${image(c)}" x="${302 - size / 2 + (i - (cats.length - 1) / 2) * Math.min(215, 395 / Math.max(1, cats.length - 1))}" y="${495 - size - (i % 2) * 44}" width="${size}" height="${size}"/>`).join("")}
  <g transform="rotate(-3 600 300)"><rect y="430" width="1200" height="117" fill="#4541df"/>
  <text x="600" y="514" font-size="84" fill="#fffef9">CITY ${city}   /   ${where}</text></g>
- <text x="886" y="318" font-size="${Math.min(177, Math.floor(940 / best.length))}" fill="#fffef9">${best}</text>
+ <text x="886" y="318" font-size="${Math.min(177, Math.floor(940 / String(best).length))}" fill="#fffef9">${best}</text>
  <text x="886" y="376" font-size="47" fill="#d0fb37">BEST WORD SCORE</text>
  <rect width="1200" height="48" y="582" fill="url(#race)"/></svg>`;
   const response = new Response(raster(svg, font), { headers });

@@ -4,6 +4,7 @@ import { check, defaults, submit } from "./public/round.js";
 import { makeBoard } from "./public/rules.js";
 import { validLook } from "./public/stickers.js";
 import { catNames } from "./public/capacity.js";
+import { parseCode } from "./public/tour-code.js";
 
 const daily = { ...defaults, rounds: 1 };
 const DAY = 86400000;
@@ -146,7 +147,8 @@ export function records(sql, owner, cmd, now) {
   if (type === "record" && cmd.kind === "tour") {
     const { token, seed, city, gig, word, best, points, count, won } = cmd;
     check(typeof token === "string" && /^[a-f0-9-]{36}$/.test(token));
-    check(typeof seed === "string" && /^[2-9A-HJ-NP-Z]{6}$/.test(seed));
+    const setup = parseCode(seed);
+    check(setup);
     check([city, gig, best, points, count].every(Number.isSafeInteger));
     check(city >= 1 && city <= 1000000 && gig >= 1 && gig <= 3 && count >= 0 && count <= 15 * city);
     check(
@@ -168,7 +170,7 @@ export function records(sql, owner, cmd, now) {
       points,
       count,
       word.length,
-      JSON.stringify({ seed, city, gig, word, best, won }),
+      JSON.stringify({ seed, city, gig, word, best, won, size: setup.size, remix: setup.remix }),
     );
     return { saved: true };
   }
