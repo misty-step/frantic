@@ -2,6 +2,24 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "daily-reminders",
+    date: "2026-12-18",
+    title: "A fix for missed Daily reminders",
+    summary:
+      "Your test notification could arrive even when the reminder you scheduled never did. We fixed the way Frantic sends Daily reminders.",
+    source: "ec3c72f598e1c824873d3332503d81b926a4102d",
+    notes: [
+      [
+        "Open Frantic once on the device you use for reminders",
+        "Stay signed in so Frantic can update your existing reminder. On iPhone or iPad, use the icon on your Home Screen.",
+      ],
+      [
+        "Keep your usual time",
+        "You don’t need to turn on friend alerts or change your schedule. If you’ve already started today’s puzzle, Frantic stays quiet.",
+      ],
+    ],
+  },
+  {
     slug: "tour",
     date: "2026-12-17",
     title: "Frantic goes on Tour",
