@@ -2,11 +2,13 @@ import { snapSpring, spring, stepSpring } from './springs.mjs'
 
 /**
  * The Manaburn living halftone field: one WebGL2 full-screen pass,
- * ordered-dithered through an 8×8 Bayer matrix, with three genuinely distinct
+ * ordered-dithered through an 8×8 Bayer matrix, with distinct
  * physical behaviors that share one archival print family resemblance:
  *   0. organic  — original Studio drifting metaballs, lens swell & circular ripples
  *   1. currents — curl-noise ink streamlines, velocity-driven wake swirl & vortex eddies
  *   2. caustics — Voronoi ridge optical caustics, gravitational tethers & shock fission
+ *   3. bloom   — layered petals and unfurling ink
+ *   4. cinders  — updrafts of ash, crosswind & ballistic sparks
  *
  * Palette (paper or slate) and behavior are independent: any change sweeps a
  * dithered seam from the control that triggered it and can be interrupted mid-sweep.
@@ -16,7 +18,7 @@ import { snapSpring, spring, stepSpring } from './springs.mjs'
  * motion. Without WebGL2 the CSS halftone shows through.
  */
 
-export const FIELD_FORMS = Object.freeze(['organic', 'currents', 'caustics'])
+export const FIELD_FORMS = Object.freeze(['organic', 'currents', 'caustics', 'bloom', 'cinders'])
 export const FIELD_TEXTURES = Object.freeze(['halftone', 'still', 'dots', 'hatch', 'off'])
 
 export const FIELD_BEHAVIORS = Object.freeze({
@@ -47,16 +49,37 @@ export const FIELD_BEHAVIORS = Object.freeze({
     poke: 'Faceted shock-front scatter and re-heal',
     summary: 'Luminous optical caustic ridges that gather toward the pointer and fracture then re-coalesce on poke.',
   }),
+  bloom: Object.freeze({
+    id: 'bloom',
+    index: 3,
+    label: 'Bloom',
+    motion: 'Interleaved petals unfurl',
+    pointer: 'Petals turn toward the pointer',
+    poke: 'A new flower opens at the tap',
+    summary: 'Petals open in overlapping layers. Bend them toward the pointer or tap to plant a flower.',
+  }),
+  cinders: Object.freeze({
+    id: 'cinders',
+    index: 4,
+    label: 'Cinders',
+    motion: 'Sparks rise through layers of ash',
+    pointer: 'A crosswind bends the trails',
+    poke: 'A spray of sparks rises and falls',
+    summary: 'Sparks leave fine trails of ash. Brush them aside or tap to throw a fresh spray into the air.',
+  }),
 })
 
+export const fieldName = name => name === 'orbits' ? 'bloom' : name
 const FORM_INDEX = Object.fromEntries(FIELD_FORMS.map((name, index) => [name, index]))
-const formIndexOf = (name) => (Object.hasOwn(FORM_INDEX, name) ? FORM_INDEX[name] : 0)
+const formIndexOf = (name) => {
+  if (!Object.hasOwn(FORM_INDEX, name)) throw new RangeError('Unknown field form: ' + name)
+  return FORM_INDEX[name]
+}
 
 const VS = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`
 
-// Three living halftone behaviors unified through one 8x8 Bayer ordered dither pass:
-// Organic (0), Currents (1), and Caustics (2).
+// Each form returns ink and accent coverage for the same 8×8 ordered screen.
 const FS = `#version 300 es
 precision highp float;precision highp int;
 out vec4 o;
@@ -163,11 +186,66 @@ vec2 caustics(vec2 p,float t){
  float ac=clamp(glint*.72,0.,1.);
  return vec2(v,ac);}
 
+// Nested whorls with staggered tips and fine folds down each petal.
+vec2 flower(vec2 q,float phase){
+ float r=length(q),a=atan(q.y,q.x+.00001);
+ vec2 ink=vec2(0.);
+ for(int i=0;i<4;i++){
+  float j=float(i);
+  float v=(a+.44*j+.08*sin(phase+j)+.61*r)*(6.+floor(uCount)-j);
+  float fold=.5+.5*cos(v);
+  float edge=(1.-.215*j)*(.61+.37*sqrt(fold))*(.93+.07*sin(phase-j));
+  float inside=1.-smoothstep(edge-.025,edge,r);
+  float grain=.5+.5*cos(5.*v+6.*r);
+  float line=1.-smoothstep(.0,.07,abs(edge-r));
+  ink=mix(ink,vec2(.02+.57*(1.-fold)+.25*grain+.62*line,.05*fold+.28*j*line),inside);}
+ return mix(ink,vec2(.2,.95),1.-smoothstep(.09,.14,r));}
+vec2 bloom(vec2 p,float t){
+ vec2 d=p-uPtr;
+ p+=d*min(1.,uPres)*exp(-10.*dot(d,d)/(uLensR*uLensR))*.6;
+ vec2 ink=flower((p-vec2(.5*uAsp,.5))*2.04,t*.87);
+ for(int i=0;i<4;i++){vec4 R=uRip[i];if(R.w<=0.)continue;
+  float size=.02+.36*smoothstep(0.,1.5,R.z)*uRipR;
+  ink+=uRipS*flower((p-R.xy)/size,t)*(1.-smoothstep(.75,1.85,R.z));}
+ return ink;}
+
+// 5: Cinders. Stagger height and updraft speed by column. Each head and taper
+// fit inside one cell, so each layer needs just one spark sample per point.
+vec2 ash(vec2 p,float t,float scale){
+ vec2 q=vec2(p.x-.17*p.y+.028*sin(p.y*6.-t*.53),p.y)*scale;
+ vec2 column=h22(vec2(floor(q.x),scale));
+ q.y+=column.x-t*(.32+.34*column.y);
+ vec2 seed=h22(floor(q)+scale);
+ vec2 d=fract(q)-vec2(.22+.56*seed.x,.6+.21*seed.y);
+ d.x+=d.y*(.34-seed.x*.65)*d.y;
+ float heat=smoothstep(.04,.72,seed.y);
+ float taper=smoothstep(-.56,0.,d.y)*(1.-smoothstep(0.,.08,d.y));
+ float trail=taper*(1.-smoothstep(.008,.065+.06*taper,abs(d.x)));
+ float head=1.-smoothstep(.02,.13,length(d));
+ return (.28+.72*heat)*vec2(trail,head+.36*trail);}
+vec2 cinders(vec2 p,float t){
+ vec2 dp=(p-uPtr)/uLensR;
+ float wind=min(uPres,1.6)*exp(-dot(dp,dp)*18.);
+ vec2 q=p-wind*vec2(.12+.13*uVel.x,.045+.06*uVel.y);
+ float scale=1.65+.34*uCount;
+ vec2 ink=ash(q,t,scale)+.68*ash(q+vec2(2.,0.),t*.81,scale*1.79);
+ for(int i=0;i<4;i++){vec4 R=uRip[i];if(R.w<=0.)continue;
+  vec2 d=(p-R.xy)/uRipR;
+  float age=R.z;
+  for(int k=-2;k<=2;k++){
+   float j=float(k);
+   vec2 v=vec2(j*.135,.69-.077*j*j+.1*sin(j*4.));
+   float spark=length(d-age*(v-vec2(0.,.39*age)));
+   ink.y+=uRipS*(1.-smoothstep(.009,.047,spark))*(1.-smoothstep(.4,1.7,age));}}
+ return min(ink,vec2(1.));}
+
 vec2 evalForm(int id,vec2 p,float t,float rp,out float isSec){
  isSec=id==2?1.:0.;
  if(id==0)return organic(p,t,rp);
  if(id==1)return currents(p,t);
- return caustics(p,t);}
+ if(id==2)return caustics(p,t);
+ if(id==3)return bloom(p,t);
+ return cinders(p,t);}
 
 void main(){
  vec2 cell=floor(gl_FragCoord.xy/uSub);vec2 loc=fract(gl_FragCoord.xy/uSub)-.5;
@@ -246,19 +324,21 @@ export const FIELD_DEFAULTS = Object.freeze({
 
 /**
  * Mount the field on `canvas` inside the fixed `box`. `calmBox` returns the
- * element whose rectangle the field keeps clear.
+ * element (or a list of elements) whose rectangle the field keeps clear; by
+ * default every `[data-calm]` element. Hidden, inert and zero-area elements are
+ * ignored, and several visible ones clear their union.
  */
 export function mountField(
   box,
   canvas,
   theme,
-  calmBox = () => null,
+  calmBox = () => document.querySelectorAll('[data-calm]'),
 ) {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let reduce = motion.matches
   const initialPal = theme === 'dark' ? 1 : 0
   const st = {
-    // form: 0 organic, 1 currents, 2 caustics;
+    // form indexes FIELD_FORMS in its public order.
     // pal: 0 paper, 1 slate. The form follows the palette (light->organic, dark->caustics) until setForm().
     form: defaultFormForPalette(initialPal),
     pal: initialPal,
@@ -466,6 +546,10 @@ export function mountField(
     const cellDev = Math.max(1, Math.round(cellCss * dpr))
     // Round dots need an odd pixel grid per cell so every dot has a centered core; full-size cells stay one pixel.
     st.sub = st.tune.dot < 1 ? Math.min(5, Math.max(3, cellDev | 1)) : 1
+    // Nearest-neighbor reduction from a 3px cell to 2px skips its center,
+    // erasing every small dot. Filter only when shrinking the cell grid.
+    if (st.sub > cellDev) canvas.classList.add('mb-downsample')
+    else canvas.classList.remove('mb-downsample')
     const W = Math.ceil((cssW * dpr) / cellDev) * st.sub
     const H = Math.ceil((cssH * dpr) / cellDev) * st.sub
     if (!W || !H || !ok) return
@@ -491,15 +575,42 @@ export function mountField(
     measureCalm(true)
   }
 
+  // The visible calm elements and the union of their rectangles.
+  function resolveCalm() {
+    const found = calmBox()
+    const list = !found ? [] : typeof found[Symbol.iterator] === 'function' ? [...found] : [found]
+    const els = []
+    let r = null
+    for (const el of list) {
+      if (!el?.isConnected || el.closest('[hidden], [inert]')) continue
+      const b = el.getBoundingClientRect()
+      if (!(b.width > 0 && b.height > 0)) continue
+      els.push(el)
+      r = r ? { left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) } : b
+    }
+    return { els, r }
+  }
+  // Follow whichever elements are calm now: a panel that hides or resizes
+  // reports here, which re-resolves and rebinds to its successor.
+  let calmEls = []
+  const calmObserver = new ResizeObserver(() => measureCalm(false))
+  function bindCalm(els) {
+    if (els.length === calmEls.length && els.every((el, i) => el === calmEls[i])) return
+    for (const el of calmEls) if (!els.includes(el)) calmObserver.unobserve(el)
+    for (const el of els) if (!calmEls.includes(el)) calmObserver.observe(el)
+    calmEls = els
+  }
+
   function measureCalm(snap = true) {
-    const el = calmBox()
+    if (!alive) return
+    const { els, r } = resolveCalm()
+    bindCalm(els)
     if (!st.H) return
-    if (!el) {
+    if (!r) {
       st.calm = st.calmT = [-2, -2, -2, -2]
       kick()
       return
     }
-    const r = el.getBoundingClientRect()
     const pad = st.tune.calm
     const padX = st.cssW < 640 ? Math.min(pad, 10) : pad
     const padY = st.cssW < 640 ? Math.min(pad, 12) : pad
@@ -542,8 +653,9 @@ export function mountField(
     sweep(st.formFollows ? defaultFormForPalette(pal) : target().form, pal, origin)
   }
   function setForm(to, origin = null) {
+    const form = formIndexOf(fieldName(to))
     st.formFollows = false
-    sweep(formIndexOf(to), target().pal, origin)
+    sweep(form, target().pal, origin)
   }
 
   function poke(x, y) {
@@ -754,6 +866,7 @@ export function mountField(
     resize()
   }
   const observer = new ResizeObserver(resize)
+  const onScroll = () => measureCalm(true)
   const onMotion = ({ matches }) => {
     reduce = matches
     if (reduce) {
@@ -776,6 +889,8 @@ export function mountField(
     document.addEventListener('visibilitychange', onVisibility)
     motion.addEventListener('change', onMotion)
     observer.observe(box)
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    document.fonts?.ready.then(() => measureCalm(true))
     resize()
   }
 
@@ -845,6 +960,7 @@ export function mountField(
         height: st.H,
         sub: st.sub,
         tune: { ...st.tune },
+        calm: st.calmT.slice(),
       }
     },
     destroy() {
@@ -852,12 +968,16 @@ export function mountField(
       if (raf) cancelAnimationFrame(raf)
       raf = 0
       observer.disconnect()
+      calmObserver.disconnect()
+      calmEls = []
+      document.removeEventListener('scroll', onScroll, { capture: true })
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       document.removeEventListener('visibilitychange', onVisibility)
       motion.removeEventListener('change', onMotion)
       releaseResources()
       canvas.classList.remove('ready')
+      canvas.classList.remove('mb-downsample')
     },
   }
 }
