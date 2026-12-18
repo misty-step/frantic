@@ -32,3 +32,15 @@ Let players with a public handle share a reusable friend invite by link or QR co
 Keep two kinds of film. The homepage trailer introduces Frantic and stays current as the game changes. Each notable release gets a permanent page under /releases with a date, short scannable notes, a link to the shipped source and a short film demonstrating the change. Publish smaller updates as text when that tells the whole story. Let readers share a specific update, follow a feed, or go straight to the game.
 
 Keep masters and editable files in a private archive, separate from public playback copies. Fetch only the chosen cut after a deliberate play action. Release pages work without accounts, and the notes remain readable if the movie fails.
+
+## Tour
+
+Pick Classic or Tour under Play solo. Classic keeps the clock. Tour gives you five different words and three shakes to beat each gig, with all the time you want. Play as a guest, leave at any point and pick up on this device. A shared tour opens an invitation. Starting over always asks before replacing an unfinished tour.
+
+Take a band of Copy Cats from the Opening Gig through the Midnight Set to a Headliner in each of eight cities. Celebrate halfway, then take a bow or keep playing Encore after city eight. See the headliner’s trick before shopping. Short Circuit silences short riffs, The Censor hides letters, The Quake moves the perimeter, Scorched Earth burns used tiles and The Heckler cancels shared words.
+
+Deal sixteen tiles from a Print Bag of 32. Keep your path on the board after playing a word. Pin up to four letters before shaking the rest back into the bag. Inspect what’s out and what’s waiting. Linked letters count in full, even across just two tiles. A star fills in a valid word. Invalid and repeated entries cost nothing.
+
+Build a score from the length of your word, the letters you trace, their special finishes and your bandmates in order. Reorder or sell up to five cats. Buy better Riffs, Hooks, Verses, Choruses or Anthems in a zine, choose a tile from a Type Pack or carry two single-use Cutouts. Earn extra cash for unused words and a dollar for every five saved, up to five dollars in interest.
+
+Keep finished tours in My games with the farthest city, best word and six-character tour code. Share a gig poster and challenge friends to replay the same tour from the beginning without giving away any words. Tour scores stay off Daily standings.

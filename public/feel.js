@@ -241,6 +241,13 @@ function soundCue(name, index) {
   }
 }
 
+// Instruments share the same voice limit, mute bus and gesture-unlocked context.
+export function perform(instrument) {
+  if (!sound || !ctx || document.hidden || ctx.state !== "running") return;
+  try {
+    instrument({ ctx, play, note, scuff, semitone, run, pulse, t: ctx.currentTime });
+  } catch {}
+}
 export function cue(name, index = 0) {
   if (typeof document !== "undefined" && document.hidden) return;
   pulse(name);

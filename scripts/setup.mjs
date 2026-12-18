@@ -67,6 +67,7 @@ try {
     "Watch trailer",
   ]);
   await tap("solo");
+  await tap("classic");
   await page.locator(".board-sizes").waitFor();
   assert.equal(await page.locator("[name=quake]").isVisible(), false);
   await snap("setup");

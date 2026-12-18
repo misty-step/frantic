@@ -143,6 +143,35 @@ export function records(sql, owner, cmd, now) {
   };
 
   // Personal notes from practice and private rooms never enter ranked queries.
+  if (type === "record" && cmd.kind === "tour") {
+    const { token, seed, city, gig, word, best, points, count, won } = cmd;
+    check(typeof token === "string" && /^[a-f0-9-]{36}$/.test(token));
+    check(typeof seed === "string" && /^[2-9A-HJ-NP-Z]{6}$/.test(seed));
+    check([city, gig, best, points, count].every(Number.isSafeInteger));
+    check(city >= 1 && city <= 1000000 && gig >= 1 && gig <= 3 && count >= 0 && count <= 15 * city);
+    check(
+      typeof word === "string" &&
+        /^[A-Z]{0,26}$/.test(word) &&
+        best >= 0 &&
+        best <= points &&
+        points <= 999999999999,
+    );
+    check(typeof won === "boolean" && (!won || city >= 8));
+    const ended = Number.isSafeInteger(cmd.ended) && cmd.ended > 0 ? Math.min(now, cmd.ended) : now;
+    sql.exec(
+      `INSERT OR IGNORE INTO runs
+      (owner,kind,token,starts,ends,points,count,longest,detail) VALUES(?,'tour',?,?,?,?,?,?,?)`,
+      owner,
+      token,
+      ended,
+      ended,
+      points,
+      count,
+      word.length,
+      JSON.stringify({ seed, city, gig, word, best, won }),
+    );
+    return { saved: true };
+  }
   if (type === "record") {
     const {
       kind,
@@ -198,7 +227,8 @@ export function records(sql, owner, cmd, now) {
   if (type === "history") {
     const stats = one(
       `SELECT count(*) AS games, coalesce(sum(count),0) AS words,
-      coalesce(max(CASE WHEN kind='daily' THEN points END),0) AS best FROM runs WHERE owner=? AND ends<=?`,
+      coalesce(max(CASE WHEN kind='daily' THEN points END),0) AS best,
+      max(CASE WHEN kind='tour' THEN json_extract(detail,'$.city') END) AS farthest FROM runs WHERE owner=? AND ends<=?`,
       owner,
       now,
     );

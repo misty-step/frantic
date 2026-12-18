@@ -28,3 +28,9 @@ Give friends a shared gig poster with two Copy Cats. Put the request count besid
 Give each player a pocket-sized invite poster in Friends. Pair their Copy Cat and @handle with a high-contrast QR code and one-tap sharing. Make the recipient’s next action clear, including when a request is pending or they already know each other. On Daily challenges keep the invitation compact, leave the play button in reach and send just one illustrated link.
 
 Give release notes the feel of a Frantic gig poster. Lead with the change a player can try. Pair each headline and short notes with a still from the film, a clear play button and its duration. Make dates and permanent links easy to scan. Keep the archive in the footer, below the fold. Play in a focused, captioned viewer sized for the device. Never displace the homepage trailer with an update.
+
+## Tour
+
+Make Play solo feel like a choice between two gig flyers. Keep the cover exactly as quick to scan. Give Tour a road atlas, ticket stubs, battered ink, a band of real Copy Cats and an unmistakable encore. Use city, gig, bandmate and Merch Table throughout. Keep the board upright, with crisp pips and borders for special finishes. Name each effect in the bag. Keep the score, target, words, shakes and live path close to your thumb. Let the band take the stage one cat at a time.
+
+Play the score like a song. Touch a tile and hear a pitch, retrigger it and get a drum fill, bring in each cat’s own instrument and land the total on a downbeat. Flash the matching letter or portrait as the numbers change. Tap to skip, trace the next word immediately or play at double or quadruple speed. Muting, gentler motion and touch preferences apply throughout. End with a poster featuring your band, stops and record score, with the best word kept private.

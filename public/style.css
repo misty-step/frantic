@@ -1832,3 +1832,44 @@ li strong {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+.solo-choice {
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  margin-top: 14px;
+  gap: 14px;
+  background: var(--cream);
+  color: var(--night);
+  border: 2px solid var(--night);
+  border-radius: 12px;
+  box-shadow: 0 4px var(--cut);
+  font-size: 14px;
+}
+.solo-choice.road {
+  background:
+    radial-gradient(#201fca 1px, transparent 1px) 0 0/6px 6px,
+    var(--violet);
+  color: white;
+}
+.solo-choice .avatar {
+  width: 62px;
+  height: 62px;
+  background: var(--lime);
+  border-radius: 50%;
+}
+.solo-choice span {
+  flex: 1;
+}
+.solo-choice b {
+  display: block;
+  font: 32px/1.1 var(--display);
+  text-transform: uppercase;
+}
+.solo-choice.road b {
+  color: var(--lime);
+}
+.solo-menu .tour-code {
+  margin: 16px auto 0;
+  display: flex;
+}

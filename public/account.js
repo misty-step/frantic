@@ -48,8 +48,12 @@ export function remember(room) {
     players: players.length,
     place: 1 + players.filter((p) => p.points > me.points).length,
   };
+  enqueue(entry);
+}
+
+export function enqueue(entry) {
   try {
-    save("pending." + token, JSON.stringify({ entry, key: accountKey() }));
+    save("pending." + entry.token, JSON.stringify({ entry, key: accountKey() }));
     flush();
   } catch {
     /* Local practice remains playable with storage disabled. */

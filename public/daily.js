@@ -280,11 +280,14 @@ export function dailyResult(r) {
 
 function gameRow(g) {
   const daily = g.kind === "daily";
-  const mode = daily
-    ? "Daily puzzle"
-    : g.kind === "party"
-      ? "Party · " + g.place + "/" + g.players
-      : "Practice";
+  const mode =
+    g.kind === "tour"
+      ? "Tour · City " + g.city
+      : daily
+        ? "Daily puzzle"
+        : g.kind === "party"
+          ? "Party · " + g.place + "/" + g.players
+          : "Practice";
   const day = daily
     ? stamp(g.day)
     : new Date(g.ends).toLocaleDateString("en-US", {
@@ -308,6 +311,10 @@ function gameRow(g) {
       "game-row",
       dayCode(g.day),
     );
+  if (g.kind === "tour")
+    return `<details class="past-game"><summary class="game-row">${icon("bolt")}${title}${score}${icon("chevron", 16)}</summary>
+    <small>${g.won ? "Tour complete · " : ""}Gig ${g.gig} · Best word ${esc(g.word || "—")} · ${g.best} pts</small>
+    ${btn("tour-link", "Replay " + esc(g.seed), "text", `data-seed="${esc(g.seed)}"`)}</details>`;
   const settings =
     (g.mode === "dibs" ? "First Dibs" : "Classic") +
     " · " +
@@ -340,7 +347,7 @@ export function games(page = 0) {
       const saved = await flush();
       return { ...(await request("history", { page })), saved };
     },
-    ({ who, items, active, streak, games, words, best, saved, requests }) => {
+    ({ who, items, active, streak, games, words, best, farthest, saved, requests }) => {
       currentProfile = who;
       playerPanel(
         "games",
@@ -385,7 +392,9 @@ export function games(page = 0) {
           ) +
           '<div class="daily-caption">Daily best · ' +
           best +
-          " pts</div>" +
+          " pts" +
+          (farthest ? "<br>Tour best · City " + farthest : "") +
+          "</div>" +
           (!saved ? "<p>Some rounds are waiting to sync.</p>" : "") +
           active
             .map(({ day }) =>

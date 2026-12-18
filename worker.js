@@ -240,7 +240,11 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/media/")) return filmResponse(request, env.FILMS);
     if (url.pathname.startsWith("/releases")) return releaseResponse(request);
-    if (url.pathname.startsWith("/s/") || url.pathname.startsWith("/i/"))
+    if (
+      url.pathname.startsWith("/tour/") ||
+      url.pathname.startsWith("/s/") ||
+      url.pathname.startsWith("/i/")
+    )
       return sharedPage(request, env, ctx);
     if (url.pathname.startsWith("/trailer/")) return trailer(request, env.ASSETS);
     if (url.pathname === "/api/health") {

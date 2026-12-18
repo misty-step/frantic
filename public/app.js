@@ -226,6 +226,49 @@ async function enter(type, name, code = "", savedKey, choice = {}) {
   receive(room, t);
   schedule();
 }
+let tour, tourStyles;
+async function openTour(id, button) {
+  if (id === "tour-link" && r?.phase === "reveal") quit();
+  if (tour && !r) return tour.action(id, button, quit);
+  const session = activeSession;
+  tourStyles ??= new Promise((resolve, reject) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "/tour.css";
+    css.onload = resolve;
+    css.onerror = () => {
+      tourStyles = null;
+      css.remove();
+      reject(new Error("Couldn’t load Tour. Try again."));
+    };
+    document.head.append(css);
+  });
+  const [module] = await Promise.all([import("./tour.js"), tourStyles]);
+  if (session !== activeSession || r) return;
+  tour = module;
+  return tour.action(id, button, quit);
+}
+function soloMenu() {
+  popup(
+    "Play solo",
+    btn(
+      "classic",
+      avatar(4) + "<span><b>Classic</b>Beat the clock.</span>" + icon("arrow"),
+      "solo-choice",
+    ) +
+      btn(
+        "tour-start",
+        avatar(0) +
+          "<span><b>Tour</b>" +
+          (get("tour.active") ? "Resume your tour." : "Build your band. No clock.") +
+          "</span>" +
+          icon("arrow"),
+        "solo-choice road",
+      ) +
+      btn("tour-code", icon("join", 16) + "Enter tour code", "text tour-code"),
+    "solo-menu",
+  );
+}
 let draft;
 function settings(s, solo) {
   draft = structuredClone(s);
@@ -327,13 +370,18 @@ async function action(id, button) {
     return dailyAction(id, button, r, enterDaily, preferences);
   if (id === "help") return how();
   if (id === "trailer") return openTrailer(enabled);
-  if (id === "prefs") return preferences(!r || !!button.closest(".player-sheet"));
+  if (id === "prefs")
+    return preferences(
+      !document.body.classList.contains("on-tour") && (!r || !!button.closest(".player-sheet")),
+    );
   if (id === "sound") {
     sound(!enabled);
     return;
   }
   if (id === "host" || id === "join") return entry(id);
-  if (id === "solo") {
+  if (id === "solo" && !r) return soloMenu();
+  if (id.startsWith("tour-")) return openTour(id, button);
+  if (id === "classic" || id === "solo") {
     const gen = activeSession;
     await load();
     if (gen !== activeSession || r?.code) return;
@@ -569,5 +617,9 @@ if (code && /^[A-Z0-9]{4}$/.test(code)) {
       if (modal.open && !r) preview();
     });
   } else preview();
+} else if (params.has("tour") || location.pathname.startsWith("/tour/")) {
+  openTour(params.get("tour") === "resume" ? "tour-resume" : "tour-link").catch((err) =>
+    toast(message(err)),
+  );
 }
 load().catch(() => {});

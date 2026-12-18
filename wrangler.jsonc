@@ -12,6 +12,7 @@
       "/api/*",
       "/trailer/*",
       "/s/*",
+      "/tour/*",
       "/i/*",
       "/releases",
       "/releases/*",

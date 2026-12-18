@@ -1,0 +1,196 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { mkdir } from "node:fs/promises";
+import { solve, common } from "../public/rules.js";
+import { preview, letters } from "../public/tour-engine.js";
+const base = process.argv[2] || "http://localhost:8792";
+assert.equal(new URL(base).hostname, "localhost");
+const out = process.env.FRANTIC_EVIDENCE || "../tour-qa";
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const errors = [];
+async function check(phone, theme) {
+  const label = (phone ? "phone" : "desktop") + "-" + theme;
+  const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 860 };
+  const dir = out + "/" + label;
+  await mkdir(dir, { recursive: true });
+  const ctx = await browser.newContext({
+    viewport,
+    isMobile: phone,
+    hasTouch: phone,
+    colorScheme: theme,
+    recordVideo: process.env.FRANTIC_VIDEO ? { dir, size: viewport } : undefined,
+  });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  p.on("requestfailed", (r) => errors.push(r.url() + " " + r.failure().errorText));
+  p.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.status() + " " + r.url());
+  });
+  const pause = (ms) => p.waitForTimeout(ms);
+  const shot = async (name) => {
+    await pause(300);
+    await p.screenshot({ path: dir + "/" + name + ".png" });
+    const overflow = await p.evaluate(() =>
+      Array.from(document.querySelectorAll("body,main,dialog[open],.tour-gig,.merch")).map(
+        (e) => e.scrollWidth - e.clientWidth,
+      ),
+    );
+    assert(Math.max(...overflow) <= 0, name + " overflow " + overflow);
+  };
+  const click = async (name, i = 0) =>
+    p
+      .locator('[data-action="' + name + '"]:visible')
+      .nth(i)
+      .click();
+  const t = (name, i) => click("tour-" + name, i);
+  const state = () => p.evaluate(() => JSON.parse(localStorage.getItem("frantic.tour.active")));
+  async function swipe(path) {
+    const pts = await p.locator(".gig-board:not(.old-stage) button").evaluateAll((cells) =>
+      cells.map((b) => {
+        const r = b.getBoundingClientRect();
+        return [r.left + r.width / 2, r.top + r.height / 2];
+      }),
+    );
+    await p.mouse.move(...pts[path[0]]);
+    await p.mouse.down();
+    for (const i of path.slice(1)) await p.mouse.move(...pts[i], { steps: 4 });
+    await p.mouse.up();
+  }
+  try {
+    await p.addInitScript(() =>
+      Object.defineProperty(navigator, "share", {
+        value: async ({ url }) => {
+          window.shared = url;
+        },
+      }),
+    );
+    await p.goto(base, { waitUntil: "networkidle" });
+    await shot("cover");
+    assert((await p.locator("footer").boundingBox()).y >= viewport.height);
+    assert(
+      await p.evaluate(
+        () => document.querySelector(".home").getBoundingClientRect().bottom <= innerHeight,
+      ),
+    );
+    await click("solo");
+    await shot("choice");
+    await t("start");
+    await p.locator(".gig-board").waitFor();
+    await p.getByRole("button", { name: "Echo Cat", exact: true }).waitFor();
+    const initial = await state();
+    await shot("stage");
+    await t("pin");
+    await p.locator(".gig-tile").nth(0).click();
+    await shot("pin");
+    await t("shake");
+    await pause(500);
+    assert.equal((await state()).board[0].id, initial.board[0].id);
+    for (let j = 0; j < 6; j++) {
+      const s = await state();
+      if (s.phase === "shop") break;
+      const choices = [...solve(letters(s))]
+        .filter(([w]) => common(w) && !s.words.includes(w))
+        .map(([word, path]) => ({ word, path, score: preview(s, path)?.total }))
+        .filter((x) => x.score)
+        .sort((a, b) => b.score - a.score);
+      const best = (j === 0 && choices.find((x) => x.word.length === 4)) || choices[0];
+      console.log(label, s.seed, best.word, best.score);
+      await swipe(best.path);
+      await pause(210);
+      if (!j) await shot("cascade");
+      await p.locator(".console.scoring").waitFor({ state: "detached" });
+    }
+    await shot("shop");
+    const store = await state();
+    assert.equal(store.phase, "shop");
+    await t("offer", 0);
+    await shot("offer");
+    await t("buy");
+    await t("cat", 1);
+    await t("left");
+    assert.equal((await state()).band[1].id, 0);
+    await t("offer", 5);
+    await shot("pack");
+    await t("buy", 0);
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal((await state()).bag.length, 33);
+    const before = await state();
+    await p.waitForLoadState("networkidle");
+    await pause(600);
+    await p.reload({ waitUntil: "networkidle" });
+    await p.locator(".merch").waitFor();
+    assert.deepEqual(await state(), before);
+    await t("next");
+    await pause(550);
+    const gig2 = await state();
+    assert.equal(gig2.gig, 2);
+    await p.waitForLoadState("networkidle");
+    await pause(600);
+    await p.reload({ waitUntil: "networkidle" });
+    await p.locator(".gig-board").waitFor();
+    assert.deepEqual(await state(), gig2);
+    await shot("second");
+    await t("bag");
+    await shot("bag");
+    await click("close");
+    await t("menu");
+    await t("share");
+    await p.waitForFunction(() => !!window.shared);
+    const url = await p.evaluate(() => window.shared);
+    assert(url.includes("/tour/" + initial.seed + "-1-" + gig2.best + "-"));
+    await t("leave");
+    await click("solo");
+    await t("start");
+    await p.locator(".gig-board").waitFor();
+    assert.deepEqual(await state(), gig2);
+    await p.waitForLoadState("networkidle");
+    await pause(600);
+    await p.goto(url, { waitUntil: "networkidle" });
+    await p.locator(".tour-poster").evaluate((img) => img.decode());
+    await shot("invite");
+    assert.deepEqual(await state(), gig2);
+    await t("new");
+    await t("replace");
+    await p.locator(".gig-board").waitFor();
+    assert.deepEqual((await state()).board, initial.board);
+    await t("menu");
+    await t("end");
+    await t("bow");
+    await shot("final");
+    await t("leave");
+    if (new URL(base).hostname === "localhost") {
+      await click("games");
+      await p.locator(".past-game").first().waitFor();
+      await p.locator(".past-game summary").first().click();
+      await shot("history");
+      assert((await p.locator("dialog").innerText()).includes(initial.seed));
+    }
+    await p.waitForLoadState("networkidle");
+    await pause(500);
+    console.log("PASS", label, errors);
+  } catch (e) {
+    await p.screenshot({ path: dir + "/error.png" });
+    console.log(errors);
+    throw e;
+  } finally {
+    await ctx.close();
+  }
+}
+try {
+  for (const [phone, theme] of [
+    [true, "light"],
+    [false, "dark"],
+    [true, "dark"],
+    [false, "light"],
+  ]) {
+    await check(phone, theme);
+    if (process.env.QUICK) break;
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}
