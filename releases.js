@@ -2,6 +2,25 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "big-board",
+    date: "2026-12-18",
+    title: "Saturdays get nine more tiles",
+    summary:
+      "Look for the Big Board stamp on the Daily puzzle. You get a 5×5 board, the same two minutes and one shot at the leaderboard.",
+    source: "a83caa27bae94d4a22f26d07ca1bd293ecc9c39e",
+    version: "v1.0.0",
+    notes: [
+      [
+        "Check the board before you start",
+        "Saturday brings the bigger hunt. The rest of the week stays 4×4. Everyone plays the same board for a given date.",
+      ],
+      [
+        "See what you found and missed",
+        "Both counts sit beside your score. In a room, shared words count once for the group. Tap Missed to replay a word you overlooked.",
+      ],
+    ],
+  },
+  {
     slug: "daily-reminders",
     date: "2026-12-18",
     title: "A fix for missed Daily reminders",
