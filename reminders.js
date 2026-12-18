@@ -14,6 +14,10 @@ export function initReminders(sql) {
       endpoint TEXT NOT NULL UNIQUE, zone TEXT NOT NULL, time TEXT NOT NULL,
       due INTEGER NOT NULL, last TEXT, retries INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS daily_keys(
+      device TEXT PRIMARY KEY REFERENCES reminders(device) ON DELETE CASCADE,
+      p256dh TEXT NOT NULL, auth TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS score_devices(
       device TEXT PRIMARY KEY REFERENCES reminders(device) ON DELETE CASCADE, since INTEGER NOT NULL,
       p256dh TEXT NOT NULL, auth TEXT NOT NULL
@@ -160,7 +164,7 @@ function checkKeys({ p256dh, auth } = {}) {
 }
 
 // Test only the signed-in player's saved subscription. Daily-only subscriptions
-// supply their encryption keys for this request without enrolling in score alerts.
+// need no score enrollment, and testing never edits the saved subscription.
 async function testPush({ sql, kv }, owner, { device, endpoint, keys, testId }, send) {
   const registered = () =>
     first(
@@ -204,6 +208,22 @@ export async function reminder(db, proof, cmd, send = fetch) {
   if (cmd.type === "testPush") return testPush(db, owner, cmd, send);
   if (cmd.type === "reminder") {
     const publicKey = (await signingKeys(kv)).public;
+    // A returning browser can fill in missing keys, never recreate a disabled
+    // subscription or overwrite a newer endpoint, schedule or score preference.
+    if (cmd.keys && pushUrl(endpoint)) {
+      checkKeys(cmd.keys);
+      sql.exec(
+        `INSERT OR IGNORE INTO daily_keys(device,p256dh,auth)
+         SELECT device,?,? FROM reminders WHERE device=? AND owner=? AND endpoint=?
+         AND NOT EXISTS (SELECT 1 FROM score_devices WHERE device=?)`,
+        cmd.keys.p256dh,
+        cmd.keys.auth,
+        device,
+        owner,
+        endpoint,
+        device,
+      );
+    }
     const current = first(
       sql,
       `SELECT time,zone,due FROM reminders WHERE device=? AND owner=?`,
@@ -230,7 +250,7 @@ export async function reminder(db, proof, cmd, send = fetch) {
     const scores = cmd.scores === true;
     check(daily || scores, "Choose which notifications to receive.");
     const { p256dh, auth } = cmd.keys || {};
-    if (scores) checkKeys({ p256dh, auth });
+    checkKeys({ p256dh, auth });
     calendar(zone);
     const next = nextTime(Date.now(), time, zone);
     const due = daily ? next : NO_TIMER;
@@ -268,7 +288,9 @@ export async function reminder(db, proof, cmd, send = fetch) {
         time,
         due,
       );
-      if (scores)
+      // A dual subscription already stores its keys with the score opt-in.
+      if (scores) {
+        sql.exec("DELETE FROM daily_keys WHERE device=?", device);
         sql.exec(
           `INSERT INTO score_devices VALUES(?,?,?,?)
         ON CONFLICT(device) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,
@@ -278,15 +300,50 @@ export async function reminder(db, proof, cmd, send = fetch) {
           p256dh,
           auth,
         );
-      else sql.exec("DELETE FROM score_devices WHERE device=?", device);
+      } else {
+        sql.exec("DELETE FROM score_devices WHERE device=?", device);
+        sql.exec("INSERT OR REPLACE INTO daily_keys VALUES(?,?,?)", device, p256dh, auth);
+      }
     });
   }
   await schedule(db);
   return { enabled: cmd.type === "setReminder" };
 }
 
-// Existing Daily reminders are empty signals. Only an explicit score opt-in
-// registers encryption keys and enables a personalized notification.
+// Include pre-upgrade dual subscriptions without changing score consent.
+function dailyKeys(sql, device) {
+  return first(
+    sql,
+    `SELECT p256dh,auth FROM score_devices WHERE device=?
+    UNION ALL SELECT p256dh,auth FROM daily_keys WHERE device=? LIMIT 1`,
+    device,
+    device,
+  );
+}
+
+// Push services may echo capability URLs or tokens. Keep a short diagnostic,
+// not credentials, and never let a body read failure change retry policy.
+async function rejection(response, endpoint) {
+  let detail = "";
+  let reader;
+  try {
+    reader = response.body?.getReader();
+    if (reader) {
+      const { value } = await reader.read();
+      detail = new TextDecoder()
+        .decode(value?.subarray(0, 512))
+        .replaceAll(endpoint, "[endpoint]")
+        .replace(/https?:\/\/[^\s"]+|[\w=-]{32,}/gi, "[redacted]")
+        .replace(/[\x00-\x1f]/g, " ");
+    }
+  } catch {
+    detail = "unreadable body";
+  } finally {
+    await reader?.cancel().catch(() => {});
+  }
+  console.warn("Push returned", response.status, detail);
+}
+
 async function post(send, endpoint, auth, body, ttl, urgency = "normal") {
   try {
     const result = await send(endpoint, {
@@ -298,12 +355,13 @@ async function post(send, endpoint, auth, body, ttl, urgency = "normal") {
         Urgency: urgency,
         ...(body.length
           ? { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }
-          : { Topic: "frantic-daily" }),
+          : {}),
       },
       body,
       signal: AbortSignal.timeout(6000),
     });
-    await result.body?.cancel();
+    if (result.status < 200 || result.status >= 300) await rejection(result, endpoint);
+    else await result.body?.cancel();
     return result.status;
   } catch (e) {
     console.warn("Push connection failed", e.name);
@@ -327,11 +385,25 @@ export async function deliver(db, send = fetch, clock = Date.now) {
     for (const row of due) {
       const origin = new URL(row.endpoint).origin;
       const auth = await authorization(kv, origin, clock());
+      const keys = dailyKeys(sql, row.device);
+      // Old daily-only rows have no keys until the browser returns. Keep
+      // their empty wake-up signal; never send an unencrypted JSON payload.
+      let body = new Uint8Array();
+      if (keys) {
+        try {
+          body = await encryptPush(keys, { daily: true });
+        } catch {
+          console.warn("Invalid Daily subscription keys");
+          body = null;
+        }
+        const current = dailyKeys(sql, row.device);
+        if (current?.auth !== keys.auth || current.p256dh !== keys.p256dh) continue;
+      }
       const { date, midnight } = calendar(row.zone);
       const now = clock(),
         day = date(now);
       const next = nextTime(now, row.time, row.zone);
-      // Claim before the network await. Re-read after signing in case the user
+      // Claim before the network await. Re-read after crypto in case the user
       // disabled, changed the time or began today's puzzle in the meantime.
       const claimed = first(
         sql,
@@ -346,6 +418,7 @@ export async function deliver(db, send = fetch, clock = Date.now) {
       );
       if (
         !claimed ||
+        !body ||
         row.last === day ||
         date(row.due) !== day ||
         now - row.due > 3600000 ||
@@ -356,10 +429,10 @@ export async function deliver(db, send = fetch, clock = Date.now) {
         send,
         row.endpoint,
         auth,
-        new Uint8Array(),
+        body,
         Math.min(3600, Math.ceil((midnight(now) - now) / 1000)),
+        "high",
       );
-      if (status >= 300) console.warn("Push returned", status);
       const match = [row.device, row.endpoint, next];
       if (status === 404 || status === 410)
         sql.exec("DELETE FROM reminders WHERE device=? AND endpoint=? AND due=?", ...match);

@@ -66,6 +66,8 @@ node scripts/friends.mjs http://localhost:8787
 node scripts/invites.mjs http://localhost:8787
 ```
 
+The reminder tests also replay seeded consent changes and overlapping alarms with Tear’s standalone property runner. Its optional Effect integration is unused; npm keeps Parlor’s Effect version.
+
 Set `CHROME_PATH` to use an existing Chromium executable. Set `FRANTIC_VIDEO=1` to record the main walkthrough with Playwright's ffmpeg. The smoke run plays three 30-second rounds, including real touch events, reconnection, shared and unique words, rematch and host transfer. Pass `--quick` for one round or `--large` to play on a 6 × 6 board with a six-letter minimum. The variant run plays First Dibs for a minute with all extras. Both create disposable rooms on the chosen origin and leave them after success. The setup walkthrough checks phone layout, the cat timer, solo settings and grouped missed words. The party walkthrough checks 24 unique cats, a full round with two browsers and 22 additional guest sessions, last-seat recovery and a 24-way clash.
 
 The daily and account walkthroughs create ranked attempts only against a local Worker. They check scores, guest recovery, the native share payload and metadata, and sign-in across isolated browser profiles with a virtual authenticator. Use localhost for passkeys. The dev script preserves the local origin for WebAuthn.
@@ -77,7 +79,7 @@ The friends walkthrough uses two local test accounts and opts one disposable bro
 ## How it works
 
 - Passkeys use SimpleWebAuthn with required device verification, a discoverable credential and single-use challenges. Signed-in requests require a 30-day, secure HttpOnly session cookie plus a matching account selector. Stored session tokens are hashed. Sign-out revokes the current session. The registered account keeps its original ledger owner.
-- The Ledger generates a Web Push signing key once and keeps it in Durable Object storage. Its alarm checks Daily completions, including expired clocks, and sends signed pushes. A reminder uses an empty signal. Score alerts encrypt the date, handle and points per device using [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html).
+- The Ledger generates a Web Push signing key once and keeps it in Durable Object storage. Its alarm checks Daily completions, including expired clocks, and sends signed pushes. Daily reminders, tests and score alerts use the device’s subscription keys to encrypt their payloads. An older Daily-only subscription keeps its empty wake-up signal until the next signed-in visit supplies the missing keys. Encryption follows [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html).
 - Opening Share score issues a random, reusable link to a completed score. Anyone with the link can see the date, cat, points, word count, longest length and streak. The Worker generates Open Graph metadata and renders a PNG with resvg. Run `node scripts/tickets.mjs` after changing portraits or the wordmark.
 
 - A separate SQLite Durable Object stores the shared daily puzzles, account digests and runs. The first start freezes the board and settings for the date. The server checks every daily path and deadline. Only completed daily attempts enter the rankings, with the top 25 and your own place shown. The client queues unranked practice and party summaries on reveal and retries on reconnect. Those summaries never contribute to leaderboard points.

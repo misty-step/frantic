@@ -1,6 +1,6 @@
 import { $, popup, modal, icon, esc, get, save, toast } from "./ui.js";
 import { avatar } from "./avatars.js";
-import { request } from "./account.js";
+import { isMember, request } from "./account.js";
 import { cue } from "./feel.js";
 
 function bytes(key) {
@@ -15,6 +15,23 @@ const denied =
 // Keep the same registration scope and subscription, but explicitly upgrade
 // older workers that interpret every unfamiliar push as a Daily reminder.
 const workerUrl = new URL("/daily-worker.js?v=2", location.origin).href;
+
+// Repair older daily-only subscriptions on the next visit. Read only an
+// existing grant: no permission prompt, new subscription or schedule change.
+async function restoreKeys() {
+  const device = get("pushDevice");
+  if (!device || !isMember() || get("pushKeysSaved") === device) return;
+  const reg = await navigator.serviceWorker?.getRegistration();
+  const sub = await reg?.pushManager?.getSubscription();
+  if (!sub) return;
+  const { enabled } = await request("reminder", {
+    device,
+    endpoint: sub.endpoint,
+    keys: sub.toJSON().keys,
+  });
+  if (enabled) save("pushKeysSaved", device);
+}
+restoreKeys().catch(() => {}); // Retry on a later visit if offline.
 
 function wireTest(panel, device, sub, reg) {
   const button = $(".test-push", panel);
@@ -185,8 +202,9 @@ export async function reminders(back) {
             endpoint: next.endpoint,
             daily: daily.checked,
             scores: scores.checked,
-            keys: scores.checked ? next.toJSON().keys : undefined,
+            keys: next.toJSON().keys,
           });
+          save("pushKeysSaved", device);
         } else {
           await request("disableReminder", { device });
           await sub?.unsubscribe().catch(() => {});

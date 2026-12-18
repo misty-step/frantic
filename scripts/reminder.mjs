@@ -63,7 +63,12 @@ try {
   await shot("reminder");
   const time = await p.evaluate(() => new Date(Date.now() + 125000).toTimeString().slice(0, 5));
   await p.locator("#notify-at").fill(time);
+  const saving = p.waitForRequest(
+    (r) => r.url().endsWith("/api/account") && r.postDataJSON()?.type === "setReminder",
+  );
   await p.locator(".reminder-controls .primary").click();
+  const saved = (await saving).postDataJSON();
+  assert(saved.daily && !saved.scores && saved.keys?.p256dh && saved.keys.auth);
   await Promise.race([settings(), p.locator(".reminder-controls .error:not(:empty)").waitFor()]);
   if (await p.locator(".reminder-controls .error:not(:empty)").count())
     throw new Error(await p.locator(".error").innerText());
@@ -97,12 +102,14 @@ try {
     notification = await p.evaluate(async () => {
       const r = await navigator.serviceWorker.ready;
       const [n] = await r.getNotifications({ tag: "frantic-daily" });
-      return n && [n.title, n.body, n.tag];
+      return n && [n.title, n.body, n.tag, n.data];
     });
   }
   assert(notification, "Expected a browser notification");
   console.log("Received", notification, new Date().toISOString());
+  assert.equal(notification[0], "Frantic Daily");
   assert.equal(notification[2], "frantic-daily");
+  assert.equal(notification[3], "daily");
   await p.locator(".disable-reminder").click();
   await settings();
   assert.equal(
