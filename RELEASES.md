@@ -9,13 +9,13 @@ A visitor deciding whether to play and a returning player looking for changes ha
 | `/releases/<slug>` | How does this update work? | A shareable article, concrete steps, source link and a 30–60 second film for substantial updates. | Keep the URL stable. Correct errors in place and date substantive corrections. |
 | `/releases.xml` | How can I keep up? | An RSS item with the article URL as its permanent ID. | The same catalog publishes the page and feed together. |
 
-Frantic’s homepage shows why shared words cancel. The Friends film follows one score from a challenge to a rematch. Each film has one job. A small change can ship as text alone.
+Frantic’s homepage shows why shared words cancel. The Friends film follows one score from a challenge to a rematch. The Tour film follows a solo run to Brooklyn. Its QR code and article link open the same tour shown in the film. Each film has one job. A small change can ship as text alone.
 
 ## Make the next one
 
 1. Start with a verified release and the last published milestone. Read the change history, play the shipped flow, and write one sentence explaining what a person can now do. Capture the source revision, date, actual entry point and an outcome that can be shown on screen.
 2. Write the article first. Front-load the three most useful changes. Say where to tap, what happens next, and any limits that affect a player. Keep the rest available to readers who skip the film.
-3. Choose one story. Open on the payoff, demonstrate the new action, show its consequence, and end with one invitation. For Frantic, show two friends on the same board and carry the same names, portraits and scores through every shot. Use demo accounts, never real private sessions. Route example codes to a safe public destination and label them.
+3. Choose one story. Open on the payoff, demonstrate the new action, show its consequence, and end with one invitation. Keep a consistent cast and scores throughout. For a solo run, use one replayable code from opening move to curtain call. Use demo accounts, never real private sessions. Route example codes to a safe public destination and label them.
 4. Capture the running product. Record clean shots and keep the source assets and exact revision. Animate the interaction, let important text hold, and give each product its own typography, palette, motion and sound. Cut a 16:9 and a 9:16 composition from the same timeline. Check both muted and with sound.
 5. Export 1080p masters, lighter fast-start H.264/AAC MP4s, a legible still for each orientation, a wide social preview, timed WebVTT captions and an editable project with its assets, licenses and render instructions. Keep a human-readable copy of the notes. Check the archive renders on a clean machine.
 6. Watch both cuts on a phone-sized and desktop screen. Test sound, captions, seeking, close and return, slow connections, readable notes without scripts and a failed-video path. An independent viewer should be able to tell you what changed and how to try it. Verify the QR destination from the compressed export.
@@ -56,6 +56,7 @@ The private manifest records the bucket, key, original filename, byte count and 
 | --- | --- |
 | Copy Cats | `launch/manifest-571d0f27c95bb7c5.json` |
 | The Friends Update | `friends/manifest-a2e980f72735e133.json` |
+| Frantic goes on Tour | `tour/manifest-425c8b5891271120.json` |
 
 ```sh
 npx wrangler r2 object get frantic-release-archive/friends/manifest-a2e980f72735e133.json --remote --file friends.json

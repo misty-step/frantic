@@ -39,6 +39,15 @@ test("published releases are unique, ordered and link to real assets", async () 
   assert.equal(releaseResponse(request("/releases", { method: "POST" })).status, 405);
 });
 
+test("the Tour film opens its playable board and keeps subsecond timing out of the label", async () => {
+  const html = await releaseResponse(request("/releases/tour")).text();
+  assert(html.includes('href="/?tour=FRANTC">Play Tour'));
+  assert(html.includes("Watch <b>0:38</b>"));
+  assert(html.includes('data-track="/films/tour.en.vtt"'));
+  const friends = await releaseResponse(request("/releases/friends")).text();
+  assert(friends.includes('href="/?daily=1">Play Daily'));
+});
+
 test("no public route can look up a private or unpublished object", async () => {
   for (const file of [
     "friends/source.zip",

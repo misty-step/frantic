@@ -2,6 +2,46 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "tour",
+    date: "2026-12-17",
+    title: "Frantic goes on Tour",
+    summary:
+      "Your band runs on words. Hire a crew of Copy Cats and play your way from Seattle to a sold-out show in Brooklyn.",
+    source: "016188dda34a88b3066c77e67d2d537ee549a1f4",
+    play: { href: "/?tour=FRANTC", label: "Play Tour" },
+    film: {
+      wide: "wide-2561eb2fd599d0b7.mp4",
+      vertical: "vertical-585bb31cad4d3694.mp4",
+      seconds: 38.4,
+    },
+    notes: [
+      [
+        "Play five words per gig, with no clock",
+        "Choose Play solo, then Tour. Hit the target before you run out of words. Pin letters you like and shake the rest up to three times.",
+      ],
+      [
+        "Build a band at the Merch Table",
+        "Echo Cat plays the first and last tiles twice. Hire Quake Cat and every shake boosts your multiplier. Rearrange up to five cats to get more out of each word.",
+      ],
+      [
+        "Face eight headliners across eight cities",
+        "Check the skyline on your ticket and look for the headliner’s badge. That flaming skull means Scorched Earth. The first and last spaces of every word burn out for the rest of the gig.",
+      ],
+      [
+        "Take the stage for an Encore",
+        "Clear all three gigs in Brooklyn to unlock Encore. Take a bow or keep touring as the targets climb.",
+      ],
+      [
+        "Play the tour from the film",
+        "Use code FRANTC under Play solo to start with the same board, bag, shops and headliners. Send a friend your poster to see how far they get.",
+      ],
+      [
+        "Change the set",
+        "Open Tour setup for 4×4, 5×5 or 6×6 boards. Switch on Remix to start with special tiles and higher targets.",
+      ],
+    ],
+  },
+  {
     slug: "friends",
     date: "2026-12-17",
     title: "The Friends Update",
@@ -138,7 +178,7 @@ function feed() {
  <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
  <title>Frantic release notes</title><link>${host}/releases</link>
  <atom:link href="${host}/releases.xml" rel="self" type="application/rss+xml"/>
- <description>New ways to play Frantic with friends.</description>
+ <description>New ways to play Frantic solo and with friends.</description>
  ${releases
    .map(
      (
@@ -157,7 +197,8 @@ const rss =
 function poster(r) {
   const film = r.film;
   if (!film) return "";
-  const duration = Math.floor(film.seconds / 60) + ":" + String(film.seconds % 60).padStart(2, "0");
+  const seconds = Math.round(film.seconds);
+  const duration = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
   return `<a class="screen" href="/media/${r.slug}/${film.wide}" data-vertical="/media/${r.slug}/${film.vertical}" data-title="${esc(r.title)}" data-track="/films/${r.slug}.en.vtt" aria-label="Watch ${esc(r.title)} · ${duration}">
  <img src="/films/${r.slug}.jpg" alt="" width="1200" height="675"/>
  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor"/></svg>Watch <b>${duration}</b></span></a>`;
@@ -171,6 +212,7 @@ function article(r, detail) {
     timeZone: "UTC",
   });
   const title = esc(r.title);
+  const play = r.play ?? { href: "/?daily=1", label: "Play Daily" };
   return `<article data-release="${r.slug}" class="entry${detail ? " detail" : ""}${r.film ? "" : " text-only"}">
  <div class="byline"><time datetime="${r.date}">${stamp}</time>
  <a class="source" href="${source(r)}" target="_blank" rel="noopener noreferrer">${r.version || "Source"} ↗</a></div>
@@ -183,7 +225,7 @@ function article(r, detail) {
    )
    .join("")}</ul>
  <div class="row">
- ${detail ? `<a class="read" href="/?daily=1">Play Daily ${arrow}</a>` : `<a class="read" href="${path(r)}" aria-label="Full notes for ${title}">Full notes ${arrow}</a>`}
+ ${detail ? `<a class="read" href="${esc(play.href)}">${esc(play.label)} ${arrow}</a>` : `<a class="read" href="${path(r)}" aria-label="Full notes for ${title}">Full notes ${arrow}</a>`}
  <button class="share-note" data-link="${path(r)}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11v9h14v-9M12 3v12M7 8l5-5 5 5"/></svg>Share</button>
  </div></div></article>`;
 }

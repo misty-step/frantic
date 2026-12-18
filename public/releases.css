@@ -170,6 +170,9 @@ time {
   font: 22px/1 var(--display);
   text-transform: uppercase;
 }
+[data-release="tour"] .screen span {
+  inset: 7% 4% auto auto;
+}
 [data-release="launch"] .screen span {
   left: auto;
   right: 4%;

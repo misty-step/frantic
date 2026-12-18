@@ -69,6 +69,11 @@ try {
         path.replace(origin, "https://frantic.mistystep.io"),
       );
       assert.equal(videos.size, before);
+      if (entry.play) {
+        const play = page.locator("article .read");
+        assert.equal(await play.getAttribute("href"), entry.play.href);
+        assert.equal((await play.textContent()).trim(), entry.play.label);
+      }
       await shot(entry.slug);
       await page.locator(".share-note").click();
       if (mobile) assert.deepEqual(await page.evaluate(() => window.sent), { url: path });
