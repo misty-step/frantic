@@ -141,6 +141,13 @@ try {
   await wait(550);
   await clearGig();
   await shot("headliner");
+  const issue = p.locator(".offer.zine").first();
+  const level = await issue.locator("small").innerText();
+  await issue.tap();
+  await tap("tour-buy");
+  assert(await issue.isDisabled());
+  assert.equal(await issue.locator("small").innerText(), level);
+  await shot("sold");
   assert.match(await p.locator(".trade .primary").innerText(), /Play The Heckler/i);
   await p.locator(".claims summary").tap();
   await shot("preview");

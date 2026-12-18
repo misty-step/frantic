@@ -685,7 +685,7 @@ function shop() {
                 : tier(s, id).name + " zine";
         const fine =
           type === "zine"
-            ? id + (id === 7 ? "+" : "") + " letters · Lv " + (tier(s, id).level + 1)
+            ? id + (id === 7 ? "+" : "") + " letters · Lv " + (tier(s, id).level + (sold ? 0 : 1))
             : type === "pack"
               ? "Pick 1 of 3"
               : type === "cut"
