@@ -690,6 +690,20 @@
     min-height: 40px;
   }
 }
+@media (max-width: 799px) and (max-height: 610px) {
+  .on-tour header {
+    padding-block: env(safe-area-inset-top) 0;
+  }
+  .tour-gig {
+    gap: 4px;
+  }
+  .tour-gig .venue {
+    padding-block: 4px;
+  }
+  .tour-gig .gig-meter {
+    height: 4px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .on-tour * {
     animation: none !important;

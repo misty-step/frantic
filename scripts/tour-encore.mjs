@@ -129,7 +129,10 @@ try {
           return [r.left + r.width / 2, r.top + r.height / 2];
         }),
       );
-      if (x.gig === 3) await shot("boss" + x.city);
+      if (x.gig === 3) {
+        await p.locator(".gig-boss.live > svg").waitFor();
+        await shot("boss" + x.city);
+      }
       await p.mouse.move(...pts[x.path[0]]);
       await p.mouse.down();
       for (const i of x.path.slice(1)) await p.mouse.move(...pts[i]);

@@ -83,6 +83,13 @@ async function check(phone, theme) {
     await p.getByRole("button", { name: "Echo Cat", exact: true }).waitFor();
     const initial = await state();
     await shot("stage");
+    await p.locator(".venue .city-scene svg").waitFor();
+    await t("menu");
+    const route = p.locator("dialog .route");
+    assert.equal(await route.locator("svg").count(), 8);
+    assert.match(await route.locator("[aria-current=step]").innerText(), /Seattle/i);
+    await shot("route");
+    await click("close");
     await t("pin");
     await p.locator(".gig-tile").nth(0).click();
     await shot("pin");
@@ -104,6 +111,7 @@ async function check(phone, theme) {
       if (!j) await shot("cascade");
       await p.locator(".console.scoring").waitFor({ state: "detached" });
     }
+    await p.locator(".tour-ticket .city-scene svg").waitFor();
     await shot("shop");
     const store = await state();
     assert.equal(store.phase, "shop");
