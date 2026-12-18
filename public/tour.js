@@ -4,6 +4,7 @@ import { skyline, cityInk } from "./tour-cities.js";
 import { badge } from "./tour-badges.js";
 import { portrait, card, feature, cutCard, packChoice } from "./tour-cards.js";
 import { tourCode, parseCode, tourPath as link, parseTourPath } from "./tour-code.js";
+import { wireBand } from "./tour-band.js";
 import { wireBoard } from "./board.js";
 import { cue } from "./feel.js";
 import { enqueue } from "./account.js";
@@ -177,7 +178,7 @@ function help() {
     `<p>Swipe a word or tap letters and hit Play. Beat the target in five different words. Take all the time you need.</p>
  <p><b>Keyboard</b> · Move with the arrows, pick a tile with Space and play with Enter. Backspace retraces a step.</p>
  <p><b>Pin & shake</b> keeps up to four tiles and draws a new board. Three shakes per gig. Tap Bag to see what’s waiting.</p>
- <p><b>Build your band.</b> Longer words start stronger. Add tile points, then trigger cats from left to right. Tap a portrait to move or sell it. Tap the score to skip the count.</p>
+ <p><b>Build your band.</b> Longer words start stronger. Add tile points, then trigger cats from left to right. Drag cats into order, or tap a portrait to move or sell it. Tap the score to skip the count.</p>
  ${tiersTable()}
  <p><b>Headliners</b> · Gig 3 in each city has a special rule. Each of the eight headliners gets one show before anyone repeats. Watch for the gold ticket.</p>
  <p>Unused words pay $1 each. Save $5 to earn $1 interest, up to $5. Buy upgrades between gigs. Clear three gigs in each city to reach Brooklyn and unlock Encore.</p>
@@ -225,6 +226,21 @@ function band() {
   return `<div class="lineup">${s.band.map(bandButton).join("")}${'<i aria-hidden="true">+</i>'.repeat(5 - s.band.length)}
  ${actionBtn("bag", art("bag", 0, 34) + "Bag", "bag-key")}</div>`;
 }
+function arrangeBand() {
+  wireBand(
+    $(".lineup", main),
+    (from, to) => {
+      if (sequence?.done) return false;
+      if (sequence) stopShow();
+      if (!move(s, from, to - from)) return false;
+      persist();
+      board?.refresh();
+      riff(s.band[to].id);
+      return true;
+    },
+    () => cue("tile"),
+  );
+}
 function catInfo(i) {
   const c = s.band[i],
     b = bands[c.id];
@@ -232,7 +248,7 @@ function catInfo(i) {
   popup(
     b.name,
     card(s, c.id, i) +
-      `<div class="slot-caption">Band slot ${i + 1} · Plays left to right</div><div class="row">` +
+      `<div class="slot-caption">Slot ${i + 1} · ${s.band.length > 1 ? "Drag cats to reorder" : "Plays left to right"}</div><div class="row">` +
       actionBtn("left", icon("back", 16) + "Left", "btn", i, i === 0) +
       actionBtn("right", "Right" + icon("arrow", 16), "btn", i, i === s.band.length - 1) +
       "</div>" +
@@ -242,13 +258,20 @@ function catInfo(i) {
 }
 function tools() {
   return s.pocket
-    .map((id, i) => actionBtn("cut", art("cut", id, 32) + cutouts[id].name, "use-cut", i))
+    .map((id, i) =>
+      btn(
+        "tour-cut",
+        art("cut", id, 32) + `<span>${cutouts[id].name}</span>`,
+        "use-cut",
+        `data-value="${i}" aria-label="${cutouts[id].name}"`,
+      ),
+    )
     .join("");
 }
 function wordCounter() {
   return actionBtn(
     "list",
-    `<b>${5 - s.words.length} ${s.words.length === 4 ? "word" : "words"}</b> <i>${"●".repeat(5 - s.words.length)}${"○".repeat(s.words.length)}</i>`,
+    `<b><span>${5 - s.words.length}</span> ${s.words.length === 4 ? "word" : "words"}</b> <i>${"●".repeat(5 - s.words.length)}${"○".repeat(s.words.length)}</i>`,
     "word-counter",
   );
 }
@@ -260,15 +283,16 @@ function gig() {
  ${cityScene()}
  <div class="gig-total"><b>${num(s.score)}</b><small>of ${num(s.goal)} pts</small></div>
  <div class="gig-meter"><i style="width:${Math.min(100, (100 * s.score) / s.goal)}%"></i></div></div>
- ${boss ? billing(s.boss, "Headliner · Live", true) : ""}
+ ${boss ? liveTicket(boss) : ""}
  <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 16)} <div class="eq" aria-hidden="true">${"<i></i>".repeat(7)}</div> <b>$${s.cash}</b></div>${band()}</div>
- <div class="tour-wide"><h2>Set list</h2>${s.words.map((w, i) => `<b>${i + 1} &nbsp; ${w}</b>`).join("") || "<p>Five words. Three shakes. No clock.</p>"}
+ <div class="tour-wide"><h2>Set list</h2><div class="played-words">${s.words.map((w, i) => `<b>${i + 1} &nbsp; ${w}</b>`).join("") || "<p>Five words. Three shakes. No clock.</p>"}</div>
  ${route()}${codeButton(s)}</div></div>
  <div class="tour-amp">
- <div class="gig-row">${wordCounter()}
- ${s.hunt ? `<small>◎ ${s.hunt.length} letters</small>` : ""}
+ <div class="gig-row gig-tools">${wordCounter()}
+ ${s.hunt ? `<small aria-label="Bounty · ${s.hunt.length} letters">◎ ${s.hunt.length}<span> letters</span></small>` : ""}
+ ${s.pocket.length ? `<div class="cuts">${tools()}</div>` : ""}
  ${actionBtn("speed", speed + "×", "speed")}</div>
- <div class="gig-board" style="--side:${s.size}">${s.board
+ <div class="board-space"><div class="gig-board" style="--side:${s.size}">${s.board
    .map(
      (
        t,
@@ -277,10 +301,9 @@ function gig() {
  <span>${t.burn ? "" : t.cover ? "▰" : glyph(t)}</span>${!t.cover && !t.burn ? `<sup>${finish(t)?.[2] || ""}</sup>${s.hunt?.i === i ? "<i>◎</i>" : ""}` : ""}</button>`,
    )
    .join("")}
- <svg aria-hidden="true" viewBox="0 0 ${s.size * 100} ${s.size * 100}"><polyline/></svg></div>
+ <svg aria-hidden="true" viewBox="0 0 ${s.size * 100} ${s.size * 100}"><polyline/></svg></div></div>
  <div class="console" aria-live="polite"></div>
  <div class="tour-controls"></div>
- ${s.pocket.length ? `<div class="gig-row cuts">${tools()}</div>` : ""}
  </div></div>`;
 }
 function meter(k) {
@@ -645,15 +668,25 @@ function bounce() {
 }
 function renderPlay() {
   main.innerHTML = gig();
+  arrangeBand();
   wire();
 }
-function billing(id, label, live = false) {
+function liveTicket(boss) {
+  const label = s.boss === 4 ? `See ${s.marks.length} claims` : "Headliner";
+  return actionBtn(
+    "boss",
+    badge(s.boss) +
+      `<span><span class="billing"><b>${boss.name}</b><small>${label} ${icon("chevron", 12)}</small></span>${boss.hint}</span>`,
+    "gig-boss live",
+  );
+}
+function billing(id, label) {
   const foe = bosses[id];
   const words = id === 4 ? hecklerWords(s) : [];
-  return `<div class="gig-boss ${live ? "live" : ""}">${badge(id, 54)}<div>
+  return `<div class="gig-boss">${badge(id, 54)}<div>
     <div class="billing"><b>${foe.name}</b><small>${label}</small></div>
     ${foe.desc}
-    ${words.length ? `<details class="claims"><summary>${live ? "See" : "Preview"} ${words.length} claimed words ${icon("chevron", 15)}</summary>${words.map((w) => `<del>${w}</del>`).join(" ")}</details>` : ""}
+    ${words.length ? `<details class="claims"><summary>Preview ${words.length} claimed words ${icon("chevron", 15)}</summary>${words.map((w) => `<del>${w}</del>`).join(" ")}</details>` : ""}
   </div></div>`;
 }
 function payout() {
@@ -681,7 +714,7 @@ function shop() {
     <div class="tour-ticket" style="--city:${cityInk(s.city)}"><div><small>${place(s)} · ${gigs[s.gig - 1]} ✓</small>
     <h1>Merch Table</h1></div>${cityScene()}<b><small>Cash</small>$${s.cash}</b></div>
     ${payout()}
-    <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 15)}<small>Tap to edit</small></div>${band()}</div>
+    <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 15)}<small>${s.band.length > 1 ? "Drag to move" : "Tap to edit"}</small></div>${band()}</div>
     ${s.pocket.length ? `<div class="gig-row cuts">${tools()}</div>` : ""}
     ${billing(foe, gig === 3 ? "Headliner · Next" : (gig === 1 ? place({ city: nextCity }) : "Later") + " · Headliner 3/3")}
     </div>
@@ -772,6 +805,7 @@ function render() {
   if (s.phase === "play") renderPlay();
   else if (s.phase === "shop") {
     main.innerHTML = shop();
+    arrangeBand();
   } else {
     main.innerHTML = finalScreen();
     if (s.phase === "milestone") confetti($(".tour-final"));
@@ -851,6 +885,18 @@ export async function action(id, button, home) {
         codeButton(s),
       "tour-sheet",
     );
+  if (a === "boss") {
+    const foe = bosses[s.boss];
+    return popup(
+      foe.name,
+      `<div class="gig-boss">${badge(s.boss)}<div>${foe.desc}</div></div>` +
+        (s.marks.length
+          ? `<div class="claims"><h3>Claimed words</h3>${s.marks.map((w) => `<del>${w}</del>`).join(" ")}</div>`
+          : "") +
+        btn("close", "Back to the gig", "btn primary"),
+      "tour-sheet",
+    );
+  }
   if (a === "bag") return bag();
   if (a === "speed") {
     speed = speed === 4 ? 1 : speed * 2;
@@ -887,7 +933,7 @@ export async function action(id, button, home) {
           ? actionBtn("use", "Pick a tile", "btn primary", i)
           : '<div class="slot-caption">Use during a gig</div>') +
         actionBtn("discard", "Discard", "text", i),
-      "tour-sheet",
+      "tour-sheet cut-sheet",
     );
   }
   if (a === "discard") s.pocket.splice(i, 1);
@@ -895,8 +941,9 @@ export async function action(id, button, home) {
   if (a === "clear") return board.reset();
   if (a === "pin" || a === "use") {
     modal.close();
-    board.destroy();
+    board?.destroy();
     board = null;
+    if (a === "use") s.pins = [];
     mode = a === "pin" ? "pin" : "cut";
     slots = [];
     cutIndex = i;

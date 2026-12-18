@@ -37,4 +37,6 @@ Give the band a row of cutout portraits and the Print Bag its own illustration. 
 
 Play the score like a song. Touch a tile and hear a pitch, retrigger it and get a drum fill, bring in each cat’s own instrument and land the total on a downbeat. Flash the matching letter or portrait as the numbers change. Tap to skip, trace the next word immediately or play at double or quadruple speed. Muting, gentler motion and touch preferences apply throughout. End with a poster featuring your band, stops and record score, with the best word kept private.
 
+Fit each active gig in the visible viewport. Put both Cutouts within thumb reach beside the word count, even against a headliner. Keep the rule on a compact ticket with a tap for details and claimed words. Give the square board the space left after the controls, and split the stage in landscape. Lift a dragged cat above the band, slide neighbors into place and keep tap controls as an alternative.
+
 Print each skyline in its own ink on the venue and ticket. Carry the same landmarks into the route. Treat each headliner as a rival act with a die-cut emblem that hints at the rule. Leave the playing area and all letters clear. In the Tour film, cut between live play and full-frame gig posters to the beat of an original song. Give vertical and wide screens their own framing.

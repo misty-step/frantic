@@ -1,7 +1,7 @@
 import { icon, esc } from "./ui.js";
 import { avatar } from "./avatars.js";
 import { art } from "./tour-art.js";
-import { bands, finishes, tier, quakeFactors, pyroCap } from "./tour-engine.js";
+import { bands, finishes, tier, quakeFactors, pyroCap, minimalistBonus } from "./tour-engine.js";
 
 const cat = (i) => avatar([8, 1, 2, 3, 4, 5, 6, 7, 0, 9, 10, 11][i]);
 const inks = ["#ff966d", "#96eadf", "#ffcc41", "#ff9cce", "#bdb1ff", "#d0fb37"];
@@ -47,8 +47,8 @@ export function card(s, id, index) {
       "Trace the outer ring. Three tiles on the edge add 3 to your multiplier.",
     ],
     [
-      badges("3 letters ×5", "4 letters ×1.5"),
-      "Make short words count. Longer words score normally.",
+      badges(`3 letters +${minimalistBonus(3)}`, `4 letters +${minimalistBonus(4)}`),
+      "Add to your multiplier for short words. Five or more letters score normally.",
       sample("AMP", [0, 1, 2]),
     ],
     [

@@ -232,15 +232,44 @@ test("Every finish resolves in order, glass shatters permanently but respects th
     assert(broken);
   }
 });
+test("Minimalist and its copy add to an upgraded Riff without multiplying other bonuses", () => {
+  const s = stage(1, 8, 2);
+  s.levels[0] = 5;
+  s.board[1].mod = "hot";
+  const score = preview(s, red);
+  assert.deepEqual(
+    score.steps.slice(-3).map((step) => step.m),
+    [14, 17, 20],
+  );
+  assert.equal(play(s, red).total, score.total);
+});
+
+test("Moving a cat across several slots preserves band order and accumulated power", () => {
+  const s = stage(9, 8, 2, 6, 1);
+  s.band[0].power = 4;
+  const before = structuredClone(s.band);
+  assert(move(s, 0, 4));
+  assert.deepEqual(
+    s.band.map((cat) => cat.id),
+    [8, 2, 6, 1, 9],
+  );
+  assert.equal(s.band[4].power, 4);
+  assert(!move(s, 4, 1));
+  assert(!move(s, 4, 0));
+  assert(move(s, 4, -4));
+  assert.deepEqual(s.band, before);
+});
+
 test("All twelve bandmates, including positional Copycat, stack and trigger on the right words", () => {
   const points = (...ids) => preview(stage(...ids), red).total;
   assert.equal(points(), 25);
   assert.equal(points(0), 36);
   assert.equal(points(1), 100);
-  assert.equal(points(2), 125);
+  assert.equal(points(2), 100);
   assert.equal(preview(stage(2), loop).total, 117);
-  assert.equal(points(1, 2), 500);
-  assert.equal(points(2, 1), 200);
+  assert.equal(points(1, 2), 175);
+  assert.equal(points(2, 1), 175);
+  assert.equal(points(8, 2), 175);
   assert.equal(points(8, 1), 175);
   assert.equal(points(1, 8), 100);
   const longer = stage(3);

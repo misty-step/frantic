@@ -41,7 +41,7 @@ Take a band of Copy Cats from the Opening Gig through the Midnight Set to a Head
 
 Start with a 4×4 board or choose 5×5 or 6×6. Play with plain type or mix in special finishes from the opening deal. Friends with the same tour code get the same setup and lineup of headliners. Deal half your Print Bag. Keep your path on the board after playing a word. Pin up to four letters before shaking the rest back into the bag. Inspect what’s out and what’s waiting. Linked letters count in full, even across just two tiles. A star fills in a valid word. Invalid and repeated entries cost nothing.
 
-Build a score from the length of your word, the letters you trace, their special finishes and your bandmates in order. Reorder or sell up to five cats. Buy better Riffs, Hooks, Verses, Choruses or Anthems in a zine, choose a tile from a Type Pack or carry two single-use Cutouts. Earn extra cash for unused words and a dollar for every five saved, up to five dollars in interest.
+Build a score from the length of your word, the letters you trace, their special finishes and your bandmates in order. Drag up to five cats into playing order during a gig or at the Merch Table. Tap a portrait to move or sell a cat. Minimalist adds 3 to the multiplier for three letters and 1 for four. Copycat repeats that addition. Buy better Riffs, Hooks, Verses, Choruses or Anthems in a zine, choose a tile from a Type Pack or carry two single-use Cutouts. Earn extra cash for unused words and a dollar for every five saved, up to five dollars in interest.
 
 Keep finished tours in My games with the farthest city, best word and tour code. Share a gig poster and challenge friends to replay the same tour from the beginning without giving away any words. Tour scores stay off Daily standings.
 

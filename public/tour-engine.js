@@ -15,10 +15,11 @@ export const cities = [
 export const gigs = ["Opening Gig", "Midnight Set", "Headliner"];
 export const quakeFactors = [1, 1.2, 1.4, 1.6];
 export const pyroCap = 8;
+export const minimalistBonus = (length) => (length === 3 ? 3 : length === 4 ? 1 : 0);
 export const bands = [
   ["Echo Cat", "Play the first and last tile twice.", 5],
   ["Alley Cat", "+1 mult per tile on the outside edge.", 5],
-  ["Minimalist", "Three letters give ×5 mult. Four give ×1.5. Longer words score normally.", 4],
+  ["Minimalist", "Three letters give +3 mult. Four give +1. Longer words score normally.", 4],
   ["Anthem Cat", "+10 points and +2 mult per letter past four.", 6],
   [
     "Chain Cat",
@@ -48,14 +49,42 @@ export const cutouts = [
 }));
 export const bosses = [
   ["Short Circuit", "Three-letter words score zero."],
-  ["The Censor", "Play beside a hidden tile to reveal it."],
-  ["The Quake", "After your second word, the outside tiles move one space clockwise."],
-  ["Scorched Earth", "The first and last spaces you trace burn out for the rest of the gig."],
-  ["The Heckler", "Claimed words use a turn and score zero. Each shake changes the list."],
-  ["The Metronome", "Match the previous word’s length and score half. Vary your word lengths."],
-  ["Stage Fright", "Start on the outside edge and score half. Start inside for full points."],
-  ["The Blackout", "Your last space goes dark. You can use it again after the next word."],
-].map(([name, desc], id) => ({ name, desc, id }));
+  [
+    "The Censor",
+    "Play beside a hidden tile to reveal it.",
+    "Trace beside hidden tiles to reveal them.",
+  ],
+  [
+    "The Quake",
+    "After your second word, the outside tiles move one space clockwise.",
+    "Outer ring shifts after word two.",
+  ],
+  [
+    "Scorched Earth",
+    "The first and last spaces you trace burn out for the rest of the gig.",
+    "First and last tiles burn out.",
+  ],
+  [
+    "The Heckler",
+    "Claimed words use a turn and score zero. Each shake changes the list.",
+    "Claimed words score zero.",
+  ],
+  [
+    "The Metronome",
+    "Match the previous word’s length and score half. Vary your word lengths.",
+    "Same length in a row scores half.",
+  ],
+  [
+    "Stage Fright",
+    "Start on the outside edge and score half. Start inside for full points.",
+    "Start on the edge for half points.",
+  ],
+  [
+    "The Blackout",
+    "Your last space goes dark. You can use it again after the next word.",
+    "Last tile goes dark for one word.",
+  ],
+].map(([name, desc, hint = desc], id) => ({ name, desc, hint, id }));
 export const finishes = {
   foil: ["Foil", "+25 points", "+"],
   hot: ["Hot Ink", "+5 mult", "×"],
@@ -392,8 +421,7 @@ function score(s, path, word) {
         m += path.filter((i) => edge(i, s.size)).length;
         break;
       case 2:
-        if (n === 3) m *= 5;
-        if (n === 4) m *= 1.5;
+        m += minimalistBonus(n);
         break;
       case 3:
         p += Math.max(0, n - 4) * 10;
@@ -581,7 +609,7 @@ export function buy(s, i, pick) {
   return true;
 }
 export function move(s, i, dir) {
-  if (!s.band[i] || !s.band[i + dir] || Math.abs(dir) !== 1) return false;
+  if (!s.band[i] || !Number.isInteger(dir) || !dir || !s.band[i + dir]) return false;
   s.band.splice(i + dir, 0, ...s.band.splice(i, 1));
   return true;
 }

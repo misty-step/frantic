@@ -221,6 +221,9 @@ export function wireBoard(el, { onChange, onSubmit, onCancel }) {
 
   return {
     submit,
+    refresh() {
+      if (!destroyed && path.length) onChange(path);
+    },
     reset,
     back,
     destroy() {
