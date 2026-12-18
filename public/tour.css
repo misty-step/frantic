@@ -51,7 +51,7 @@
   background: var(--night);
   color: var(--cream);
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   padding: 12px 16px 10px;
   position: relative;
@@ -78,7 +78,7 @@
 }
 .venue small,
 .tour-ticket small {
-  color: var(--lime);
+  color: var(--city);
 }
 .gig-total {
   text-align: right;
@@ -102,7 +102,7 @@
 .gig-meter i {
   display: block;
   height: 100%;
-  background: var(--lime);
+  background: var(--city);
   transition: width 0.24s;
 }
 .gig-boss {
@@ -117,16 +117,28 @@
   border-radius: 9px;
   padding: 7px 10px;
 }
-.gig-boss > i {
-  display: grid;
-  place-items: center;
-  background: var(--night);
-  border-radius: 50%;
-  color: #ffd265;
-  width: 34px;
-  height: 34px;
-  rotate: -12deg;
-  box-shadow: 2px 2px var(--cream);
+.gig-boss > svg {
+  width: clamp(46px, 14vw, 62px);
+  height: auto;
+  margin-left: -5px;
+  transition: transform 0.18s ease-out;
+}
+.gig-boss:hover > svg {
+  transform: rotate(-4deg) scale(1.05);
+}
+.city-scene {
+  align-self: stretch;
+  position: relative;
+  min-width: 0;
+}
+.city-scene svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.tour-ticket small {
+  font-size: clamp(10px, 2.7vw, 12px);
 }
 .billing {
   display: flex;
@@ -685,14 +697,11 @@
   }
 }
 
-.venue {
-  grid-template-columns: 1fr auto auto;
-}
 .eq {
   display: flex;
   align-items: center;
-  height: 28px;
-  gap: 3px;
+  height: 16px;
+  gap: 2px;
 }
 .eq i {
   display: block;
@@ -746,8 +755,13 @@
   .eq {
     display: none;
   }
-  .venue {
-    grid-template-columns: 1fr auto;
+  .venue small,
+  .gig-total small {
+    font-size: 10px;
+  }
+  .venue,
+  .tour-ticket {
+    column-gap: 5px;
   }
 }
 .word-counter {
@@ -788,17 +802,41 @@
   margin: 12px 0 0;
 }
 .route span {
-  padding: 4px;
-  font: 600 13px var(--mb-mono, monospace);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  background: var(--night);
+  color: var(--cream);
+  padding: 6px 8px;
+  border-radius: 6px;
+  font: 19px/1 var(--display);
   text-transform: uppercase;
-  color: var(--detail);
+  border: 2px solid transparent;
 }
-.route .played {
-  color: var(--accent);
+.route svg {
+  grid-row: span 2;
+  width: 100%;
+  max-width: 80px;
+  height: 37px;
 }
-.route .here {
-  color: white;
-  background: var(--violet);
+.route small {
+  font: 600 10px/1 var(--mb-mono);
+  color: var(--city);
+}
+.route [aria-current] {
+  border-color: var(--city);
+  box-shadow: 0 0 0 1px var(--cut);
+  background: #27234c;
+}
+@media (max-width: 355px) {
+  .route span {
+    font-size: 16px;
+    padding: 5px;
+  }
+  .route small {
+    font-size: 9px;
+  }
 }
 .tour-wide b {
   overflow-wrap: anywhere;

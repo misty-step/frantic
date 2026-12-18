@@ -1,5 +1,7 @@
 import { $, btn, ib, icon, modal, popup, get, save, toast, esc, reduce } from "./ui.js";
 import { art } from "./tour-art.js";
+import { skyline, cityInk } from "./tour-cities.js";
+import { badge } from "./tour-badges.js";
 import { portrait, card, feature, cutCard, packChoice } from "./tour-cards.js";
 import { tourCode, parseCode, tourPath as link, parseTourPath } from "./tour-code.js";
 import { wireBoard } from "./board.js";
@@ -145,8 +147,19 @@ function mount(state) {
   render();
   riff("open");
 }
+function cityScene() {
+  return `<div class="city-scene" aria-hidden="true">${skyline(s.city)}</div>`;
+}
 function route() {
-  return `<div class="route" aria-label="Tour stops">${cities.map((name, i) => `<span class="${s.city === i + 1 ? "here" : s.city > i + 1 ? "played" : ""}">${s.city > i + 1 ? "✓" : "0" + (i + 1)} ${name}</span>`).join("")}</div>`;
+  return `<div class="route" aria-label="Tour stops">${cities
+    .map((name, i) => {
+      const stop = i + 1,
+        here = s.city === stop,
+        played = s.city > stop;
+      return `<span style="--city:${cityInk(stop)}" ${here ? 'aria-current="step"' : ""}>
+       ${skyline(stop)}<small>${played ? "✓ Played" : here ? "On stage" : "Stop 0" + stop}</small>${name}</span>`;
+    })
+    .join("")}</div>`;
 }
 function menu() {
   popup(
@@ -243,12 +256,12 @@ function gig() {
   const boss = bosses[s.boss];
   return `<div class="tour-gig">
  <div class="tour-desk">
- <div class="venue"><div><small>${city(s)} · Gig ${s.gig}/3</small><h1>${place(s)}</h1></div>
- <div class="eq" aria-hidden="true">${"<i></i>".repeat(7)}</div>
+ <div class="venue" style="--city:${cityInk(s.city)}"><div><small>${city(s)} · Gig ${s.gig}/3</small><h1>${place(s)}</h1></div>
+ ${cityScene()}
  <div class="gig-total"><b>${num(s.score)}</b><small>of ${num(s.goal)} pts</small></div>
  <div class="gig-meter"><i style="width:${Math.min(100, (100 * s.score) / s.goal)}%"></i></div></div>
  ${boss ? billing(s.boss, "Headliner · Live", true) : ""}
- <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 16)} <b>$${s.cash}</b></div>${band()}</div>
+ <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 16)} <div class="eq" aria-hidden="true">${"<i></i>".repeat(7)}</div> <b>$${s.cash}</b></div>${band()}</div>
  <div class="tour-wide"><h2>Set list</h2>${s.words.map((w, i) => `<b>${i + 1} &nbsp; ${w}</b>`).join("") || "<p>Five words. Three shakes. No clock.</p>"}
  ${route()}${codeButton(s)}</div></div>
  <div class="tour-amp">
@@ -637,8 +650,7 @@ function renderPlay() {
 function billing(id, label, live = false) {
   const foe = bosses[id];
   const words = id === 4 ? hecklerWords(s) : [];
-  const logos = ["bolt", "fog", "quake", "close", "mute", "clock", "length", "solo"];
-  return `<div class="gig-boss ${live ? "live" : ""}"><i>${icon(logos[id], 22)}</i><div>
+  return `<div class="gig-boss ${live ? "live" : ""}">${badge(id, 54)}<div>
     <div class="billing"><b>${foe.name}</b><small>${label}</small></div>
     ${foe.desc}
     ${words.length ? `<details class="claims"><summary>${live ? "See" : "Preview"} ${words.length} claimed words ${icon("chevron", 15)}</summary>${words.map((w) => `<del>${w}</del>`).join(" ")}</details>` : ""}
@@ -666,8 +678,8 @@ function shop() {
   const cue = "Gig " + gig + " of 3";
   return `<div class="merch">
     <div class="merch-info">
-    <div class="tour-ticket"><div><small>${place(s)} · ${gigs[s.gig - 1]} ✓</small>
-    <h1>Merch Table</h1></div><b><small>Cash</small>$${s.cash}</b></div>
+    <div class="tour-ticket" style="--city:${cityInk(s.city)}"><div><small>${place(s)} · ${gigs[s.gig - 1]} ✓</small>
+    <h1>Merch Table</h1></div>${cityScene()}<b><small>Cash</small>$${s.cash}</b></div>
     ${payout()}
     <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 15)}<small>Tap to edit</small></div>${band()}</div>
     ${s.pocket.length ? `<div class="gig-row cuts">${tools()}</div>` : ""}
@@ -899,6 +911,26 @@ export async function action(id, button, home) {
   modal.close();
   render();
   if (a === "shake" || a === "next") bounce();
+  if (a === "next" && s.phase === "play") {
+    pop(
+      $(".city-scene svg"),
+      [
+        { transform: "translateY(75%)" },
+        { transform: "translateY(-4%)", offset: 0.78 },
+        { transform: "none" },
+      ],
+      440,
+    );
+    pop(
+      $(".gig-boss>svg"),
+      [
+        { transform: "rotate(14deg) scale(1.55)", opacity: 0 },
+        { transform: "rotate(-6deg) scale(.9)", offset: 0.69 },
+        { transform: "none" },
+      ],
+      410,
+    );
+  }
   if (a === "buy" || a === "left" || a === "right") {
     const target =
       a === "buy"

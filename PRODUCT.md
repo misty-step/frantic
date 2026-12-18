@@ -44,3 +44,5 @@ Start with a 4×4 board or choose 5×5 or 6×6. Play with plain type or mix in s
 Build a score from the length of your word, the letters you trace, their special finishes and your bandmates in order. Reorder or sell up to five cats. Buy better Riffs, Hooks, Verses, Choruses or Anthems in a zine, choose a tile from a Type Pack or carry two single-use Cutouts. Earn extra cash for unused words and a dollar for every five saved, up to five dollars in interest.
 
 Keep finished tours in My games with the farthest city, best word and tour code. Share a gig poster and challenge friends to replay the same tour from the beginning without giving away any words. Tour scores stay off Daily standings.
+
+Recognize each city by its skyline and each headliner by their own badge. Keep the headliner draw independent of the city so every tour has its own bill. Let players watch Tour in action from the release notes, with a link they can share.
