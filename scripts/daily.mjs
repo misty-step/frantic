@@ -51,11 +51,14 @@ try {
   await tap(a, "daily");
   await b.goto(origin + "/?daily=1");
   for (const p of [a, b]) await p.locator('[data-action="daily-start"]').waitFor();
+  const day = await a.locator('[data-action="daily-start"]').getAttribute("data-day");
+  const big = new Date(day).getUTCDay() === 6;
+  assert.equal((await a.locator(".day-poster").textContent()).includes("Big board!"), big);
   await snap(a, "daily");
   await snap(b, "dark");
   await Promise.all([tap(a, "daily-start"), tap(b, "daily-start")]);
   const [letters, second] = await Promise.all([board(a), board(b)]);
-  assert.equal(letters.length, 16);
+  assert.equal(letters.length, big ? 25 : 16);
   assert.deepEqual(letters, second);
   const [word, path] = [...solve(letters)]
     .filter(([w]) => common(w))
@@ -76,6 +79,9 @@ try {
     await p.locator("[data-action=daily-share]").waitFor();
     assert.equal(await p.locator("[data-action=again]").count(), 0);
   }
+  const total = solve(letters).size;
+  assert.equal(await a.locator(".word-tally").textContent(), `1 found · ${total - 1} missed`);
+  assert.equal(await b.locator(".word-tally").textContent(), `0 found · ${total} missed`);
   await snap(a, "result");
   await tap(a, "daily-share");
   await a.locator("#download:visible").waitFor();

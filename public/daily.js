@@ -1,3 +1,4 @@
+import { track } from "./metrics.js";
 import { invitePanel, connect } from "./invites.js";
 import { showFriends } from "./friends.js";
 import { reminders } from "./reminder.js";
@@ -120,21 +121,26 @@ export function preview(challenge) {
             qty(challenge.points, "point") +
             " · New board today");
       const sender = inviter && inviter.state !== "self" ? inviter : null;
+      track("daily_preview", { mode: "daily", size: settings.size });
+      const big = settings.size === 5;
       const intro = fresh
-        ? "Same board for everyone. Once you start, the clock keeps running."
+        ? big
+          ? "Nine extra tiles. Same two minutes. You get one shot and the clock keeps running."
+          : "Same board for everyone. Once you start, the clock keeps running."
         : done
           ? "You’ve played this board. Your score is saved."
           : "Your clock is running. Pick up where you left off.";
       popup(
         "Daily puzzle",
         '<div class="day-poster"><div><span>' +
+          (big ? "5×5 " : "") +
           stamp(day, { weekday: "long" }) +
           "</span><strong>" +
           stamp(day, { month: "short", day: "numeric" }) +
           "</strong></div>" +
           avatar(who.cat, who.look) +
           "<b>" +
-          (fresh ? "One shot" : done ? "Played" : "In play") +
+          (big ? "Big board!" : fresh ? "One shot" : done ? "Played" : "In play") +
           "</b></div>" +
           stats(
             stat(settings.size + "×" + settings.size, "Board"),
@@ -164,7 +170,9 @@ export function preview(challenge) {
           pair(rankButton(day), historyButton()) +
           '<small class="reset">' +
           (streak > 1 ? qty(streak, "day") + " in a row · " : "") +
-          '<span id="rollover"></span></small>',
+          '<span id="rollover"></span>' +
+          (big ? "" : " · 5×5 on Saturdays") +
+          "</small>",
         "daily-sheet",
       );
       if (sender) wireInvitation(who, sender, { score: challenge.score }, () => preview(challenge));

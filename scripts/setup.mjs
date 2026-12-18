@@ -34,9 +34,13 @@ const select = (field, value) =>
   page.locator('select[name="' + field + '"]').selectOption(String(value));
 const disclosure = page.locator(".extras summary");
 async function progress() {
-  const box = await page.locator(".meter").boundingBox();
-  const bar = await page.locator(".meter i").boundingBox();
-  const racer = await page.locator(".meter img").boundingBox();
+  // Sample the animated bar and racer on the same frame.
+  const [box, bar, racer] = await page.evaluate(() =>
+    [".meter", ".meter i", ".meter img"].map((selector) => {
+      const { x, width } = document.querySelector(selector).getBoundingClientRect();
+      return { x, width };
+    }),
+  );
   const x = racer.x + racer.width / 2;
   assert.ok(Math.abs(bar.x + bar.width - x) < 2);
   return (x - box.x) / box.width;
@@ -138,6 +142,10 @@ try {
   assert.deepEqual(
     groups.flatMap((g) => g.words),
     expected,
+  );
+  assert.equal(
+    await page.locator(".word-tally").textContent(),
+    `1 found · ${expected.length} missed`,
   );
   for (const g of groups) assert(g.words.every((w) => w.length === g.count));
   const first = page.locator(".word-group").first();

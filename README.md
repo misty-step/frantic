@@ -19,7 +19,7 @@ Choose a 4 × 4, 5 × 5 or 6 × 6 board, a minimum of three to six letters and a
 
 ## Daily puzzle
 
-[Open today’s puzzle](https://frantic.mistystep.io/?daily=1). Everyone gets one timed run per account on the same 4×4 grid. Opening the preview is free. Start commits the attempt. Reload or use My games to resume while the original clock runs. The puzzle changes at midnight in your device’s time zone. Everyone plays the same board for a given calendar date. The server checks the time and preserves attempts across time-zone changes. Players who start just before then still get the full two minutes. Finish early to lock your score. Results include replayable words, a leaderboard with shared ranks for ties and a spoiler-free share card. Share and Copy link send a single public link. The in-app preview, link preview and Save image use the same 1200×630 PNG. Opening a friend’s score goes to today’s puzzle without starting the clock.
+[Open today’s puzzle](https://frantic.mistystep.io/?daily=1). Everyone gets one timed run per account on the same grid. Saturday’s Big Board has 5×5 tiles; the other six days stay 4×4. The preview shows the size before you commit. Opening the preview is free. Start commits the attempt. Reload or use My games to resume while the original clock runs. The puzzle changes at midnight in your device’s time zone. Everyone plays the same board for a given calendar date. The server checks the time and preserves attempts across time-zone changes. Players who start just before then still get the full two minutes. Finish early to lock your score. The score shows exactly how many different words you found and missed. In a party those counts cover the whole room for the round, with shared words counted once. Results include replayable words, a leaderboard with shared ranks for ties and a spoiler-free share card. Share and Copy link send a single public link. The in-app preview, link preview and Save image use the same 1200×630 PNG. Opening a friend’s score goes to today’s puzzle without starting the clock.
 
 ## Accounts
 
@@ -89,6 +89,12 @@ The friends walkthrough uses two local test accounts and opts one disposable bro
 - [QR Code Generator](public/qr/UPSTREAM) runs locally. [Barlow Condensed](public/fonts/OFL.txt) sets the display type. The Copy Cats poster and 24 cat cutouts were made with built-in image generation. Run `node scripts/art.mjs` with the local server up to render the icon and share card.
 - [English Speller Database and WordNet notices](public/lexicon.txt) cover the playable English list and optional short definitions. [The generator](scripts/lexicon.py) records the inputs and build steps. The lexicon includes regional variants and uncommon words. Word rarity uses lexicon tiers. A missing definition never changes a score.
 - The browser synthesizes sound with Web Audio after a gesture. Settings store sound, vibration and theme preferences locally. Vibration depends on the device and browser.
+
+## Optional diagnostics
+
+Worker secrets only. Set a PostHog **project token** as `POSTHOG_PROJECT_TOKEN` (also accepts `POSTHOG_API_KEY` or `POSTHOG_KEY`), and/or the Frantic project's `SENTRY_DSN`. For EU PostHog set `POSTHOG_HOST=https://eu.i.posthog.com` (default: US). Keep personal API keys out of this path. With neither set, no events are sent. The browser only gets enabled flags via the same origin; no vendor scripts, cross-origin browser calls or CSP changes.
+
+PostHog tracks game_opened → daily_preview → round_started → results_viewed → score_shared within one page visit, plus Worker counts of accepted Daily starts, score link requests and party joins/creation. Resuming or reopening counts as a new view, not a new ranked attempt. No analytics ID is persisted. Errors go to Sentry and PostHog ($exception), grouped by operation, runtime and available source location, tagged with the deployed release. Use Frantic's connected Sentry project for Overmind triage. No player names, account keys, words, paths, request URLs, raw messages or subscription data are sent to either service. Transport failures don't block play or push delivery.
 
 ## Release notes and films
 

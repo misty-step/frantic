@@ -1,3 +1,4 @@
+import { track } from "./metrics.js";
 import { post } from "./api.js";
 import { accountKey, request, remember } from "./account.js";
 import { dailyAction, preview, leaders, invitation } from "./daily.js";
@@ -124,6 +125,10 @@ function render() {
     chrome();
     window.scrollTo(0, 0);
     wake();
+    const mode = r.kind === "daily" || r.kind === "solo" ? r.kind : "party";
+    const details = { mode, size: r.settings.size };
+    if (r.phase === "playing") track("round_started", details);
+    if (r.phase === "reveal") track("results_viewed", details);
     previous = phase;
   }
   if (r.phase === "lobby") lobby(r);

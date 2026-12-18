@@ -67,6 +67,14 @@
   margin: 4px 0 0;
   font-size: clamp(36px, 11.6vw, 53px);
 }
+.word-tally {
+  margin-top: 6px;
+  font: 500 clamp(14px, 3.8vw, 16px)/1.4 var(--mb-mono);
+  text-wrap: balance;
+}
+.word-tally strong {
+  color: var(--accent);
+}
 .results .scores li {
   gap: 8px;
   border-bottom: 0;

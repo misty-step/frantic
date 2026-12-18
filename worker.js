@@ -14,6 +14,7 @@ import {
   challengeAge,
 } from "./identity.js";
 import { sharedPage } from "./ticket.js";
+import { browserEvent, enabled, failure, metric } from "./telemetry.js";
 import { RuleError } from "./public/round.js";
 
 const reply = (data, status = 200) =>
@@ -46,9 +47,14 @@ async function command(body, limit = 2048) {
 
 export class Table extends DurableObject {
   async alarm() {
-    const room = this.ctx.storage.kv.get("room");
-    if (room && room.expires > Date.now()) await this.ctx.storage.setAlarm(room.expires);
-    else await this.ctx.storage.deleteAll();
+    try {
+      const room = this.ctx.storage.kv.get("room");
+      if (room && room.expires > Date.now()) await this.ctx.storage.setAlarm(room.expires);
+      else await this.ctx.storage.deleteAll();
+    } catch (e) {
+      failure(this.env, this.ctx, "room cleanup", e);
+      throw e;
+    }
   }
 
   async play(code, playerId, cmd) {
@@ -86,8 +92,23 @@ export class Ledger extends DurableObject {
     initReminders(ctx.storage.sql);
   }
 
-  alarm() {
-    return deliver(this.ctx.storage);
+  async alarm() {
+    try {
+      await deliver(this.ctx.storage, async (endpoint, options) => {
+        try {
+          const res = await fetch(endpoint, options);
+          if (!res.ok && res.status !== 410 && res.status !== 404)
+            failure(this.env, this.ctx, "push HTTP " + res.status);
+          return res;
+        } catch (e) {
+          failure(this.env, this.ctx, "push connection", e);
+          throw e;
+        }
+      });
+    } catch (e) {
+      failure(this.env, this.ctx, "notification alarm", e);
+      throw e;
+    }
   }
 
   card(id) {
@@ -121,6 +142,7 @@ export class Ledger extends DurableObject {
       }
       return { room: await begin(db, origin, cmd.type, proof, flow) };
     } catch (e) {
+      if (!(e instanceof RuleError)) failure(this.env, this.ctx, "passkey", e);
       return {
         error: e instanceof RuleError ? e.message : "Couldn’t verify this passkey. Try again.",
       };
@@ -137,6 +159,9 @@ export class Ledger extends DurableObject {
         records(db.sql, resolveOwner(db.sql, proof, Date.now()), cmd, Date.now()),
       );
       if (["start", "finish", "accept"].includes(cmd.type)) await schedule(db);
+      if (cmd.type === "start")
+        metric(this.env, this.ctx, "daily_start_accepted", room.settings.size);
+      if (cmd.type === "share") metric(this.env, this.ctx, "score_link_requested");
       return { room };
     } catch (e) {
       if (e instanceof RuleError) return { error: e.message };
@@ -238,6 +263,25 @@ async function accountCall(request, url, env, cmd, auth) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const route = ["/api/account", "/api/table", "/api/auth", "/api/telemetry"].includes(
+      url.pathname,
+    )
+      ? url.pathname
+      : "page";
+    try {
+      const response = await game.fetch(request, env, ctx);
+      if (response.status >= 500) failure(env, ctx, route + " HTTP " + response.status);
+      return response;
+    } catch (e) {
+      failure(env, ctx, route, e);
+      throw e;
+    }
+  },
+};
+
+const game = {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
     if (url.pathname.startsWith("/media/")) return filmResponse(request, env.FILMS);
     if (url.pathname.startsWith("/releases")) return releaseResponse(request);
     if (
@@ -252,7 +296,9 @@ export default {
     }
     const account = url.pathname === "/api/account";
     const auth = url.pathname === "/api/auth";
-    if (!auth && !account && url.pathname !== "/api/table")
+    const telemetry = url.pathname === "/api/telemetry";
+    if (telemetry && request.method === "GET") return reply(enabled(env));
+    if (!auth && !account && !telemetry && url.pathname !== "/api/table")
       return reply({ error: "Not found." }, 404);
     if (
       request.method !== "POST" ||
@@ -262,6 +308,13 @@ export default {
       return reply({ error: "Invalid request." }, 400);
     }
     const key = request.headers.get("CF-Connecting-IP") || "local";
+    if (telemetry) {
+      if (!enabled(env).errors) return new Response(null, { status: 204 });
+      if (!(await env.ENTRIES.limit({ key: "metrics:" + key })).success)
+        return new Response(null, { status: 429 });
+      const accepted = browserEvent(env, ctx, await command(request.body, 512));
+      return new Response(null, { status: accepted ? 204 : 400 });
+    }
     if (!(await env.TRAFFIC.limit({ key })).success) {
       return reply({ error: "Too many requests. Try again shortly." }, 429);
     }
@@ -338,7 +391,11 @@ export default {
       const playerId = btoa(String.fromCharCode(...new Uint8Array(digest)));
       const table = env.ROOMS.getByName(code.value);
       const result = await table.play(code.value, playerId, cmd);
-      if (!result.collision) return reply(result, result.error ? 409 : 200);
+      if (!result.collision) {
+        if (!result.error && ["create", "join"].includes(cmd.type))
+          metric(env, ctx, cmd.type === "create" ? "room_created" : "room_joined");
+        return reply(result, result.error ? 409 : 200);
+      }
     }
     return reply({ error: "Could not open a room. Try again." }, 503);
   },

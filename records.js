@@ -6,7 +6,10 @@ import { validLook } from "./public/stickers.js";
 import { catNames } from "./public/capacity.js";
 import { parseCode } from "./public/tour-code.js";
 
-const daily = { ...defaults, rounds: 1 };
+// Use the weekday of the puzzle date, not the current instant or the Worker's zone.
+function dailyRules(day) {
+  return { ...defaults, rounds: 1, size: new Date(day).getUTCDay() === 6 ? 5 : 4 };
+}
 const DAY = 86400000;
 const date = (now) => new Date(now).toISOString().slice(0, 10);
 
@@ -311,6 +314,7 @@ export function records(sql, owner, cmd, now) {
     };
   }
   let puzzle = one("SELECT * FROM puzzles WHERE day=?", day);
+  const settings = puzzle ? JSON.parse(puzzle.rules) : dailyRules(day);
   if (type === "today") {
     check(day === today);
     return {
@@ -320,7 +324,7 @@ export function records(sql, owner, cmd, now) {
       ...(cmd.link || cmd.score ? { inviter: inviter(sql, owner, cmd, publicPlayer) } : {}),
       who,
       streak: streak(),
-      settings: puzzle ? JSON.parse(puzzle.rules) : daily,
+      settings,
       state: !run ? "fresh" : complete() ? "done" : "active",
       ends: run?.ends,
     };
@@ -330,8 +334,8 @@ export function records(sql, owner, cmd, now) {
     if (!puzzle) {
       // Freeze the board and rules together, including across deployments.
       puzzle = {
-        board: JSON.stringify(makeBoard(daily.size, daily.min)),
-        rules: JSON.stringify(daily),
+        board: JSON.stringify(makeBoard(settings.size, settings.min)),
+        rules: JSON.stringify(settings),
       };
       sql.exec("INSERT INTO puzzles VALUES(?,?,?)", day, puzzle.board, puzzle.rules);
     }
@@ -341,7 +345,7 @@ export function records(sql, owner, cmd, now) {
       owner,
       day,
       starts,
-      starts + JSON.parse(puzzle.rules).seconds * 1000,
+      starts + settings.seconds * 1000,
     );
     run = attempt();
     if (one("SELECT 1 FROM peers WHERE player=? LIMIT 1", owner))
@@ -381,7 +385,6 @@ export function records(sql, owner, cmd, now) {
     return { id, ...(token ? { social: true } : {}) };
   }
   const board = JSON.parse(puzzle.board);
-  const settings = JSON.parse(puzzle.rules);
   const words = JSON.parse(run.detail);
   if (type === "word") {
     const word = submit(

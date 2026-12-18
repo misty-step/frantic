@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { gen, property } from "@anomaly/tear/pbt";
 import { initialize, records } from "../records.js";
 import { solve, score } from "../public/rules.js";
 
@@ -28,8 +29,7 @@ const note = {
   place: 2,
   players: 4,
 };
-function ledger() {
-  const db = new DatabaseSync(":memory:");
+function ledger(db = new DatabaseSync(":memory:")) {
   const sql = {
     exec(q, ...args) {
       if (q.includes("CREATE TABLE")) return db.exec(q);
@@ -175,4 +175,65 @@ test("Tour history keeps the full replay code with its private best word", () =>
   assert.equal(items[0].word, entry.word);
   assert.equal(send(b, { type: "history" }).games, 0);
   assert.equal(send(a, { type: "leaders" }).total, 0);
+});
+
+test("Saturday boards stay shared through starts, retries, zone changes and review", async () => {
+  const actions = gen.array(gen.constantFrom("preview", "start", "finish", "sync"), {
+    minLength: 1,
+    maxLength: 10,
+  });
+  await property(actions, (history) => {
+    const send = ledger();
+    const at = Date.parse("2026-12-19T13:00Z");
+    const day = "2026-12-19";
+    const preview = send(a, { type: "today", zone: "America/Los_Angeles" }, at);
+    const first = send(a, { type: "start", day, settings: { size: 4 } }, at);
+    send(b, { type: "start", day }, at);
+    const run = send(b, { type: "sync", day }, first.starts);
+    let ended = first.ends;
+    for (const [i, action] of history.entries()) {
+      const t = first.starts + i;
+      const zone = i % 2 ? "America/Los_Angeles" : "Pacific/Auckland";
+      if (action === "preview") {
+        const next = send(a, { type: "today", zone }, t);
+        assert.equal(next.settings.size, i % 2 ? 5 : 4);
+        continue;
+      }
+      const result = send(a, { type: action, day, zone }, t);
+      if (action === "finish") ended = Math.min(ended, t);
+      assert.equal(result.ends, ended);
+      assert.deepEqual(result.board, run.board);
+      assert.deepEqual(result.settings, preview.settings);
+    }
+    assert.equal(preview.settings.size, 5);
+    assert.equal(run.board.length, 25);
+    assert.equal(first.ends - first.starts, 120000);
+    const review = send(a, { type: "sync", day }, at + 86400000);
+    assert.equal(review.phase, "reveal");
+    assert.deepEqual(review.board, run.board);
+  }).check({
+    name: "daily-board",
+    seed: 20261219,
+    maxRuns: 60,
+    failureDir: "test-results/tear",
+  });
+});
+
+test("a previously dealt classic Saturday stays classic after the upgrade", () => {
+  const db = new DatabaseSync(":memory:");
+  const send = ledger(db);
+  const day = "2026-12-19";
+  const at = Date.parse(day + "T13:00Z");
+  const rules = send(a, { type: "today" }, at - 86400000).settings;
+  assert.equal(rules.size, 4);
+  const board = [..."ABCDEFGHIJKLMNOP"];
+  db.prepare("INSERT INTO puzzles VALUES(?,?,?)").run(
+    day,
+    JSON.stringify(board),
+    JSON.stringify(rules),
+  );
+  assert.deepEqual(send(a, { type: "today" }, at).settings, rules);
+  const run = send(b, { type: "start", day }, at);
+  assert.deepEqual(send(b, { type: "sync", day }, run.starts).board, board);
+  db.close();
 });

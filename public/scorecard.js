@@ -1,3 +1,4 @@
+import { track } from "./metrics.js";
 import { $, btn, icon, modal, popup, toast } from "./ui.js";
 import { request } from "./account.js";
 
@@ -5,6 +6,7 @@ export async function copy(text, success) {
   try {
     await navigator.clipboard.writeText(text);
     toast(success);
+    return true;
   } catch {
     const field = document.createElement("textarea");
     field.readOnly = true;
@@ -60,13 +62,17 @@ export async function share(room) {
       (native ? btn("daily-copy", icon("copy", 18) + "Copy link", "text") : "") +
       `<a id="download" class="text" download="frantic-${room.day}.png" href="${image.src}" hidden>${icon("download", 18)}Save image</a></div>`,
   );
-  const copyLink = () => copy(url, "Score link copied");
+  const shared = () => track("score_shared", { mode: "daily", size: room.settings.size });
+  const copyLink = async () => {
+    if (await copy(url, "Score link copied")) shared();
+  };
   $("[data-action=daily-copy]", modal).onclick = copyLink;
   if (native)
     $("[data-action=daily-send]", modal).onclick = async () => {
       // One URL, without text or files. Messages builds the card from Open Graph.
       try {
         await navigator.share({ url });
+        shared();
       } catch (e) {
         if (e.name !== "AbortError") await copyLink();
       }

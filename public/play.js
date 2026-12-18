@@ -87,6 +87,7 @@ export function play(r, now, submit) {
   const me = person(r, r.me);
   const spectate = !me?.playing;
   const daily = r.kind === "daily";
+  const bigDaily = daily && r.settings.size === 5;
   const solo = daily || r.kind === "solo";
   let n = Math.max(0, Math.ceil((r.ends - now) / 1000));
   const until = Math.max(0, Math.ceil((r.starts - now) / 1000));
@@ -104,7 +105,11 @@ export function play(r, now, submit) {
         '<section class="count">' +
         avatar(me.cat ?? me.seat, me.look) +
         '<div class="label">' +
-        (daily ? "Daily puzzle" : "Round " + r.round + " of " + r.settings.rounds) +
+        (bigDaily
+          ? "5×5 Saturday"
+          : daily
+            ? "Daily puzzle"
+            : "Round " + r.round + " of " + r.settings.rounds) +
         '</div><h1 id="countdown"></h1><p>' +
         (r.settings.mode === "dibs"
           ? "First Dibs · Claim words before anyone else."
@@ -118,7 +123,9 @@ export function play(r, now, submit) {
           ? [1, r.settings.size * 2, r.board.length - 2]
           : [];
       const meta = daily
-        ? "Daily"
+        ? bigDaily
+          ? "Daily 5×5"
+          : "Daily"
         : solo
           ? "Solo"
           : spectate

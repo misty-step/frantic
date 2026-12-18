@@ -80,7 +80,13 @@ try {
   const test = p.getByRole("button", { name: "Send test notification" });
   await p.locator("#score-alert").check();
   await test.click();
-  await p.locator(".test-status.received").waitFor({ timeout: 20000 });
+  await p
+    .locator(".test-status.received")
+    .waitFor({ timeout: 20000 })
+    .catch(async (err) => {
+      console.error("Test push:", await p.locator(".test-status").textContent());
+      throw err;
+    });
   await shot("received");
   assert(await p.locator("#score-alert").isChecked());
   const notificationTitle = await p.evaluate(async () => {

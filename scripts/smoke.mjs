@@ -207,6 +207,10 @@ try {
           if (await action(host, "skip").isVisible()) await action(host, "skip").tap();
         }
         assert.equal(await page.locator("#archive .crossed b").textContent(), shared[0]);
+        assert.equal(
+          await page.locator(".word-tally").textContent(),
+          `This round · 2 found · ${answers.length - 2} missed`,
+        );
         assert.deepEqual(await page.locator(".scores li > b").allTextContents(), [
           String(total),
           "0",

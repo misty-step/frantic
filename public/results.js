@@ -226,6 +226,7 @@ function group(r) {
       quaked: path.map((i) => r.originalBoard[i]).join("") !== word,
     })),
   ];
+  return { found: found.size, missed: missed.length };
 }
 function words(r) {
   const tabs = [
@@ -287,6 +288,7 @@ export function results(r, show) {
     stopResults();
     shown = r.roundId;
     tab = "all";
+    const { found, missed } = group(r);
     const players = r.players.filter((a) => a.playing).sort((a, b) => b.total - a.total);
     const winners = players.filter((p) => p.total === players[0]?.total);
     const title = solo
@@ -301,7 +303,7 @@ export function results(r, show) {
       seal("trophy") +
       '<div><div class="label">' +
       (daily
-        ? "Daily · " + r.day
+        ? (r.settings.size === 5 ? "5×5 Daily · " : "Daily · ") + r.day
         : solo
           ? "Practice"
           : final
@@ -309,7 +311,13 @@ export function results(r, show) {
             : "Standings · Round " + r.round + "/" + r.settings.rounds) +
       "</div><h1>" +
       title +
-      "</h1></div></div>" +
+      '</h1><div class="word-tally">' +
+      (solo ? "" : "This round · ") +
+      "<strong>" +
+      found +
+      " found</strong> · " +
+      missed +
+      " missed</div></div></div>" +
       '<ul class="scores">' +
       players
         .map(
@@ -318,18 +326,13 @@ export function results(r, show) {
               ? '<li class="leader">'
               : "<li>") +
             nameTag(p) +
-            "<small>" +
-            p.count +
-            " word" +
-            (p.count === 1 ? "" : "s") +
-            "</small>" +
+            (solo ? "" : "<small>" + p.count + " word" + (p.count === 1 ? "" : "s") + "</small>") +
             (solo ? "" : "<span>+" + p.points + "</span><b>" + p.total + "</b>") +
             "</li>",
         )
         .join("") +
       "</ul>" +
       '<div id="again"></div><div id="bonus"></div><div id="archive"></div><div id="awards"></div></section>';
-    group(r);
     words(r);
     if (r.bountyWord)
       $("#bonus").innerHTML = btn(
