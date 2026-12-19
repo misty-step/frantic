@@ -115,7 +115,7 @@ Ordered by impact. None of these is shipped yet.
 5. **Vowel Hoarder:** also add +1 mult for each unplayed vowel left on stage, up to +5. It keeps a late role without adding cash.
 6. **Telegraphing:** add the Quake Cat and Bounty Cat notes from the Scorched Earth section.
 
-Re-run `node scripts/tour-audit.mjs` and `--taste 8,7` after any change. Then replay `M3WJ5X` through the CLI with the reasoning-agent brief. Expert single-word clears should start around City 5, not City 2.
+After any change, re-run `node scripts/tour-audit.mjs`, then `node scripts/tour-audit.mjs --taste 8,7` for a player who chases Copycat and then Bounty Cat. `--taste` takes cat numbers in shop order: 0 Echo Cat, 1 Alley Cat, 2 Minimalist, 3 Anthem Cat, 4 Chain Cat, 5 Heavyweight, 6 Double-Take, 7 Bounty Cat, 8 Copycat, 9 Pyro Cat, 10 Vowel Hoarder and 11 Quake Cat. The Quake and Pyro chase is `--taste 11,9 --shakes early`. Then replay `M3WJ5X` through the CLI with the reasoning-agent brief. Expert single-word clears should start around City 5, not City 2.
 
 ## Limits
 
