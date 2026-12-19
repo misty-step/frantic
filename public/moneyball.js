@@ -196,7 +196,7 @@ function historyFilterBar(tab, baseRuns) {
       <label class="mb-search-wrap">
         <span class="mb-sr-only">Search match history</span>
         ${SEARCH_ICON}
-        <input type="search" class="mb-search" data-mb-search value="${esc(f.query)}" placeholder="Search word, city, seed, date…" autocomplete="off" spellcheck="false" />
+        <input type="search" class="mb-search" data-mb-search value="${esc(f.query)}" placeholder="Search word, city, tour code, date…" autocomplete="off" spellcheck="false" />
       </label>
       <span class="mb-clear-wrap">${clearButtonHtml(tab)}</span>
     </div>
