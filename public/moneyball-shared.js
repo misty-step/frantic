@@ -141,11 +141,13 @@ export function matchRow(g) {
       : daily
         ? "Daily puzzle"
         : g.kind === "party"
-          ? `Multiplayer · #${g.place}/${g.players}`
+          ? g.players > 1
+            ? `Multiplayer · #${g.place}/${g.players}`
+            : "Multiplayer · Solo room"
           : "Solo practice";
   const subMeta = [
     fmtDate(g),
-    g.rounds > 1 ? `Rd ${g.round}/${g.rounds}` : "",
+    g.rounds > 1 ? (g.completed ? `${g.rounds} rounds` : `Rd ${g.round}/${g.rounds}`) : "",
     g.bestWord ? g.bestWord : g.longestWord ? g.longestWord : "",
   ]
     .filter(Boolean)
@@ -196,10 +198,15 @@ export function matchRow(g) {
   const longestText = g.longestWord
     ? `${esc(g.longestWord)} (${g.longest} letters)`
     : qty(g.longest, "letter");
+  const roundBreakdown =
+    g.kind === "party" && g.roundPoints?.length > 1
+      ? `<small>Rounds · ${g.roundPoints.map((rp) => `Rd ${rp.round}: ${fmtNum(rp.points)} pts`).join(" · ")}</small>`
+      : "";
   return `<details class="past-game mb-past"><summary class="game-row mb-row mb-row-${g.kind}">${icon(g.kind === "party" ? "group" : "solo", 19)}${title}${score}${icon("chevron", 16)}</summary>
     <div class="mb-past-body">
       <small>${esc(settings)}${esc(discovery)}</small>
       <small>Longest word · ${longestText}${g.kind === "party" ? ` · Match total · ${fmtNum(g.total)} pts` : ""}</small>
+      ${roundBreakdown}
       ${highlights}
     </div></details>`;
 }

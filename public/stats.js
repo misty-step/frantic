@@ -140,6 +140,7 @@ export function normalizeRun(raw = {}) {
     clashCount: Number.isFinite(Number(raw.clashCount)) ? Math.max(0, Number(raw.clashCount)) : null,
     outcome: null,
     matchOutcome: ["win", "loss", "draw"].includes(raw.matchOutcome) ? raw.matchOutcome : null,
+    matchPlace: Number.isSafeInteger(Number(raw.matchPlace)) && Number(raw.matchPlace) > 0 ? Number(raw.matchPlace) : null,
   };
 
   if (kind === "tour") {
@@ -193,8 +194,6 @@ export function normalizeRun(raw = {}) {
             : "loss"
           : null;
     base.outcome = inferred;
-  } else if (kind === "daily") {
-    base.outcome = count > 0 ? "win" : "loss";
   }
 
   return base;
@@ -262,6 +261,133 @@ export function normalizeActiveTour(raw) {
     size: [4, 5, 6].includes(Number(raw.size)) ? Number(raw.size) : 4,
     remix: Boolean(raw.remix),
   };
+}
+
+const ROOM_TTL_MS = 4 * 60 * 60 * 1000;
+
+export function groupPartyMatches(partyRuns = []) {
+  const chrono = partyRuns
+    .slice()
+    .sort((a, b) => a.ended - b.ended || a.round - b.round || a.id.localeCompare(b.id));
+  const groups = [];
+  const openByRoom = new Map();
+
+  for (const r of chrono) {
+    const match = /^([A-Z0-9]{4})-\d+$/.exec(r.token || "");
+    const roomCode = match ? match[1] : "";
+    const roomKey = roomCode && r.rounds > 1 ? `${roomCode}:${r.rounds}` : "";
+    const existing = roomKey ? openByRoom.get(roomKey) : null;
+    if (
+      existing &&
+      r.round > existing.lastRound &&
+      r.rounds === existing.rounds &&
+      r.ended - existing.lastEnded <= ROOM_TTL_MS
+    ) {
+      existing.roundsList.push(r);
+      existing.lastRound = r.round;
+      existing.lastEnded = r.ended;
+    } else {
+      const group = {
+        roomCode,
+        rounds: r.rounds,
+        lastRound: r.round,
+        lastEnded: r.ended,
+        roundsList: [r],
+      };
+      groups.push(group);
+      if (roomKey) openByRoom.set(roomKey, group);
+    }
+  }
+
+  return groups.map(({ roundsList }) => {
+    const last = roundsList[roundsList.length - 1];
+    const sumPoints = roundsList.reduce((s, r) => s + r.points, 0);
+    const total = Math.max(last.total, sumPoints);
+    const bestRound = Math.max(...roundsList.map((r) => r.points));
+    const count = roundsList.reduce((s, r) => s + r.count, 0);
+    const peakPlayers = Math.max(...roundsList.map((r) => r.players));
+    const completed = last.round >= last.rounds;
+
+    let outcome = null;
+    if (completed) {
+      if (last.matchOutcome) outcome = last.matchOutcome;
+      else if (peakPlayers > 1 && last.players <= 1) outcome = "win";
+      else if (peakPlayers > 1) outcome = last.outcome;
+    }
+
+    let place = Math.min(last.place, peakPlayers);
+    if (completed && last.matchPlace) place = Math.min(last.matchPlace, peakPlayers);
+    else if (completed && outcome === "win") place = 1;
+
+    let longest = { word: "", length: 0, kind: "party" };
+    let bestWord = "";
+    let bestPoints = 0;
+    const topWords = [];
+    const seenWords = new Set();
+    let lengths = null;
+    let uniqueSum = 0;
+    let clashSum = 0;
+    let hasAccuracy = false;
+    let possibleSum = 0;
+    let discoveryFoundSum = 0;
+
+    for (const r of roundsList) {
+      longest = pickLongest(longest, r.longestWord, r.longest, "party");
+      if (r.bestPoints > bestPoints || (r.bestPoints === bestPoints && r.bestWord && !bestWord)) {
+        bestWord = r.bestWord;
+        bestPoints = r.bestPoints;
+      }
+      for (const w of r.topWords || []) {
+        if (w && !seenWords.has(w)) {
+          seenWords.add(w);
+          topWords.push(w);
+        }
+      }
+      if (r.lengths) {
+        if (!lengths) lengths = [0, 0, 0, 0, 0];
+        for (let i = 0; i < 5; i++) lengths[i] += r.lengths[i];
+      }
+      if (r.uniqueCount !== null && r.clashCount !== null) {
+        uniqueSum += r.uniqueCount;
+        clashSum += r.clashCount;
+        hasAccuracy = true;
+      }
+      if (r.possible > 0) {
+        possibleSum += r.possible;
+        discoveryFoundSum += r.count;
+      }
+    }
+
+    return {
+      ...last,
+      points: total,
+      total,
+      bestRound,
+      count,
+      players: peakPlayers,
+      place,
+      outcome,
+      completed,
+      roundsPlayed: roundsList.length,
+      roundPoints: roundsList.map((r) => ({
+        round: r.round,
+        points: r.points,
+        count: r.count,
+        place: r.place,
+        players: r.players,
+      })),
+      longest: longest.length,
+      longestWord: longest.word,
+      bestWord,
+      bestPoints,
+      topWords: topWords.slice(0, 5),
+      lengths,
+      uniqueCount: hasAccuracy ? uniqueSum : null,
+      clashCount: hasAccuracy ? clashSum : null,
+      possible: possibleSum,
+      discoveryPct: possibleSum > 0 ? Math.min(100, Math.round((discoveryFoundSum * 100) / possibleSum)) : null,
+    };
+  });
 }
 
 export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = null } = {}) {
@@ -424,10 +550,11 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
     .slice()
     .sort((a, b) => b.hires - a.hires || b.wins - a.wins || a.id - b.id);
   const bestWinRateCats = catStats
-    .filter((c) => c.runs > 0)
+    .filter((c) => c.runs > 0 && c.wins > 0)
     .slice()
-    .sort((a, b) => (b.winRate ?? -1) - (a.winRate ?? -1) || b.runs - a.runs || b.hires - a.hires || a.id - b.id);
+    .sort((a, b) => (b.winRate ?? -1) - (a.winRate ?? -1) || b.wins - a.wins || b.runs - a.runs || a.id - b.id);
   const bestPairings = [...pairStats.values()]
+    .filter((p) => p.wins > 0)
     .map((p) => ({ ...p, winRate: pct(p.wins, p.runs) ?? 0 }))
     .sort((a, b) => b.winRate - a.winRate || b.wins - a.wins || b.runs - a.runs)
     .slice(0, 8);
@@ -527,11 +654,15 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
   };
 
   // --- MULTIPLAYER (PARTY) ---
+  // Group per-round ledger entries from the same Multiplayer room into logical matches
+  // so a 3-round match counts as 1 match (with its final match W/L/D and cumulative total).
+  const partyMatches = groupPartyMatches(partyRuns);
   let partyWins = 0;
   let partyLosses = 0;
   let partyDraws = 0;
   let partyPoints = 0;
   let partyBest = 0;
+  let partyBestRound = 0;
   let partyBestTotal = 0;
   let partyWords = 0;
   let partyUnique = 0;
@@ -544,48 +675,52 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
   let partyBestWord = { word: "", points: 0 };
   const partyLengths = [0, 0, 0, 0, 0];
 
-  for (const r of partyRuns) {
-    if (r.outcome === "win") partyWins++;
-    else if (r.outcome === "draw") partyDraws++;
-    else if (r.outcome === "loss") partyLosses++;
-    partyPoints += r.points;
-    partyWords += r.count;
-    partyPlayersSum += r.players;
-    if (r.points > partyBest) partyBest = r.points;
-    if (r.total > partyBestTotal) partyBestTotal = r.total;
-    if (r.uniqueCount !== null && r.clashCount !== null) {
-      partyUnique += r.uniqueCount;
-      partyClashes += r.clashCount;
+  for (const m of partyMatches) {
+    if (m.outcome === "win") partyWins++;
+    else if (m.outcome === "draw") partyDraws++;
+    else if (m.outcome === "loss") partyLosses++;
+    partyPoints += m.points;
+    partyWords += m.count;
+    partyPlayersSum += m.players;
+    if (m.points > partyBest) partyBest = m.points;
+    if (m.bestRound > partyBestRound) partyBestRound = m.bestRound;
+    if (m.total > partyBestTotal) partyBestTotal = m.total;
+    if (m.uniqueCount !== null && m.clashCount !== null) {
+      partyUnique += m.uniqueCount;
+      partyClashes += m.clashCount;
       partyAccuracyCount++;
     }
-    if (r.discoveryPct !== null) {
-      partyDiscoverySum += r.discoveryPct;
+    if (m.discoveryPct !== null) {
+      partyDiscoverySum += m.discoveryPct;
       partyDiscoveryCount++;
     }
-    partyLongest = pickLongest(partyLongest, r.longestWord, r.longest, "party");
-    if (r.bestPoints > partyBestWord.points || (r.bestPoints === partyBestWord.points && r.bestWord && !partyBestWord.word)) {
-      partyBestWord = { word: r.bestWord, points: r.bestPoints };
+    partyLongest = pickLongest(partyLongest, m.longestWord, m.longest, "party");
+    if (m.bestPoints > partyBestWord.points || (m.bestPoints === partyBestWord.points && m.bestWord && !partyBestWord.word)) {
+      partyBestWord = { word: m.bestWord, points: m.bestPoints };
     }
-    if (r.lengths) for (let i = 0; i < 5; i++) partyLengths[i] += r.lengths[i];
+    if (m.lengths) for (let i = 0; i < 5; i++) partyLengths[i] += m.lengths[i];
   }
   const partyDecided = partyWins + partyLosses + partyDraws;
   const party = {
-    played: partyRuns.length,
+    played: partyMatches.length,
+    roundsPlayed: partyRuns.length,
     wins: partyWins,
     losses: partyLosses,
     draws: partyDraws,
     winRate: pct(partyWins, partyDecided),
     bestScore: partyBest,
-    avgScore: avg(partyPoints, partyRuns.length, 1),
+    bestRound: partyBestRound,
+    avgScore: avg(partyPoints, partyMatches.length, 1),
     bestMatchTotal: partyBestTotal,
     totalWords: partyWords,
-    avgWords: avg(partyWords, partyRuns.length, 1),
+    avgWords: avg(partyWords, partyMatches.length, 1),
+    avgWordsPerRound: avg(partyWords, partyRuns.length, 1),
     longestWord: partyLongest,
     bestWord: partyBestWord,
     uncontestedRate: partyAccuracyCount > 0 ? pct(partyUnique, partyUnique + partyClashes) : null,
     avgDiscovery: avg(partyDiscoverySum, partyDiscoveryCount, 1),
     hasDiscovery: partyDiscoveryCount > 0,
-    avgPlayers: avg(partyPlayersSum, partyRuns.length, 1),
+    avgPlayers: avg(partyPlayersSum, partyMatches.length, 1),
     wordLengths: lengthBuckets(partyLengths),
   };
 
@@ -631,6 +766,9 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
   };
 
   // --- OVERVIEW ---
+  const groupedHistory = [...tourRuns, ...dailyRuns, ...partyMatches, ...soloRuns].sort(
+    (a, b) => b.ended - a.ended || a.id.localeCompare(b.id),
+  );
   const totalWords = tourWords + dailyWords + partyWords + soloWords;
   let allLongest = { word: "", length: 0, kind: "" };
   for (const cand of [longestTourWord, dailyLongest, partyLongest, soloLongest]) {
@@ -639,7 +777,7 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
   const overallWins = tourCompleted + partyWins;
   const overallDecided = tourRuns.length + partyDecided;
   const overview = {
-    totalGames: history.length,
+    totalGames: groupedHistory.length,
     totalWords,
     wins: overallWins,
     decided: overallDecided,
@@ -682,7 +820,11 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
         avgScore: party.avgScore,
         winRate: party.winRate,
         longest: party.longestWord,
-        primary: partyDecided ? `${party.wins}-${party.losses}${party.draws ? "-" + party.draws : ""}` : "No matches",
+        primary: partyDecided
+          ? `${party.wins}-${party.losses}${party.draws ? "-" + party.draws : ""}`
+          : party.played
+            ? `${party.played} ${party.played === 1 ? "match" : "matches"}`
+            : "No matches",
       },
       {
         key: "solo",
@@ -698,7 +840,7 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
     ],
   };
 
-  return { overview, tour, daily, party, solo, history };
+  return { overview, tour, daily, party, solo, history: groupedHistory };
 }
 
 export function filterHistory(history = [], { mode = "all", outcome = "all", size = "all", query = "" } = {}) {
