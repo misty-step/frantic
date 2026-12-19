@@ -1,39 +1,12 @@
 import { common, pathWord, paths, quake, solve, valid } from "./rules.js";
 import { seedPattern } from "./tour-code.js";
+import { cities, gigs, bands, bosses } from "./tour-meta.js";
 import dictionary from "./words.js";
 
-export const cities = [
-  "Seattle",
-  "Portland",
-  "Oakland",
-  "Austin",
-  "Memphis",
-  "Nashville",
-  "Detroit",
-  "Brooklyn",
-];
-export const gigs = ["Opening Gig", "Midnight Set", "Headliner"];
+export { cities, gigs, bands, bosses };
 export const quakeFactors = [1, 1.2, 1.4, 1.6];
 export const pyroCap = 8;
 export const minimalistBonus = (length) => (length === 3 ? 3 : length === 4 ? 1 : 0);
-export const bands = [
-  ["Echo Cat", "Play the first and last tile twice.", 5],
-  ["Alley Cat", "+1 mult per tile on the outside edge.", 5],
-  ["Minimalist", "Three letters give +3 mult. Four give +1. Longer words score normally.", 4],
-  ["Anthem Cat", "+10 points and +2 mult per letter past four.", 6],
-  [
-    "Chain Cat",
-    "Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig; breaking a link keeps your stacks until next gig.",
-    5,
-  ],
-  ["Heavyweight", "+30 points and ×1.5 per Q, Z, X, J, K, V or W.", 4],
-  ["Double-Take", "Double letters like OO play every tile twice and add +3 mult.", 5],
-  ["Bounty Cat", "Hit the marked tile and length for ×3.5 and $4 once a gig.", 5],
-  ["Copycat", "Copy the next cat on the right.", 6],
-  ["Pyro Cat", "Replace the last tile. Gain +1 mult each play up to +8. Keep it between gigs.", 7],
-  ["Vowel Hoarder", "Earn $1 per unplayed vowel left on stage, up to $5.", 5],
-  ["Quake Cat", "One shake gives ×1.2 mult. Two give ×1.4. Three give ×1.6 until the gig ends.", 5],
-].map(([name, desc, cost], id) => ({ name, desc, cost, id }));
 export const cutouts = [
   ["Scissors", "Swap any two tiles.", 2],
   ["Wite-Out", "Turn a tile wild for this gig.", 1],
@@ -47,44 +20,6 @@ export const cutouts = [
   cost: id === 0 || id === 4 ? 3 : 4,
   id,
 }));
-export const bosses = [
-  ["Short Circuit", "Three-letter words score zero."],
-  [
-    "The Censor",
-    "Play beside a hidden tile to reveal it.",
-    "Trace beside hidden tiles to reveal them.",
-  ],
-  [
-    "The Quake",
-    "After your second word, the outside tiles move one space clockwise.",
-    "Outer ring shifts after word two.",
-  ],
-  [
-    "Scorched Earth",
-    "The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.",
-    "First and last tiles burn out. Shakes skip them.",
-  ],
-  [
-    "The Heckler",
-    "Claimed words use a turn and score zero. Each shake changes the list.",
-    "Claimed words score zero.",
-  ],
-  [
-    "The Metronome",
-    "Match the previous word’s length and score half. Vary your word lengths.",
-    "Same length in a row scores half.",
-  ],
-  [
-    "Stage Fright",
-    "Start on the outside edge and score half. Start inside for full points.",
-    "Start on the edge for half points.",
-  ],
-  [
-    "The Blackout",
-    "Your last space goes dark. You can use it again after the next word.",
-    "Last tile goes dark for one word.",
-  ],
-].map(([name, desc, hint = desc], id) => ({ name, desc, hint, id }));
 export const finishes = {
   foil: ["Foil", "+25 points", "+"],
   hot: ["Hot Ink", "+5 mult", "×"],
@@ -150,6 +85,70 @@ function shuffle(list, roll) {
 }
 const series = (s, key) => random([s.seed, s.city, s.gig, key].join("/"));
 const mate = (id) => ({ id, power: 0 });
+export function ensureStats(s) {
+  if (!s.stats || typeof s.stats !== "object") {
+    s.stats = {
+      bestBand: [],
+      bestGig: 0,
+      bestGigCity: s.city || 1,
+      bestGigNum: s.gig || 1,
+      longestWord: s.word || "",
+      longestWordPts: s.best || 0,
+      lengths: [0, 0, 0, 0, 0],
+      gigsPlayed: 0,
+      gigsCleared: 0,
+      cities: {},
+      bosses: {},
+      hired: (s.band || []).map((c) => c.id),
+      cashEarned: 0,
+      cashSpent: 0,
+      interest: 0,
+      shakes: 0,
+      finalized: false,
+    };
+  }
+  return s.stats;
+}
+function recordBoss(st, id, cleared) {
+  if (!Number.isInteger(id) || id < 0 || id >= bosses.length) return;
+  const k = String(id);
+  const entry = st.bosses[k] || { faced: 0, cleared: 0 };
+  entry.faced++;
+  if (cleared) entry.cleared++;
+  st.bosses[k] = entry;
+}
+function recordCity(st, city, cleared) {
+  if (!Number.isInteger(city) || city < 1 || city > cities.length) return;
+  const k = String(city);
+  const entry = st.cities[k] || { faced: 0, cleared: 0 };
+  if (entry.faced > 0 && entry.cleared > 0) return;
+  if (entry.faced === 0) entry.faced = 1;
+  if (cleared) entry.cleared = 1;
+  st.cities[k] = entry;
+}
+export function finalizeTourStats(s) {
+  const st = ensureStats(s);
+  if (st.finalized) return st;
+  st.finalized = true;
+  if (s.phase === "play") {
+    const active = (s.words?.length || 0) > 0 || (s.score || 0) > 0 || (s.shakes ?? 3) < 3;
+    if (active) {
+      st.gigsPlayed++;
+      if ((s.score || 0) > st.bestGig) {
+        st.bestGig = s.score || 0;
+        st.bestGigCity = s.city;
+        st.bestGigNum = s.gig;
+      }
+      if (s.gig === 3 && s.boss >= 0) recordBoss(st, s.boss, false);
+    }
+    if (s.city >= 1 && s.city <= cities.length && !st.cities[String(s.city)] && (active || s.gig > 1))
+      recordCity(st, s.city, false);
+  } else if (s.phase === "shop") {
+    if (s.city >= 1 && s.city <= cities.length && s.gig < 3 && !st.cities[String(s.city)])
+      recordCity(st, s.city, false);
+  }
+  return st;
+}
 export function run(seed = newSeed(), { size = 4, remix = false } = {}) {
   if (typeof seed !== "string" || !seedPattern.test(seed))
     throw Error("Use a six-character tour code.");
@@ -175,6 +174,7 @@ export function run(seed = newSeed(), { size = 4, remix = false } = {}) {
     word: "",
     count: 0,
   };
+  ensureStats(s);
   deal(s);
   // Keep the same opening letters as plain type, with finishes on both halves.
   if (remix) {
@@ -313,7 +313,10 @@ function sweep(s) {
   s.swept = s.words.length;
   refresh(s, true);
   // Practically unreachable. Ending the gig still beats a board nobody can play.
-  if (!playable(s)) s.phase = "over";
+  if (!playable(s)) {
+    finalizeTourStats(s);
+    s.phase = "over";
+  }
   return true;
 }
 export function shake(s) {
@@ -321,6 +324,7 @@ export function shake(s) {
   const slots = s.board.map((_, i) => i).filter((i) => !s.pins.includes(i) && !s.board[i].burn);
   if (!slots.length) return false;
   redeal(s, slots, "shake" + s.shakes--);
+  ensureStats(s).shakes++;
   s.last = null;
   s.pins = [];
   s.swept = -1;
@@ -646,17 +650,29 @@ export function preview(s, path) {
 export function play(s, path) {
   const r = preview(s, path);
   if (!r) return;
+  const st = ensureStats(s);
   const { word, total } = r;
   s.words.push(word);
   s.count++;
+  const bucket = Math.max(0, Math.min(4, word.length - 3));
+  st.lengths[bucket]++;
+  if (
+    word.length > st.longestWord.length ||
+    (word.length === st.longestWord.length && total > (st.longestWordPts || 0))
+  ) {
+    st.longestWord = word;
+    st.longestWordPts = total;
+  }
   if (!r.cancel) {
     s.chain = r.chain;
     s.score += total;
     s.total = cap(s.total + total);
     s.cash += r.cash;
+    if (r.cash > 0) st.cashEarned += r.cash;
     if (total > s.best) {
       s.best = total;
       s.word = word;
+      st.bestBand = s.band.map((c) => c.id);
     }
     for (const j of r.power) s.band[j].power = nextPower(s.band[j]);
     if (r.bounty) {
@@ -704,10 +720,35 @@ export function play(s, path) {
       0,
     );
     s.loot = { base, interest, spare, bonus };
-    s.cash += base + interest + spare + bonus;
+    const earned = base + interest + spare + bonus;
+    s.cash += earned;
+    st.cashEarned += earned;
+    st.interest += interest;
+    st.gigsPlayed++;
+    st.gigsCleared++;
+    if (s.score > st.bestGig) {
+      st.bestGig = s.score;
+      st.bestGigCity = s.city;
+      st.bestGigNum = s.gig;
+    }
+    if (s.gig === 3) {
+      recordCity(st, s.city, true);
+      recordBoss(st, s.boss, true);
+    }
     s.phase = s.gig === 3 && [4, 8].includes(s.city) ? "milestone" : "shop";
     stock(s);
-  } else if (s.words.length === 5) s.phase = "over";
+  } else if (s.words.length === 5) {
+    st.gigsPlayed++;
+    if (s.score > st.bestGig) {
+      st.bestGig = s.score;
+      st.bestGigCity = s.city;
+      st.bestGigNum = s.gig;
+    }
+    recordCity(st, s.city, false);
+    if (s.gig === 3) recordBoss(st, s.boss, false);
+    st.finalized = true;
+    s.phase = "over";
+  }
   if (sweep(s)) r.swept = true;
   return r;
 }
@@ -754,7 +795,9 @@ function stock(s, rolls = 0) {
 }
 export function reroll(s) {
   if (s.phase !== "shop" || s.cash < 4 + s.shop.rolls) return false;
-  s.cash -= 4 + s.shop.rolls;
+  const cost = 4 + s.shop.rolls;
+  s.cash -= cost;
+  ensureStats(s).cashSpent += cost;
   stock(s, s.shop.rolls + 1);
   return true;
 }
@@ -775,6 +818,9 @@ export function buy(s, i, pick) {
     s.pocket.push(id);
   } else s.levels[id - 3]++;
   s.cash -= item.cost;
+  const st = ensureStats(s);
+  st.cashSpent += item.cost;
+  if (type === "cat") st.hired.push(id);
   item.sold = true;
   return true;
 }
@@ -785,7 +831,9 @@ export function move(s, i, dir) {
 }
 export function sell(s, i) {
   if (!s.band[i]) return false;
-  s.cash += Math.floor(bands[s.band.splice(i, 1)[0].id].cost / 2);
+  const refund = Math.floor(bands[s.band.splice(i, 1)[0].id].cost / 2);
+  s.cash += refund;
+  ensureStats(s).cashEarned += refund;
   if (!s.band.some((c) => c.id === 7)) s.hunt = null;
   return true;
 }

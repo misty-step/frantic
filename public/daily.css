@@ -50,9 +50,9 @@
 }
 /* Hold the two headlines still when switching views or loading history. */
 .player-sheet {
-  --panel-top: clamp(5dvh, 50dvh - 274px, 24dvh);
+  --panel-top: clamp(16px, 4.5dvh, 44px);
   margin-top: var(--panel-top);
-  max-height: calc(95dvh - var(--panel-top));
+  max-height: calc(96dvh - var(--panel-top));
 }
 .player-sheet > .row {
   justify-content: flex-start;
