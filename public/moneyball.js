@@ -134,7 +134,7 @@ function historyFilterBar(tab, baseRuns) {
   const f = state.filters;
   const sizesPresent = new Set(baseRuns.map((r) => String(r.size)));
   const sizeChoices = ["all", "4", "5", "6"].filter(
-    (s) => s === "all" || sizesPresent.has(s) || s === f.size || (tab !== "daily" && s !== "6"),
+    (s) => s === "all" || sizesPresent.has(s) || s === f.size || tab !== "daily",
   );
   const showMode = tab === "overview";
   const showOutcome = tab === "overview" || tab === "tour" || tab === "party";
@@ -143,7 +143,7 @@ function historyFilterBar(tab, baseRuns) {
       ? [
           ["all", "Any result"],
           ["win", "Clears"],
-          ["loss", "Stopped"],
+          ["loss", "Last call"],
         ]
       : [
           ["all", "Any result"],

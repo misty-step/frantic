@@ -478,6 +478,11 @@
   background: var(--ps-fill);
 }
 
+.mb-mx-head > span:nth-child(6),
+.mb-mx-long {
+  padding-left: 12px;
+}
+
 .mb-mx-long {
   font: 600 13px/1.1 var(--mb-mono);
   color: var(--ink);
@@ -2042,6 +2047,7 @@
 
   .mb-mx-long {
     grid-column: span 8;
+    padding-left: 6px;
   }
 
   .mb-mx-long b {
@@ -2055,13 +2061,13 @@
   }
 
   .mb-lens-toggle {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
     width: 100%;
   }
 
   .mb-lens-btn {
-    padding: 4px 6px;
+    flex: 1 1 auto;
+    padding: 4px 8px;
     font-size: 11.5px;
   }
 }
