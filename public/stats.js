@@ -193,8 +193,6 @@ export function normalizeRun(raw = {}) {
             : "loss"
           : null;
     base.outcome = inferred;
-  } else if (kind === "daily") {
-    base.outcome = count > 0 ? "win" : "loss";
   }
 
   return base;
