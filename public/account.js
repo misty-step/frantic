@@ -81,6 +81,10 @@ export const request = (type, fields = {}, key = accountKey()) =>
     "/api/account",
   );
 
+// Track peak room size across rounds of a Multiplayer match so a mid-match
+// departure still records the final match win when the remaining player finishes.
+const roomMatches = new Map();
+
 // Queue each private round separately. A retry after a lost response can't add
 // a second result because the ledger also enforces the round's unique token.
 export function remember(room, extra = {}) {
@@ -114,11 +118,30 @@ export function remember(room, extra = {}) {
           : "draw"
         : "loss"
       : undefined;
-  let matchOutcome;
-  if (!solo && players.length > 1 && room.round === room.settings.rounds) {
-    const topTotal = Math.max(0, ...players.map((p) => p.total));
-    const topTotalCount = players.filter((p) => p.total === topTotal).length;
-    matchOutcome = me.total === topTotal ? (topTotalCount === 1 ? "win" : "draw") : "loss";
+  let matchOutcome, matchPlace;
+  if (!solo && room.code) {
+    let session = roomMatches.get(room.code);
+    if (!session || room.round === 1 || room.round <= session.lastRound) {
+      session = {
+        peakPlayers: players.length,
+        lastRound: room.round,
+      };
+      roomMatches.set(room.code, session);
+    } else {
+      session.peakPlayers = Math.max(session.peakPlayers, players.length);
+      session.lastRound = room.round;
+    }
+    if (room.round === room.settings.rounds) {
+      if (players.length > 1) {
+        const topTotal = Math.max(0, ...players.map((p) => p.total));
+        const topTotalCount = players.filter((p) => p.total === topTotal).length;
+        matchOutcome = me.total === topTotal ? (topTotalCount === 1 ? "win" : "draw") : "loss";
+        matchPlace = 1 + players.filter((p) => p.total > me.total).length;
+      } else if (session.peakPlayers > 1) {
+        matchOutcome = "win";
+        matchPlace = 1;
+      }
+    }
   }
   const token = solo ? room.practiceId : room.code + "-" + room.starts;
   const entry = {
@@ -143,6 +166,7 @@ export function remember(room, extra = {}) {
     clashCount: clashedWords.length,
     ...(outcome ? { outcome } : {}),
     ...(matchOutcome ? { matchOutcome } : {}),
+    ...(matchPlace ? { matchPlace } : {}),
     round: room.round,
     rounds: room.settings.rounds,
     players: players.length,

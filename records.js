@@ -299,6 +299,9 @@ export function records(sql, owner, cmd, now) {
         : {}),
       ...(["win", "loss", "draw"].includes(cmd.outcome) ? { outcome: cmd.outcome } : {}),
       ...(["win", "loss", "draw"].includes(cmd.matchOutcome) ? { matchOutcome: cmd.matchOutcome } : {}),
+      ...(Number.isSafeInteger(cmd.matchPlace) && cmd.matchPlace >= 1 && cmd.matchPlace <= 24
+        ? { matchPlace: cmd.matchPlace }
+        : {}),
     };
     sql.exec(
       `INSERT OR IGNORE INTO runs
