@@ -286,7 +286,7 @@ function soloMenu() {
         "solo-choice road",
       ) +
       tourSetup(resume) +
-      btn("tour-code", icon("join", 16) + "Enter tour code", "text tour-code"),
+      btn("tour-code", icon("join", 18) + "Enter tour code", "btn secondary tour-code"),
     "solo-menu",
   );
 }

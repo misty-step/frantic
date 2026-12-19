@@ -80,10 +80,29 @@ async function check(phone, theme) {
     await shot("choice");
     await t("start");
     await p.locator(".gig-board").waitFor();
-    await p.getByRole("button", { name: "Echo Cat", exact: true }).waitFor();
+    assert.equal(await p.locator(".band-cat").count(), 0);
+    assert.equal(await p.locator(".band-slot").count(), 5);
     const initial = await state();
+    assert.deepEqual(initial.band, []);
+    assert.equal(initial.goal, 400);
     await shot("stage");
     await p.locator(".venue .city-scene svg").waitFor();
+    // Single-tap Score Table & All Cats collection with inspector cycling
+    await t("scores");
+    await p.locator(".score-table").waitFor();
+    await shot("score-table");
+    await p.locator('dialog [data-action="tour-roster"]').click();
+    assert.equal(await p.locator(".roster-card").count(), 12);
+    await shot("roster");
+    await p.locator(".roster-card").nth(9).click();
+    await p.locator(".cat-inspector").waitFor();
+    assert.match(await p.locator("dialog h2").innerText(), /Pyro Cat/i);
+    await shot("inspector-pyro");
+    await t("cat-next");
+    assert.match(await p.locator("dialog h2").innerText(), /Vowel Hoarder/i);
+    await p.keyboard.press("ArrowLeft");
+    assert.match(await p.locator("dialog h2").innerText(), /Pyro Cat/i);
+    await click("close");
     await t("menu");
     const route = p.locator("dialog .route");
     assert.equal(await route.locator("svg").count(), 8);
@@ -117,15 +136,30 @@ async function check(phone, theme) {
     assert.equal(store.phase, "shop");
     await t("offer", 0);
     await shot("offer");
+    const firstShopCat = await p.locator("dialog h2").innerText();
+    await t("cat-next");
+    const secondShopCat = await p.locator("dialog h2").innerText();
+    assert.notEqual(secondShopCat, firstShopCat);
+    await t("cat-prev");
     await t("buy");
-    await t("cat", 1);
-    await t("left");
-    assert.equal((await state()).band[1].id, 0);
     await t("offer", 5);
     await shot("pack");
     await t("buy", 0);
     await p.locator("dialog").waitFor({ state: "hidden" });
     assert.equal((await state()).bag.length, 33);
+    const afterPack = await state();
+    if (afterPack.cash >= afterPack.shop.items[1].cost) {
+      await t("offer", 1);
+      await t("buy");
+      const twoCats = (await state()).band.map((c) => c.id);
+      assert.equal(twoCats.length, 2);
+      await t("cat", 1);
+      await t("left");
+      assert.deepEqual(
+        (await state()).band.map((c) => c.id),
+        [twoCats[1], twoCats[0]],
+      );
+    }
     const before = await state();
     await p.waitForLoadState("networkidle");
     await pause(600);

@@ -59,6 +59,9 @@ const paths = {
   quake: "M2 12h5l3-8 4 16 3-8h5",
   fog: "M3 8h12m-8 4h14M3 16h11m4 0h2M3 12h.1M19 8h2",
   book: "M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
+  table: "M3 5h18v14H3ZM3 10h18M9 10v9M15 10v9",
+  home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z",
+  grid: "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
 };
 export const icon = (k, size = 22) =>
   '<svg aria-hidden="true" width="' +

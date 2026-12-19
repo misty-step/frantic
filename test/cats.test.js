@@ -37,3 +37,28 @@ test("every Parlor seat has its own portrait, including the last seat", () => {
   assert.equal(parseSeatIndex(MAX_SEATS).ok, false);
   assert.equal(allocateSeat(seats).error.capacity, MAX_SEATS);
 });
+
+test("every Tour bandmate has a distinct persona-matched portrait in the band sprite and poster PNGs", async () => {
+  const { BAND_SPRITE, BAND_COUNT, bandAvatar } = await import("../public/avatars.js");
+  const seen = new Set();
+  for (let i = 0; i < BAND_COUNT; i++) {
+    const webp = readFileSync(new URL(`../public/tour-cats/${i}.webp`, import.meta.url));
+    assert.equal(webp.toString("ascii", 8, 12), "WEBP");
+    seen.add(createHash("sha256").update(webp).digest("hex"));
+    const png = readFileSync(new URL(`../public/tickets/tour-${i}.png`, import.meta.url));
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  }
+  assert.equal(seen.size, BAND_COUNT);
+  const strip = readFileSync(new URL("../public" + BAND_SPRITE, import.meta.url));
+  assert.equal(
+    createHash("sha256").update(strip).digest("hex").slice(0, 10),
+    BAND_SPRITE.split("-").at(-1).split(".")[0],
+  );
+  assert.ok(strip.length < 180000);
+  const cells = Array.from({ length: BAND_COUNT }, (_, i) =>
+    bandAvatar(i).match(/object-position:([0-9.]+)%/)[1],
+  );
+  assert.equal(new Set(cells).size, BAND_COUNT);
+  assert.equal(cells[0], "0");
+  assert.equal(cells.at(-1), "100");
+});

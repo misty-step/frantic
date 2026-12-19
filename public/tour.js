@@ -16,6 +16,7 @@ import {
   bosses,
   headliner,
   tier,
+  estimateTier,
   cutouts,
   finishes,
   run,
@@ -42,10 +43,11 @@ const city = (s) => "City " + s.city;
 const actionBtn = (a, label, cls = "", value = "", disabled = false) =>
   btn("tour-" + a, label, cls, `data-value="${value}" ${disabled ? "disabled" : ""}`);
 const codeButton = (s) =>
-  actionBtn("copy", icon("copy", 16) + tourCode(s), "tour-copy", tourCode(s));
+  actionBtn("copy", icon("copy", 16) + tourCode(s), "btn secondary tour-copy", tourCode(s));
 const format = (s) => `${s.size}×${s.size}${s.remix ? " · Remix" : ""}`;
 const tourPoster = (s) =>
   `<img class="tour-poster" src="${link(s)}.png" width="1200" height="630" alt="Frantic Tour · ${city(s)} · ${num(s.best)} points for one word">`;
+
 let s,
   board,
   mode = "",
@@ -53,7 +55,11 @@ let s,
   cutIndex,
   sequence,
   quit,
+  inspector = null,
+  calcFinish = "",
+  calcLength = 5,
   speed = Number(get("tour.speed", 1)) || 1;
+
 function saved() {
   try {
     const last = JSON.parse(get("tour.active"));
@@ -122,7 +128,7 @@ function start(code, replace = false) {
       "Replace saved tour?",
       `<p>This will end your unfinished tour in ${esc(place(saved()))}.</p>` +
         actionBtn("replace", "Start over", "btn primary", code) +
-        btn("close", "Cancel", "text"),
+        btn("close", "Cancel", "btn secondary"),
       "tour-sheet",
     );
   if (replace) {
@@ -134,6 +140,7 @@ function start(code, replace = false) {
 function mount(state) {
   s = state;
   mode = "";
+  inspector = null;
   modal.close();
   history.replaceState(null, "", "/?tour=resume");
   document.body.className = "on-tour";
@@ -142,6 +149,12 @@ function mount(state) {
   header.innerHTML =
     ib("tour-menu", "back", "Tour menu") +
     '<img class="brand" src="/wordmark.webp" alt="Frantic"><nav>' +
+    btn(
+      "tour-scores",
+      icon("table", 18) + "<span>Scores</span>",
+      "scores-key",
+      'aria-label="Score Table and Run Info" title="Score Table & Run Info"',
+    ) +
     ib("tour-help", "help", "How to play Tour") +
     "</nav>";
   $("nav", header).append(speaker, prefs);
@@ -163,40 +176,153 @@ function route() {
     .join("")}</div>`;
 }
 function menu() {
+  inspector = null;
   popup(
     "On tour",
     `<p>${place(s)} · ${gigs[s.gig - 1]} · ${format(s)}</p>${route()}${codeButton(s)}` +
-      actionBtn("leave", "Save & leave", "btn primary") +
-      actionBtn("share", icon("share") + "Share tour", "btn") +
-      actionBtn("end", "End tour", "text"),
+      `<div class="sheet-actions">` +
+      actionBtn("leave", icon("home", 18) + "Save & go home", "btn primary") +
+      `<div class="row">` +
+      actionBtn("scores", icon("table", 17) + "Score Table", "btn secondary") +
+      actionBtn("roster", icon("grid", 17) + "All Cats", "btn secondary") +
+      `</div>` +
+      actionBtn("share", icon("share", 18) + "Share tour", "btn secondary") +
+      actionBtn("end", "End tour", "btn danger") +
+      `</div>`,
     "tour-sheet",
   );
 }
 function help() {
+  inspector = null;
   popup(
     "Tour guide",
     `<p>Swipe a word or tap letters and hit Play. Beat the target in five different words. Take all the time you need.</p>
  <p><b>Keyboard</b> · Move with the arrows, pick a tile with Space and play with Enter. Backspace retraces a step.</p>
  <p><b>Pin & shake</b> keeps up to four tiles and draws a new board. Three shakes per gig. Tap Bag to see what’s waiting.</p>
- <p><b>Build your band.</b> Longer words start stronger. Add tile points, then trigger cats from left to right. Drag cats into order, or tap a portrait to move or sell it. Tap the score to skip the count.</p>
- ${tiersTable()}
+ <p><b>Build your band.</b> Start Opening Gig solo, then hire your first bandmate at the Merch Table. Longer words start stronger. Add tile points, then trigger cats from left to right. Drag cats into order, or tap any portrait to inspect, flip through cats, move, or sell.</p>
+ ${tiersSummary()}
  <p><b>Headliners</b> · Gig 3 in each city has a special rule. Each of the eight headliners gets one show before anyone repeats. Watch for the gold ticket.</p>
  <p>Unused words pay $1 each. Save $5 to earn $1 interest, up to $5. Buy upgrades between gigs. Clear three gigs in each city to reach Brooklyn and unlock Encore.</p>
  ${route()}` + btn("close", "Back to the show", "btn primary"),
     "tour-sheet",
   );
 }
-function tiersTable() {
-  return [3, 4, 5, 6, 7]
+function tiersSummary() {
+  return `<div class="mini-tiers">${[3, 4, 5, 6, 7]
     .map((n) => {
       const t = tier(s, n);
-      return `<div class="row"><span>${n}${n === 7 ? "+" : ""} · ${t.name}</span><b>${t.p} × ${t.m}</b></div>`;
+      return `<div class="row"><span>${n}${n === 7 ? "+" : ""} · ${t.name} <small>Lv ${t.level}</small></span><b><em class="chip-pill">${t.p}</em> × <em class="mult-pill">${t.m}</em></b></div>`;
+    })
+    .join("")}</div>`;
+}
+function scoreTableSheet(tab = "scores") {
+  inspector = null;
+  const finishesList = [
+    ["", "Plain"],
+    ["foil", "+ Foil"],
+    ["hot", "× Hot"],
+    ["glass", "◇ Glass"],
+  ];
+  const nextCity = s.city + Number(s.gig === 3 && s.phase !== "play");
+  const foeId = s.boss >= 0 ? s.boss : headliner(s.seed, nextCity);
+  const foe = bosses[foeId];
+  const activeEst = estimateTier(s, calcLength, calcFinish);
+
+  const tabsHtml = `<div class="info-tabs" role="tablist" aria-label="Run Info views">
+    <button type="button" role="tab" aria-selected="${tab === "scores"}" data-action="tour-scores" class="info-tab ${tab === "scores" ? "active" : ""}">${icon("table", 16)}Score Table</button>
+    <button type="button" role="tab" aria-selected="${tab === "roster"}" data-action="tour-roster" class="info-tab ${tab === "roster" ? "active" : ""}">${icon("grid", 16)}All Cats (${bands.length})</button>
+  </div>`;
+
+  if (tab === "roster") {
+    const grid = `<div class="roster-grid">${bands
+      .map((b) => {
+        const slot = s.band.findIndex((m) => m.id === b.id);
+        return btn(
+          "tour-inspect-cat",
+          `${portrait(b.id)}<span class="roster-name"><b>${b.name}</b><small>${slot >= 0 ? `In band · #${slot + 1}` : `$${b.cost}`}</small></span>`,
+          `roster-card ${slot >= 0 ? "owned" : ""}`,
+          `data-value="${b.id}"`,
+        );
+      })
+      .join("")}</div>`;
+    popup(
+      "Run Info",
+      tabsHtml +
+        `<p class="roster-hint">Tap any bandmate to inspect details and flip through all ${bands.length} cats with arrows or swipe.</p>` +
+        grid +
+        btn("close", "Back to tour", "btn primary"),
+      "tour-sheet run-info-sheet",
+    );
+    return;
+  }
+
+  const rows = [3, 4, 5, 6, 7]
+    .map((n) => {
+      const est = estimateTier(s, n, calcFinish);
+      const selected = n === calcLength;
+      return `<button type="button" data-action="tour-calc-len" data-value="${n}" class="score-row ${selected ? "selected" : ""}" aria-pressed="${selected}">
+        <span class="sr-word"><b>${n}${n === 7 ? "+" : ""} letters</b><small>${est.name}</small></span>
+        <span class="sr-lv ${est.level > 1 ? "upgraded" : ""}">Lv ${est.level}</span>
+        <span class="sr-formula"><em class="chip-pill">${est.p}</em><i aria-hidden="true">×</i><em class="mult-pill">${est.m}</em></span>
+        <strong class="sr-est">~${num(est.estTotal)}</strong>
+      </button>`;
     })
     .join("");
+
+  const finishBar = `<div class="calc-finishes" role="group" aria-label="Preview tile finish">${finishesList
+    .map(([mod, label]) =>
+      btn(
+        "tour-calc-mod",
+        label,
+        `calc-chip ${calcFinish === mod ? "active" : ""}`,
+        `data-value="${mod}" aria-pressed="${calcFinish === mod}"`,
+      ),
+    )
+    .join("")}</div>`;
+
+  const breakdown = `<div class="calc-preview">
+    <div class="calc-preview-head">
+      <b>${activeEst.length}${activeEst.length === 7 ? "+" : ""}-letter ${activeEst.name} · Lv ${activeEst.level}</b>
+      <strong>~${num(activeEst.estTotal)} pts</strong>
+    </div>
+    <p class="calc-math">
+      <em class="chip-pill">${activeEst.p} base + ~${activeEst.tilePts} tiles = ${activeEst.estP}</em>
+      <span>×</span>
+      <em class="mult-pill">${activeEst.estM} mult</em>
+    </p>
+    ${activeEst.notes.length ? `<small class="calc-notes">Includes: ${esc(activeEst.notes.join(" · "))}</small>` : `<small class="calc-notes">Bare band estimate (~5 pts/letter). Hire cats or buy zines to scale.</small>`}
+    <small class="calc-next">Next ${activeEst.name} zine: <b>+${activeEst.dp} base pts</b> and <b>+${activeEst.dm} mult</b></small>
+  </div>`;
+
+  const playedHtml =
+    s.phase === "play"
+      ? `<div class="run-meta"><span><b>Set list (${s.words.length}/5):</b> ${s.words.length ? esc(s.words.join(" · ")) : "None played yet"}</span></div>`
+      : "";
+
+  const legend = `<div class="tile-legend"><span>Tile pts:</span> <b>AEIOUNRTLS +4</b> · <b>Mid +7</b> · <b>KJXQZ +12</b> · <b>2-letter +10</b> · <b>ING +14</b></div>`;
+
+  popup(
+    "Run Info",
+    tabsHtml +
+      `<div class="run-bar"><span>${place(s)} · Gig ${s.gig}/3</span><span>Band ${s.band.length}/5</span><b>$${s.cash}</b></div>` +
+      finishBar +
+      `<div class="score-table" role="region" aria-label="Word-length score table">
+        <div class="score-head"><span>Word</span><span>Lvl</span><span>Base × Mult</span><span>Est. Score</span></div>
+        ${rows}
+      </div>` +
+      breakdown +
+      legend +
+      playedHtml +
+      `<div class="run-boss"><small>${s.boss >= 0 ? "Active headliner" : "City " + nextCity + " headliner"}</small><b>${foe.name}</b> — ${foe.desc}</div>` +
+      btn("close", "Back to tour", "btn primary"),
+    "tour-sheet run-info-sheet",
+  );
 }
+
 const finish = (t) => finishes[t.mod];
 const glyph = (t) => (t.mod === "wild" ? "★" : t.letter);
 function bag() {
+  inspector = null;
   const shown = s.board.map((t) => t.id);
   const group = (list) =>
     `<div class="type-case">${list.map((t) => `<b class="ink-${t.mod || "plain"}">${glyph(t)}<sup>${finish(t)?.[2] || ""}</sup></b>`).join("")}</div>`;
@@ -223,7 +349,16 @@ function bandButton(c, i) {
   );
 }
 function band() {
-  return `<div class="lineup">${s.band.map(bandButton).join("")}${'<i aria-hidden="true">+</i>'.repeat(5 - s.band.length)}
+  const emptyCount = Math.max(0, 5 - s.band.length);
+  const empties = Array.from({ length: emptyCount }, (_, k) =>
+    btn(
+      "tour-roster",
+      '<span aria-hidden="true">+</span>',
+      "band-slot",
+      `aria-label="${k === 0 && !s.band.length ? "Browse all 12 bandmates" : "Empty band slot · browse bandmates"}" title="Browse all 12 bandmates"`,
+    ),
+  ).join("");
+  return `<div class="lineup">${s.band.map(bandButton).join("")}${empties}
  ${actionBtn("bag", art("bag", 0, 34) + "Bag", "bag-key")}</div>`;
 }
 function arrangeBand() {
@@ -241,21 +376,156 @@ function arrangeBand() {
     () => cue("tile"),
   );
 }
-function catInfo(i) {
-  const c = s.band[i],
-    b = bands[c.id];
-  riff(c.id);
-  popup(
-    b.name,
-    card(s, c.id, i) +
-      `<div class="slot-caption">Slot ${i + 1} · ${s.band.length > 1 ? "Drag cats to reorder" : "Plays left to right"}</div><div class="row">` +
-      actionBtn("left", icon("back", 16) + "Left", "btn", i, i === 0) +
-      actionBtn("right", "Right" + icon("arrow", 16), "btn", i, i === s.band.length - 1) +
-      "</div>" +
-      actionBtn("sell", "Sell for $" + Math.floor(b.cost / 2), "text", i),
-    "tour-sheet",
-  );
+
+// Cat Inspector Cycling across Band, Shop, and Collection (arrows, Left/Right keys, mobile swipe)
+function catCycleBar(pos, total, contextLabel) {
+  const multi = total > 1;
+  return `<div class="cat-cycle" aria-label="Browse cats">
+    ${btn("tour-cat-prev", icon("back", 18), "btn secondary cycle-btn", `aria-label="Previous cat" ${multi ? "" : "disabled"}`)}
+    <span class="cycle-count">${esc(contextLabel)} · <b>${pos + 1} / ${total}</b></span>
+    ${btn("tour-cat-next", icon("arrow", 18), "btn secondary cycle-btn", `aria-label="Next cat" ${multi ? "" : "disabled"}`)}
+  </div>`;
 }
+function attachSwipe(container) {
+  if (!container) return;
+  let startX = 0,
+    startY = 0,
+    tracking = false;
+  container.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      tracking = true;
+    },
+    { passive: true },
+  );
+  container.addEventListener("pointerup", (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const dx = e.clientX - startX,
+      dy = e.clientY - startY;
+    if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      stepInspector(dx < 0 ? 1 : -1);
+    }
+  });
+  container.addEventListener("pointercancel", () => {
+    tracking = false;
+  });
+}
+function renderInspector(dir = 0) {
+  if (!inspector || !s) return;
+  const { kind, index } = inspector;
+  let catId,
+    title,
+    body = "",
+    backFn;
+  if (kind === "band") {
+    if (!s.band.length) {
+      inspector = null;
+      modal.close();
+      return;
+    }
+    const i = ((index % s.band.length) + s.band.length) % s.band.length;
+    inspector.index = i;
+    const c = s.band[i],
+      b = bands[c.id];
+    catId = c.id;
+    title = b.name;
+    body =
+      catCycleBar(i, s.band.length, "Your band") +
+      `<div class="cat-stage">${card(s, c.id, i)}</div>` +
+      `<div class="slot-caption">Slot ${i + 1} of ${s.band.length} · ${s.band.length > 1 ? "Drag cats or use Left/Right to reorder" : "Plays left to right"}</div>` +
+      `<div class="row">` +
+      actionBtn("left", icon("back", 16) + "Move left", "btn secondary", i, i === 0) +
+      actionBtn("right", "Move right" + icon("arrow", 16), "btn secondary", i, i === s.band.length - 1) +
+      `</div>` +
+      actionBtn("sell", "Sell for $" + Math.floor(b.cost / 2), "btn danger", i);
+  } else if (kind === "shop") {
+    const catOffers = s.shop?.items
+      .map((item, j) => ({ item, j }))
+      .filter(({ item }) => item.type === "cat");
+    if (!catOffers?.length) {
+      inspector = null;
+      modal.close();
+      return;
+    }
+    const pos = ((index % catOffers.length) + catOffers.length) % catOffers.length;
+    inspector.index = pos;
+    const { item, j } = catOffers[pos];
+    catId = item.id;
+    title = bands[catId].name;
+    const why = item.sold
+      ? "Already hired"
+      : s.band.length === 5
+        ? "Sell a cat to make room"
+        : item.cost > s.cash
+          ? "Need $" + (item.cost - s.cash) + " more"
+          : "";
+    body =
+      catCycleBar(pos, catOffers.length, "Merch Table") +
+      `<div class="cat-stage">${card(s, catId)}</div>` +
+      `<div class="slot-caption">$${s.cash} in cash · ${s.band.length}/5 band slots</div>` +
+      actionBtn("buy", why || "Hire · $" + item.cost, "btn primary", j, !!why);
+  } else {
+    const id = ((index % bands.length) + bands.length) % bands.length;
+    inspector.index = id;
+    catId = id;
+    const b = bands[id];
+    title = b.name;
+    const ownedAt = s.band.findIndex((m) => m.id === id);
+    backFn = () => scoreTableSheet("roster");
+    body =
+      catCycleBar(id, bands.length, "Band Roster") +
+      `<div class="cat-stage">${card(s, id, ownedAt >= 0 ? ownedAt : undefined)}</div>` +
+      `<div class="slot-caption">${ownedAt >= 0 ? `In your band · Slot ${ownedAt + 1}` : `Merch Table hire · $${b.cost}`}</div>` +
+      btn("tour-roster", icon("grid", 17) + "All Cats", "btn secondary");
+  }
+  riff(catId);
+  popup(title, body, "tour-sheet cat-inspector", backFn);
+  const stage = $(".cat-stage", modal);
+  if (dir && stage && !reduce.matches) {
+    pop(
+      stage,
+      [
+        { transform: `translateX(${dir > 0 ? 24 : -24}px) scale(.97)`, opacity: 0.45 },
+        { transform: "none", opacity: 1 },
+      ],
+      180,
+    );
+  }
+  attachSwipe(stage);
+}
+function stepInspector(delta) {
+  if (!inspector || !modal.open) return;
+  inspector.index += delta;
+  cue("tap");
+  renderInspector(delta);
+}
+function catInfo(i) {
+  inspector = { kind: "band", index: i };
+  renderInspector(0);
+}
+function inspectCollection(id) {
+  inspector = { kind: "collection", index: id };
+  renderInspector(0);
+}
+document.addEventListener("keydown", (e) => {
+  if (!inspector || !modal.open || !s) return;
+  if (e.target?.matches("input, textarea, select")) return;
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    stepInspector(-1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    stepInspector(1);
+  }
+});
+modal.addEventListener("close", () => {
+  inspector = null;
+});
+
 function tools() {
   return s.pocket
     .map((id, i) =>
@@ -284,7 +554,7 @@ function gig() {
  <div class="gig-total"><b>${num(s.score)}</b><small>of ${num(s.goal)} pts</small></div>
  <div class="gig-meter"><i style="width:${Math.min(100, (100 * s.score) / s.goal)}%"></i></div></div>
  ${boss ? liveTicket(boss) : ""}
- <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 16)} <div class="eq" aria-hidden="true">${"<i></i>".repeat(7)}</div> <b>$${s.cash}</b></div>${band()}</div>
+ <div class="band-desk"><div class="tour-label">${s.band.length ? `Your band ${icon("arrow", 16)}` : "Empty band · Solo gig"} <div class="eq" aria-hidden="true">${"<i></i>".repeat(7)}</div> <b>$${s.cash}</b></div>${band()}</div>
  <div class="tour-wide"><h2>Set list</h2><div class="played-words">${s.words.map((w, i) => `<b>${i + 1} &nbsp; ${w}</b>`).join("") || "<p>Five words. Three shakes. No clock.</p>"}</div>
  ${route()}${codeButton(s)}</div></div>
  <div class="tour-amp">
@@ -348,6 +618,14 @@ function confetti(parent) {
     ).onfinish = () => piece.remove();
   }
 }
+function floatTag(parent, text, kind = "chip") {
+  if (!parent || reduce.matches) return;
+  const tag = document.createElement("strong");
+  tag.className = `float-tag ${kind}`;
+  tag.textContent = text;
+  parent.append(tag);
+  tag.onanimationend = () => tag.remove();
+}
 function status(text, detail = "") {
   const box = $(".console");
   box.innerHTML = `<b>${text}</b><span>${detail}</span>`;
@@ -366,13 +644,13 @@ function controls(path = []) {
   const buttons = $(".tour-controls");
   if (mode)
     buttons.innerHTML =
-      actionBtn("cancel", "Cancel", "btn") +
+      actionBtn("cancel", "Cancel", "btn secondary") +
       (mode === "pin"
         ? actionBtn("shake", icon("shuffle") + "Shake · " + s.shakes, "btn primary")
         : "");
   else
     buttons.innerHTML = path.length
-      ? actionBtn("clear", icon("undo") + "Clear", "btn") +
+      ? actionBtn("clear", icon("undo") + "Clear", "btn secondary") +
         actionBtn("submit", "Play word", "btn primary")
       : actionBtn(
           "pin",
@@ -399,6 +677,81 @@ function marks(path) {
       .join(" "),
   );
 }
+function animatePin(tile, locked) {
+  if (!tile || reduce.matches) return;
+  if (locked) {
+    pop(
+      tile,
+      [
+        { transform: "scale(.84) translateY(3px)" },
+        { transform: "scale(1.08) translateY(-2px)", offset: 0.45 },
+        { transform: "scale(.97) translateY(1px)", offset: 0.74 },
+        { transform: "none" },
+      ],
+      280,
+    );
+    const ring = document.createElement("i");
+    ring.className = "pin-ring";
+    tile.append(ring);
+    ring.onanimationend = () => ring.remove();
+  } else {
+    pop(
+      tile,
+      [
+        { transform: "scale(1.06)" },
+        { transform: "scale(.95)", offset: 0.55 },
+        { transform: "none" },
+      ],
+      180,
+    );
+  }
+}
+function animateCutout(cutId, usedSlots, rects) {
+  if (reduce.matches) return;
+  const grid = $(".gig-board");
+  if (!grid) return;
+  const labels = ["SWAPPED!", "★ WILD!", "COPIED!", "INKED!", "CUT!"];
+  if (cutId === 0 && usedSlots.length === 2 && rects?.length === 2) {
+    const [a, b] = usedSlots;
+    const nodeA = grid.querySelector(`[data-i="${a}"]`),
+      nodeB = grid.querySelector(`[data-i="${b}"]`);
+    const dx = rects[1].left - rects[0].left,
+      dy = rects[1].top - rects[0].top;
+    pop(
+      nodeA,
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(1.08)` },
+        { transform: "scale(.94)", offset: 0.72 },
+        { transform: "none" },
+      ],
+      300,
+    );
+    pop(
+      nodeB,
+      [
+        { transform: `translate(${-dx}px, ${-dy}px) scale(1.08)` },
+        { transform: "scale(.94)", offset: 0.72 },
+        { transform: "none" },
+      ],
+      300,
+    );
+    floatTag(nodeA, "SWAP", "cash");
+    return;
+  }
+  const targetIdx = cutId === 2 ? usedSlots[1] : usedSlots[0];
+  const tile = grid.querySelector(`[data-i="${targetIdx}"]`);
+  if (!tile) return;
+  pop(
+    tile,
+    [
+      { transform: "scale(.7)" },
+      { transform: "scale(1.12)", background: "#d0fb37", color: "#11110f", offset: 0.45 },
+      { transform: "none" },
+    ],
+    340,
+  );
+  floatTag(tile, labels[cutId] || "DONE!", cutId === 1 ? "mult" : "cash");
+}
 function wire() {
   const grid = $(".gig-board");
   marks([]);
@@ -410,18 +763,33 @@ function wire() {
       if (!tile) return;
       const i = +tile.dataset.i;
       if (mode === "pin") {
+        let locked = false;
         if (s.pins.includes(i)) s.pins.splice(s.pins.indexOf(i), 1);
-        else if (s.pins.length < 4) s.pins.push(i);
-        else return toast("Pin up to four tiles.");
+        else if (s.pins.length < 4) {
+          s.pins.push(i);
+          locked = true;
+        } else return toast("Pin up to four tiles.");
         persist();
+        riff("pin");
+        marks([]);
+        prompt();
+        animatePin(tile, locked);
+        return;
       } else {
         slots.push(i);
+        animatePin(tile, true);
         if (slots.length === cutouts[s.pocket[cutIndex]].targets) {
+          const usedCutId = s.pocket[cutIndex];
+          const usedSlots = slots.slice();
+          const rects = usedSlots.map((idx) =>
+            grid.querySelector(`[data-i="${idx}"]`)?.getBoundingClientRect(),
+          );
           if (use(s, cutIndex, slots)) {
             mode = "";
             slots = [];
             riff("shop");
             render();
+            animateCutout(usedCutId, usedSlots, rects);
             return;
           }
           slots.length = 0;
@@ -450,6 +818,12 @@ function wire() {
       if (path.length > n) {
         cue("tile", path.length - 1);
         meter(path.length);
+        const picked = grid.querySelector(`[data-i="${path.at(-1)}"]`);
+        pop(
+          picked,
+          [{ transform: "scale(.9)" }, { transform: "scale(1.06)", offset: 0.45 }, { transform: "none" }],
+          150,
+        );
       } else if (path.length) cue("back");
       n = path.length;
       marks(path);
@@ -497,7 +871,7 @@ function wire() {
         for (const i of path) grid.querySelector('[data-i="' + i + '"]').classList.add("flub");
         pop(
           box,
-          [-4, 4, -3, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          [-5, 5, -4, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
           260,
         );
         return;
@@ -522,6 +896,8 @@ function stopShow() {
   if (!done) {
     $(".gig-total b").textContent = num(s.score);
     $(".gig-meter i").style.width = Math.min(100, (100 * s.score) / s.goal) + "%";
+    const cashNode = $(".band-desk .tour-label b");
+    if (cashNode) cashNode.textContent = "$" + s.cash;
   }
   sequence = null;
   clearTimeout(pending);
@@ -537,6 +913,15 @@ function stopShow() {
     controls();
     prompt();
   }
+}
+function formatCatBadge(step) {
+  const tags = [];
+  if (step.dp > 0) tags.push({ text: `+${num(step.dp)}`, kind: "chip" });
+  if (step.dm > 0) tags.push({ text: `+${num(step.dm)} MULT`, kind: "mult" });
+  if (step.xm && step.xm !== 1) tags.push({ text: `×${step.xm}`, kind: "xmult" });
+  if (step.dc > 0) tags.push({ text: `+$${step.dc}`, kind: "cash" });
+  if (!tags.length && step.note) tags.push({ text: step.note.toUpperCase(), kind: "cash" });
+  return tags;
 }
 function show(r) {
   // Commit before the first beat. A quick swipe skips the visuals, never the result.
@@ -560,16 +945,17 @@ function show(r) {
   if (done) {
     board.destroy();
     board = null;
-    $(".tour-controls").innerHTML = actionBtn("skip", "Skip count", "btn");
+    $(".tour-controls").innerHTML = actionBtn("skip", "Skip count", "btn secondary");
   }
   const steps = reduce.matches || r.cancel ? [] : r.steps.slice();
   let beat = 0;
   const score = $(".gig-total b");
+  const cashNode = $(".band-desk .tour-label b");
   const before = s.score - r.total;
-  // Reveal the door money on the receipt, after the last note.
-  if (s.loot)
-    $(".band-desk .tour-label b").textContent =
-      "$" + (s.cash - Object.values(s.loot).reduce((sum, v) => sum + v, 0));
+  let runningCash =
+    s.cash - (s.loot ? Object.values(s.loot).reduce((sum, v) => sum + v, 0) : 0) - (r.cash || 0);
+  if (cashNode) cashNode.textContent = "$" + runningCash;
+
   function countUp(start) {
     if (sequence !== frame) return;
     const progress = Math.min(1, ((performance.now() - start) * Math.sqrt(speed)) / 440);
@@ -582,51 +968,106 @@ function show(r) {
     if (step) {
       meter(beat);
       const subtotal = steps.length ? Math.round(step.p * step.m) : r.total;
-      box.innerHTML = `<div class="beat"><b>${step.label}</b><span>${num(step.p)} × ${num(step.m)}</span></div><strong>${num(subtotal)} <small>pts</small></strong>`;
+      const chipHit = beat === 0 || (step.dp || 0) > 0;
+      const multHit = beat === 0 || (step.dm || 0) > 0 || (step.xm && step.xm !== 1);
+      const beatLabel =
+        step.kind === "base" && step.level ? `${step.label} · Lv ${step.level}` : step.label;
+      box.innerHTML = `<div class="balatro-beat">
+        <span class="beat-tag ${step.kind || ""}">${esc(beatLabel)}</span>
+        <div class="eq-pills">
+          <em class="chip-pill ${chipHit ? "hit" : ""}">${num(step.p)}</em>
+          <i class="eq-x" aria-hidden="true">×</i>
+          <em class="mult-pill ${multHit ? "hit" : ""} ${step.xm && step.xm !== 1 ? "xmult" : ""}">${num(step.m)}</em>
+        </div>
+      </div>
+      <strong class="eq-total">${num(subtotal)} <small>pts</small></strong>`;
+
+      const chipEl = $(".chip-pill", box),
+        multEl = $(".mult-pill", box),
+        totEl = $(".eq-total", box);
+      if (chipHit)
+        pop(
+          chipEl,
+          [{ transform: "scale(.82)" }, { transform: "scale(1.18)", offset: 0.45 }, { transform: "none" }],
+          180 / Math.sqrt(speed),
+        );
+      if (multHit)
+        pop(
+          multEl,
+          [{ transform: "scale(.82)" }, { transform: "scale(1.22)", offset: 0.45 }, { transform: "none" }],
+          200 / Math.sqrt(speed),
+        );
+      pop(totEl, [{ transform: "translateY(5px) scale(.94)" }, { transform: "none" }], 130);
+
       const source =
         step.cat !== undefined
           ? document.querySelectorAll(".band-cat")[step.cat]
-          : old.querySelector('[data-i="' + step.i + '"]');
-      if (step.i !== undefined && step.cat === undefined && !reduce.matches && source) {
-        const value = step.p - (frame.points ?? step.p);
-        if (value > 0) {
-          const tag = document.createElement("strong");
-          tag.className = "tile-credit";
-          tag.textContent = "+" + num(value);
-          source.append(tag);
-          tag.onanimationend = () => tag.remove();
+          : step.boss !== undefined
+            ? $(".gig-boss")
+            : old.querySelector('[data-i="' + step.i + '"]');
+
+      if (step.cat !== undefined && source) {
+        pop(
+          source,
+          [
+            { transform: "translateY(0) scale(.92)" },
+            {
+              transform: "translateY(-10px) scale(1.16)",
+              boxShadow: "0 7px var(--night), 0 0 0 3px var(--lime)",
+              offset: 0.42,
+            },
+            { transform: "translateY(0) scale(1)" },
+          ],
+          320 / Math.sqrt(speed),
+        );
+        const badges = formatCatBadge(step);
+        badges.forEach((b, idx) => {
+          setTimeout(() => floatTag(source, b.text, b.kind), idx * 90);
+        });
+        if (step.dc > 0 && cashNode) {
+          runningCash += step.dc;
+          cashNode.textContent = "$" + runningCash;
+          pop(cashNode, [{ transform: "scale(1.45)" }, { transform: "none" }], 280);
         }
-      }
-      frame.points = step.p;
-      if (source && step.i !== undefined) {
+      } else if (step.boss !== undefined && source) {
+        pop(
+          source,
+          [-5, 5, -3, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          260,
+        );
+        floatTag(source, "÷2", "mult");
+      } else if (step.i !== undefined && source) {
         source.style.transformOrigin =
           step.i % s.size === s.size - 1 ? "right" : step.i % s.size === 0 ? "left" : "center";
+        pop(
+          source,
+          [
+            { transform: "scale(.9)" },
+            { transform: "scale(1.07)", background: "#d0fb37", color: "#11110f", offset: 0.38 },
+            { transform: "scale(1)" },
+          ],
+          220 / Math.sqrt(speed),
+        );
+        if (step.dp > 0) floatTag(source, "+" + num(step.dp), "chip");
+        if (step.dm > 0) floatTag(source, `+${step.dm}×`, "mult");
+        if (step.xm && step.xm !== 1) floatTag(source, `×${step.xm}`, "xmult");
       }
-      pop(
-        source,
-        [
-          { transform: "scale(.93)" },
-          { transform: "scale(1.055)", background: "#d0fb37", color: "#11110f", offset: 0.38 },
-          { transform: "scale(1)" },
-        ],
-        220 / Math.sqrt(speed),
-      );
-      pop(box.lastChild, [{ transform: "translateY(6px)" }, { transform: "translateY(0)" }], 100);
+
       riff(step.voice ?? (step.repeat ? "repeat" : "note"), beat++, speed);
       frame.pending = setTimeout(
         advance,
         (step.cat !== undefined || step.boss !== undefined
-          ? 380
+          ? 410
           : beat === 1
-            ? 295
+            ? 320
             : step.repeat
-              ? 130
-              : 192) / speed,
+              ? 145
+              : 205) / speed,
       );
     } else {
       old.remove();
       if (r.cancel) status("<del>" + r.word + "</del>", r.cancel + " · 0 pts");
-      else status(r.word, "+" + num(r.total));
+      else status(r.word, "+" + num(r.total) + " pts");
       if (!r.total) cue("clash");
       else riff(done && s.phase !== "over" ? "win" : "land");
       if (done && s.phase !== "over") {
@@ -635,16 +1076,24 @@ function show(r) {
       }
       if (r.quake || r.swept) {
         cue("quake");
-        bounce();
+        shakeBoard([]);
       }
       if (reduce.matches || !r.total) score.textContent = num(s.score);
       else countUp(performance.now());
       $(".gig-meter i").style.width = Math.min(100, (100 * s.score) / s.goal) + "%";
-      pop(score, [{ transform: "scale(1.35)" }, { transform: "scale(1)" }], 340);
-      pop(box, [{ transform: "scale(.94)" }, { transform: "scale(1)" }]);
+      pop(
+        score,
+        [{ transform: "scale(.88)" }, { transform: "scale(1.4)", offset: 0.42 }, { transform: "scale(1)" }],
+        380,
+      );
+      pop(
+        box,
+        [{ transform: "scale(.95)" }, { transform: "scaleX(1) scaleY(1.06)", offset: 0.45 }, { transform: "scale(1)" }],
+        260,
+      );
       frame.pending = setTimeout(
         stopShow,
-        reduce.matches ? 320 : (done ? 1120 : 680) / Math.sqrt(speed),
+        reduce.matches ? 320 : (done ? 1150 : 720) / Math.sqrt(speed),
       );
     }
   }
@@ -652,20 +1101,74 @@ function show(r) {
   $(".gig-meter i").style.width = Math.min(100, (100 * before) / s.goal) + "%";
   advance();
 }
-function bounce() {
-  document
-    .querySelectorAll(".gig-tile")
-    .forEach((t, i) =>
+function shakeBoard(pinned = []) {
+  if (reduce.matches) return;
+  const grid = $(".gig-board");
+  if (grid) {
+    pop(
+      grid,
+      [
+        { transform: "translate(0, 0)" },
+        { transform: "translate(-7px, 2px)", offset: 0.14 },
+        { transform: "translate(7px, -2px)", offset: 0.28 },
+        { transform: "translate(-5px, -2px)", offset: 0.44 },
+        { transform: "translate(5px, 2px)", offset: 0.6 },
+        { transform: "translate(-2px, 1px)", offset: 0.78 },
+        { transform: "none" },
+      ],
+      300,
+    );
+  }
+  document.querySelectorAll(".gig-tile").forEach((t, i) => {
+    if (pinned.includes(i)) {
       pop(
         t,
         [
-          { transform: "translateY(-7px) scale(.72)", opacity: 0.3 },
-          { transform: "translateY(2px) scale(1.03)", offset: 0.75 },
+          { transform: "scale(1)" },
+          { transform: "scale(1.06)", boxShadow: "0 0 0 3px var(--lime), 0 2px var(--cut)", offset: 0.45 },
           { transform: "none" },
         ],
-        160 + ((i % s.size) + Math.floor(i / s.size)) * 28,
-      ),
+        280,
+      );
+      return;
+    }
+    const wave = ((i % s.size) + Math.floor(i / s.size)) * 34;
+    t.animate(
+      [
+        { transform: "translateY(-16px) scale(.64)", opacity: 0.15 },
+        { transform: "translateY(4px) scale(1.05)", opacity: 1, offset: 0.72 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 240, delay: 45 + wave, easing: "cubic-bezier(.2,.85,.3,1)", fill: "backwards" },
     );
+  });
+}
+function bounce() {
+  if (reduce.matches) return;
+  document.querySelectorAll(".gig-tile").forEach((t, i) => {
+    const wave = ((i % s.size) + Math.floor(i / s.size)) * 28;
+    t.animate(
+      [
+        { transform: "translateY(-10px) scale(.72)", opacity: 0.2 },
+        { transform: "translateY(2px) scale(1.04)", opacity: 1, offset: 0.74 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 210, delay: wave, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" },
+    );
+  });
+}
+function animateShelf() {
+  if (reduce.matches) return;
+  document.querySelectorAll(".shelf .offer").forEach((el, idx) => {
+    el.animate(
+      [
+        { transform: "translateY(14px) scale(.86)", opacity: 0 },
+        { transform: "translateY(-3px) scale(1.03)", opacity: 1, offset: 0.72 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 220, delay: idx * 36, easing: "cubic-bezier(.2,.85,.3,1)", fill: "backwards" },
+    );
+  });
 }
 function renderPlay() {
   main.innerHTML = gig();
@@ -709,13 +1212,13 @@ function shop() {
   const foe = headliner(s.seed, nextCity);
   const title =
     gig === 1 ? place({ city: nextCity }) + " opener" : gig === 2 ? gigs[1] : bosses[foe].name;
-  const cue = "Gig " + gig + " of 3";
+  const cueText = "Gig " + gig + " of 3";
   return `<div class="merch">
     <div class="merch-info">
     <div class="tour-ticket" style="--city:${cityInk(s.city)}"><div><small>${place(s)} · ${gigs[s.gig - 1]} ✓</small>
     <h1>Merch Table</h1></div>${cityScene()}<b><small>Cash</small>$${s.cash}</b></div>
     ${payout()}
-    <div class="band-desk"><div class="tour-label">Your band ${icon("arrow", 15)}<small>${s.band.length > 1 ? "Drag to move" : "Tap to edit"}</small></div>${band()}</div>
+    <div class="band-desk"><div class="tour-label">${s.band.length ? `Your band ${icon("arrow", 15)}` : "Build your band"}<small>${s.band.length > 1 ? "Drag to move" : s.band.length ? "Tap to inspect" : "Hire your first cat"}</small></div>${band()}</div>
     ${s.pocket.length ? `<div class="gig-row cuts">${tools()}</div>` : ""}
     ${billing(foe, gig === 3 ? "Headliner · Next" : (gig === 1 ? place({ city: nextCity }) : "Later") + " · Headliner 3/3")}
     </div>
@@ -746,30 +1249,31 @@ function shop() {
         );
       })
       .join("")}</div>
-    <div class="trade">${actionBtn("reroll", icon("shuffle", 17) + "Reroll $" + (4 + s.shop.rolls), "text", "", s.cash < 4 + s.shop.rolls)}
-    ${actionBtn("next", `<span><small>Next · ${cue} · ${num(target(nextCity, gig, s))} pts</small>Play ${title}</span>` + icon("arrow", 20), "btn primary")}</div>
+    <div class="trade">${actionBtn("reroll", icon("shuffle", 17) + "Reroll $" + (4 + s.shop.rolls), "btn secondary reroll-btn", "", s.cash < 4 + s.shop.rolls)}
+    ${actionBtn("next", `<span><small>Next · ${cueText} · ${num(target(nextCity, gig, s))} pts</small>Play ${title}</span>` + icon("arrow", 20), "btn primary")}</div>
     </div></div>`;
 }
 function offer(j) {
-  const { id, type, cost, choices } = s.shop.items[j];
+  const item = s.shop.items[j];
+  if (item.type === "cat") {
+    const catIndex = s.shop.items
+      .slice(0, j + 1)
+      .filter((x) => x.type === "cat").length - 1;
+    inspector = { kind: "shop", index: catIndex };
+    renderInspector(0);
+    return;
+  }
+  inspector = null;
+  const { id, type, cost, choices } = item;
   const pack = type === "pack";
   const name =
-    type === "cat"
-      ? bands[id].name
-      : type === "cut"
-        ? cutouts[id].name
-        : pack
-          ? "Type Pack"
-          : tier(s, id).name + " zine";
+    type === "cut" ? cutouts[id].name : pack ? "Type Pack" : tier(s, id).name + " zine";
   const why =
-    type === "cat" && s.band.length === 5
-      ? "Sell a cat to make room"
-      : type === "cut" && s.pocket.length === 2
-        ? "Two Cutouts already packed"
-        : cost > s.cash
-          ? "Need $" + (cost - s.cash) + " more"
-          : "";
-  if (type === "cat") riff(id);
+    type === "cut" && s.pocket.length === 2
+      ? "Two Cutouts already packed"
+      : cost > s.cash
+        ? "Need $" + (cost - s.cash) + " more"
+        : "";
   popup(
     name,
     feature(s, type, id) +
@@ -778,13 +1282,7 @@ function offer(j) {
         ? choices
             .map((x, i) => actionBtn("buy", packChoice(x), "pick-type", j + "-" + i, !!why))
             .join("") + (why ? `<strong>${why}</strong>` : "")
-        : actionBtn(
-            "buy",
-            why || (type === "cat" ? "Hire" : "Buy") + " · $" + cost,
-            "btn primary",
-            j,
-            !!why,
-          )),
+        : actionBtn("buy", why || "Buy · $" + cost, "btn primary", j, !!why)),
     "tour-sheet",
   );
 }
@@ -794,8 +1292,8 @@ function finalScreen() {
  ${tourPoster(s)}
  <div class="tour-stats"><span><small>Total points</small>${num(s.total)}</span><span><small>Words</small>${s.count}</span>${s.word ? `<span><small>Best word</small>${s.word}</span>` : ""}</div>
  ${actionBtn(win ? "next" : "new", win ? (s.city === 8 ? "Play Encore" : "Keep touring") : "New tour", "btn primary")}
- <div class="row">${actionBtn("share", icon("share", 19) + "Share poster", "text")}${codeButton(s)}</div>
- ${win && s.city === 8 ? actionBtn("bow", "Take a bow", "text") : win ? actionBtn("leave", "Save & leave", "text") : actionBtn("leave", "Back home", "text")}</div>`;
+ <div class="row final-actions">${actionBtn("share", icon("share", 18) + "Share poster", "btn secondary")}${codeButton(s)}</div>
+ ${win && s.city === 8 ? actionBtn("bow", "Take a bow", "btn secondary") : win ? actionBtn("leave", icon("home", 18) + "Save & go home", "btn secondary") : actionBtn("leave", icon("home", 18) + "Go home", "btn secondary")}</div>`;
 }
 function render() {
   board?.destroy();
@@ -817,6 +1315,7 @@ function render() {
 function leave() {
   board?.destroy();
   board = null;
+  inspector = null;
   s = null;
   quit();
 }
@@ -858,6 +1357,19 @@ export async function action(id, button, home) {
   if ((counting && a === "list") || a === "skip" || (wasDone && a !== "menu")) return;
   if (a === "menu") return s.phase === "over" ? leave() : menu();
   if (a === "help") return help();
+  if (a === "scores" || a === "list") return scoreTableSheet("scores");
+  if (a === "roster") return scoreTableSheet("roster");
+  if (a === "inspect-cat") return inspectCollection(i);
+  if (a === "calc-len") {
+    calcLength = i;
+    return scoreTableSheet("scores");
+  }
+  if (a === "calc-mod") {
+    calcFinish = v || "";
+    return scoreTableSheet("scores");
+  }
+  if (a === "cat-prev") return stepInspector(-1);
+  if (a === "cat-next") return stepInspector(1);
   if (a === "leave") return leave();
   if (a === "share") return share();
   if (a === "end")
@@ -865,7 +1377,7 @@ export async function action(id, button, home) {
       "End this tour?",
       `<p>Save this result to My games and retire the band.</p>` +
         actionBtn("bow", "End tour", "btn primary") +
-        btn("close", "Keep playing", "text"),
+        btn("close", "Keep playing", "btn secondary"),
       "tour-sheet",
     );
   if (a === "bow") {
@@ -874,18 +1386,6 @@ export async function action(id, button, home) {
     record();
     return render();
   }
-
-  if (a === "list")
-    return popup(
-      "Set list",
-      "<p>" +
-        (s.words.join(" · ") || "No words played yet.") +
-        "</p>" +
-        tiersTable() +
-        route() +
-        codeButton(s),
-      "tour-sheet",
-    );
   if (a === "boss") {
     const foe = bosses[s.boss];
     return popup(
@@ -903,6 +1403,7 @@ export async function action(id, button, home) {
     speed = speed === 4 ? 1 : speed * 2;
     save("tour.speed", speed);
     button.textContent = speed + "×";
+    pop(button, [{ transform: "scale(.82)" }, { transform: "scale(1.12)", offset: 0.5 }, { transform: "none" }], 160);
     return;
   }
   if (a === "cat") return catInfo(i);
@@ -912,9 +1413,12 @@ export async function action(id, button, home) {
   }
   if (a === "sell") sell(s, i);
   if (a === "offer") return offer(i);
+  let bought = null;
   if (a === "buy") {
     const [j, pick] = v.split("-").map(Number);
+    const purchased = s.shop?.items[j];
     if (!buy(s, j, pick)) return;
+    bought = { type: purchased.type, j };
     riff("shop");
   }
   if (a === "reroll") {
@@ -933,7 +1437,7 @@ export async function action(id, button, home) {
         (s.phase === "play"
           ? actionBtn("use", "Pick a tile", "btn primary", i)
           : '<div class="slot-caption">Use during a gig</div>') +
-        actionBtn("discard", "Discard", "text", i),
+        actionBtn("discard", "Discard", "btn danger", i),
       "tour-sheet cut-sheet",
     );
   }
@@ -952,13 +1456,17 @@ export async function action(id, button, home) {
     return;
   }
   if (a === "cancel") s.pins = [];
+  let shakenPins = [];
   if (a === "shake") {
+    shakenPins = s.pins.slice();
     if (!shake(s)) return toast("Unpin a tile first.");
     riff("shake");
   }
   modal.close();
   render();
-  if (a === "shake" || a === "next") bounce();
+  if (a === "shake") shakeBoard(shakenPins);
+  if (a === "next") bounce();
+  if (a === "reroll") animateShelf();
   if (a === "next" && s.phase === "play") {
     pop(
       $(".city-scene svg"),
@@ -979,18 +1487,42 @@ export async function action(id, button, home) {
       410,
     );
   }
-  if (a === "buy" || a === "left" || a === "right") {
-    const target =
-      a === "buy"
-        ? $(".tour-ticket>b")
-        : document.querySelectorAll(".band-cat")[i + (a === "left" ? -1 : 1)];
+  if (bought) {
     pop(
-      target,
-      [
-        { transform: "scale(.75)" },
-        { transform: "scale(1.14)", offset: 0.68 },
-        { transform: "scale(1)" },
-      ],
+      $(".tour-ticket>b"),
+      [{ transform: "scale(.75)" }, { transform: "scale(1.16)", offset: 0.65 }, { transform: "scale(1)" }],
+      260,
+    );
+    if (bought.type === "cat") {
+      const hired = document.querySelectorAll(".band-cat")[s.band.length - 1];
+      pop(
+        hired,
+        [
+          { transform: "scale(.35) translateY(16px)", opacity: 0 },
+          { transform: "scale(1.18) translateY(-6px)", opacity: 1, offset: 0.62 },
+          { transform: "none", opacity: 1 },
+        ],
+        340,
+      );
+      floatTag(hired, "HIRED!", "cash");
+    } else if (bought.type === "zine") {
+      const offerBtn = document.querySelectorAll(".shelf .offer")[bought.j];
+      pop(offerBtn, [{ transform: "scale(.94)" }, { transform: "scale(1.06)", offset: 0.5 }, { transform: "none" }], 260);
+      floatTag(offerBtn, "LV UP!", "mult");
+    } else if (bought.type === "cut") {
+      const cutBtn = document.querySelectorAll(".cuts .use-cut")[s.pocket.length - 1];
+      pop(cutBtn, [{ transform: "scale(.6)" }, { transform: "scale(1.14)", offset: 0.62 }, { transform: "none" }], 280);
+    } else if (bought.type === "pack") {
+      const bagBtn = $(".bag-key");
+      pop(bagBtn, [{ transform: "scale(.85)" }, { transform: "scale(1.16)", offset: 0.55 }, { transform: "none" }], 280);
+      floatTag(bagBtn, "+1 TILE", "chip");
+    }
+  }
+  if (a === "left" || a === "right") {
+    const moved = document.querySelectorAll(".band-cat")[i + (a === "left" ? -1 : 1)];
+    pop(
+      moved,
+      [{ transform: "scale(.78)" }, { transform: "scale(1.15)", offset: 0.65 }, { transform: "scale(1)" }],
       260,
     );
   }

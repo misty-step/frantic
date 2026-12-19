@@ -107,7 +107,7 @@ export function tier(s, n) {
   return { name, p: p + dp * lv, m: m + dm * lv, level: lv + 1, dp, dm };
 }
 const goals = [
-  [540, 1050, 1700],
+  [400, 960, 1600],
   [2200, 3200, 4600],
   [6200, 8300, 10500],
   [12500, 15200, 18200],
@@ -166,7 +166,7 @@ export function run(seed = newSeed(), { size = 4, remix = false } = {}) {
     gig: 1,
     bag,
     next: bag.length,
-    band: [mate(0)],
+    band: [],
     pocket: [],
     levels: [0, 0, 0, 0, 0],
     cash: 6,
@@ -406,9 +406,24 @@ function score(s, path, word) {
   const base = tier(s, word.length);
   let { p, m } = base;
   const steps = [];
-  const add = (label, detail = {}) =>
-    steps.push({ label, p, m: Math.round(m * 100) / 100, ...detail });
-  add(base.name);
+  let prevP = 0,
+    prevM = 0;
+  const add = (label, detail = {}) => {
+    const roundedM = Math.round(m * 100) / 100;
+    const step = { label, p, m: roundedM, ...detail };
+    if (step.dp === undefined && steps.length) {
+      const dp = p - prevP;
+      if (dp) step.dp = dp;
+    }
+    if (step.dm === undefined && step.xm === undefined && steps.length) {
+      const dm = Math.round((roundedM - prevM) * 100) / 100;
+      if (dm) step.dm = dm;
+    }
+    steps.push(step);
+    prevP = p;
+    prevM = roundedM;
+  };
+  add(base.name, { kind: "base", level: base.level });
   const cancel =
     s.boss === 0 && word.length === 3
       ? "Short Circuit"
@@ -427,16 +442,25 @@ function score(s, path, word) {
     offset += l.length;
     const echoes = j === 0 || j === path.length - 1 ? firstLast : 0;
     for (let k = 0; k <= echoes + double; k++) {
-      p += value(l) + (t.mod === "foil" ? 25 : t.mod === "mosh" ? 15 : 0);
-      if (t.mod === "hot") m += 5;
-      if (t.mod === "glass") m *= 2;
-      add(k ? "Again" : l, { i, repeat: k > 0 });
+      const dp = value(l) + (t.mod === "foil" ? 25 : t.mod === "mosh" ? 15 : 0);
+      p += dp;
+      const detail = { kind: "tile", i, repeat: k > 0, dp };
+      if (t.mod) detail.mod = t.mod;
+      if (t.mod === "hot") {
+        m += 5;
+        detail.dm = 5;
+      }
+      if (t.mod === "glass") {
+        m *= 2;
+        detail.xm = 2;
+      }
+      add(k ? "Again" : l, detail);
     }
   });
   s.board.forEach((t, i) => {
     if (t.mod === "lead" && !path.includes(i) && !hidden(t)) {
       m *= 1.5;
-      add("Lead", { i });
+      add("Lead", { kind: "lead", i, mod: "lead", xm: 1.5 });
     }
   });
   const bounty = Boolean(!s.claimed && s.hunt?.length === word.length && path.includes(s.hunt.i));
@@ -445,59 +469,95 @@ function score(s, path, word) {
     pyro = false;
   ids.forEach((id, j) => {
     const n = word.length;
-    const before = p * m;
+    const beforeP = p,
+      beforeM = m,
+      before = p * m;
+    const detail = { kind: "cat", cat: j, voice: id };
     switch (id) {
       case 0:
+        detail.note = "×2 ends";
         break;
       case 6:
         if (!double) return;
         m += 3;
+        detail.dm = 3;
+        detail.note = "×2 tiles";
         break;
-      case 1:
-        m += path.filter((i) => edge(i, s.size)).length;
+      case 1: {
+        const edges = path.filter((i) => edge(i, s.size)).length;
+        m += edges;
+        if (edges) detail.dm = edges;
         break;
-      case 2:
-        m += minimalistBonus(n);
+      }
+      case 2: {
+        const bonus = minimalistBonus(n);
+        m += bonus;
+        if (bonus) detail.dm = bonus;
         break;
-      case 3:
-        p += Math.max(0, n - 4) * 10;
-        m += Math.max(0, n - 4) * 2;
+      }
+      case 3: {
+        const extra = Math.max(0, n - 4);
+        p += extra * 10;
+        m += extra * 2;
+        if (extra) {
+          detail.dp = extra * 10;
+          detail.dm = extra * 2;
+        }
         break;
-      case 4:
-        m *= 1 + chain * 0.5;
+      }
+      case 4: {
+        const factor = 1 + chain * 0.5;
+        m *= factor;
+        if (factor !== 1) detail.xm = factor;
         break;
+      }
       case 5: {
         const rare = word.match(/[QZXJKVW]/g)?.length || 0;
         p += rare * 30;
-        m *= 1.5 ** rare;
+        const factor = 1.5 ** rare;
+        m *= factor;
+        if (rare) {
+          detail.dp = rare * 30;
+          detail.xm = Math.round(factor * 100) / 100;
+        }
         break;
       }
       case 7:
         if (bounty) {
           m *= 3.5;
           cash += 4;
+          detail.xm = 3.5;
+          detail.dc = 4;
         }
         break;
-      case 9:
+      case 9: {
         pyro = true;
         power.push(j);
-        m += nextPower(s.band[j]);
+        const gain = nextPower(s.band[j]);
+        m += gain;
+        detail.dm = gain;
         break;
-      case 11:
-        m *= quakeFactors[3 - s.shakes];
+      }
+      case 11: {
+        const factor = quakeFactors[3 - s.shakes];
+        m *= factor;
+        if (factor !== 1) detail.xm = factor;
         break;
+      }
       default:
         return;
     }
     if (id !== 0 && id !== 6 && p * m === before) return;
-    add(bands[id].name, { cat: j, voice: id });
+    if (p === beforeP) delete detail.dp;
+    if (m === beforeM && !detail.xm) delete detail.dm;
+    add(bands[id].name, detail);
   });
   if (
     (s.boss === 5 && word.length === s.words.at(-1)?.length) ||
     (s.boss === 6 && edge(path[0], s.size))
   ) {
     m /= 2;
-    add(bosses[s.boss].name, { boss: s.boss });
+    add(bosses[s.boss].name, { kind: "boss", boss: s.boss, xm: 0.5 });
   }
   return {
     word,
@@ -508,6 +568,67 @@ function score(s, path, word) {
     power,
     pyro,
     total: cap(p * m),
+  };
+}
+export function estimateTier(s, length, finishMod = "") {
+  const base = tier(s, length);
+  const avgTile = 5; // Typical letter blend between common (+4) and mid (+7)
+  let p = base.p + length * avgTile;
+  let m = base.m;
+  const notes = [];
+  if (finishMod === "foil") {
+    p += 25;
+    notes.push("Foil +25 pts");
+  } else if (finishMod === "hot") {
+    m += 5;
+    notes.push("Hot Ink +5 mult");
+  } else if (finishMod === "glass") {
+    m *= 2;
+    notes.push("Glass ×2 mult");
+  }
+  const ids = s.band.map((_, i) => effective(s, i));
+  const echoCount = ids.filter((id) => id === 0).length;
+  if (echoCount) {
+    p += echoCount * avgTile * 2;
+    notes.push(`Echo Cat +${echoCount * avgTile * 2} pts`);
+  }
+  ids.forEach((id, j) => {
+    if (id === 2) {
+      const dm = minimalistBonus(length);
+      if (dm) {
+        m += dm;
+        notes.push(`Minimalist +${dm} mult`);
+      }
+    } else if (id === 3) {
+      const extra = Math.max(0, length - 4);
+      if (extra) {
+        p += extra * 10;
+        m += extra * 2;
+        notes.push(`Anthem +${extra * 10} pts, +${extra * 2} mult`);
+      }
+    } else if (id === 4 && s.chain > 0) {
+      const factor = 1 + s.chain * 0.5;
+      m *= factor;
+      notes.push(`Chain ×${factor}`);
+    } else if (id === 9) {
+      const gain = nextPower(s.band[j]);
+      m += gain;
+      notes.push(`Pyro +${gain} mult`);
+    } else if (id === 11 && s.shakes < 3) {
+      const factor = quakeFactors[3 - s.shakes];
+      m *= factor;
+      notes.push(`Quake ×${factor}`);
+    }
+  });
+  return {
+    ...base,
+    length,
+    tilePts: length * avgTile,
+    estP: Math.round(p),
+    estM: Math.round(m * 100) / 100,
+    estTotal: cap(p * m),
+    baseTotal: cap(base.p * base.m),
+    notes,
   };
 }
 export function preview(s, path) {

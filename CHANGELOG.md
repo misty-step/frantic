@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.0 — 2026-12-19
+
+- Start fresh Tours with an empty band (`band: []`) and tune City 1 targets to `400 / 960 / 1,600` so Opening Gig clears cleanly bare-handed before hiring your first cat at the Merch Table.
+- Add 12 persona-matched photocopied Tour bandmate portraits in `public/tour-cats/` packed into a single preloaded sprite (`band-dbbffd01fc.webp`) plus matching `public/tickets/tour-*.png` share poster assets, keeping the 24 multiplayer/Daily portraits unchanged.
+- Add Previous/Next cat inspector cycling across Band, Merch Table shop, and the new 12-cat Band Roster collection with tactile arrows, keyboard Left/Right navigation, and horizontal mobile swipe.
+- Replace loose Tour text links (`Go home`, `Save & leave`, `Take a bow`, `Share poster`, `Reroll`, `End tour`, `Sell`, `Discard`, `Cancel`, `Enter tour code`) with Manaburn-consistent tactile button hierarchy (`primary`, `secondary`, `danger`).
+- Add `prefers-reduced-motion`-safe tactile micro-animations for Pin lock-in, Shake (board rattle + staggered cascade), Cutouts, Shop purchases, Reroll, and Cat triggers.
+- Upgrade word scoring to a Balatro-style `Chips × Mult` animated cascade with per-tile and per-cat floating badges, and add a single-tap Run Info **Score Table / All Cats** sheet reachable from any Tour screen with live word-length score estimates.
+
 ## v1.1.0 — 2026-12-19
 
 - Tour shakes retry seeded deals for a playable board. A dead board gets a free stage crew sweep that clears burns, so no gig can be stranded.

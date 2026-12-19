@@ -22,6 +22,7 @@ import {
   bosses,
   quakeFactors,
   target,
+  estimateTier,
 } from "../public/tour-engine.js";
 
 const red = [0, 1, 2],
@@ -45,6 +46,8 @@ test("Tour seeds replay each draw, pinned shake, offer and next gig after JSON r
   assert.throws(() => run("bad"));
   assert.deepEqual(a, b);
   assert.equal(a.bag.length, 32);
+  assert.deepEqual(a.band, []);
+  assert.equal(a.goal, 400);
   for (const s of [a, b]) {
     const initial = s.board.map((t) => t.id);
     s.pins = [0, 6, 10, 15];
@@ -512,4 +515,45 @@ test("The headless CLI plays a seeded tour through the shop with exact previews"
   assert.equal(s.phase, "shop");
   assert.match(command(s, ["buy", "99"]), /^Refused/);
   assert.match(command(s, ["next"]), /Gig 2\/3/);
+});
+test("Balatro scoring steps report per-beat deltas and estimateTier tracks upgrades and bandmates", () => {
+  const s = stage(3, 7, 9);
+  s.levels[2] = 2; // Verse Lv 3: 35 + 44 = 79 pts, 3 + 4 = 7 mult
+  s.board[0].mod = "foil";
+  s.board[1].mod = "hot";
+  s.board[2].mod = "glass";
+  s.hunt = { length: 5, i: 1 };
+  s.board[0].letter = "S";
+  s.board[1].letter = "T";
+  s.board[2].letter = "A";
+  s.board[3].letter = "R";
+  s.board[7].letter = "S";
+  const r = preview(s, [0, 1, 2, 3, 7]);
+  assert.equal(r.steps[0].kind, "base");
+  assert.equal(r.steps[0].level, 3);
+  const foilStep = r.steps.find((st) => st.i === 0);
+  assert.equal(foilStep.dp, 29);
+  const hotStep = r.steps.find((st) => st.i === 1);
+  assert.equal(hotStep.dm, 5);
+  const glassStep = r.steps.find((st) => st.i === 2);
+  assert.equal(glassStep.xm, 2);
+  const anthemStep = r.steps.find((st) => st.label === "Anthem Cat");
+  assert.equal(anthemStep.dp, 10);
+  assert.equal(anthemStep.dm, 2);
+  const bountyStep = r.steps.find((st) => st.label === "Bounty Cat");
+  assert.equal(bountyStep.xm, 3.5);
+  assert.equal(bountyStep.dc, 4);
+  const pyroStep = r.steps.find((st) => st.label === "Pyro Cat");
+  assert.equal(pyroStep.dm, 1);
+
+  const plain5 = estimateTier(s, 5, "");
+  assert.equal(plain5.level, 3);
+  assert.equal(plain5.p, 79);
+  assert.equal(plain5.m, 7);
+  assert.equal(plain5.estP, 79 + 25 + 10);
+  assert.equal(plain5.estM, 7 + 2 + 1);
+  assert.equal(plain5.estTotal, 114 * 10);
+  const glass5 = estimateTier(s, 5, "glass");
+  assert.equal(glass5.estM, 7 * 2 + 2 + 1);
+  assert(glass5.estTotal > plain5.estTotal);
 });
