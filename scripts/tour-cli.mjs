@@ -250,4 +250,5 @@ async function main(argv) {
   if (s) writeFileSync(file, JSON.stringify(s));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await main(process.argv.slice(2));

@@ -12,7 +12,7 @@ node scripts/tour-audit.mjs --lab         # each cat alone on identical City 5 g
 
 ## Verdict
 
-Tour is fair for an ordinary strong player and broken for an expert one. The greedy sweep reaches the end of Brooklyn in 62.6% of runs. Each headliner is the hardest gig in its city, and the median gig finishes at only 1.12–1.48× its target, so late cities stay tense. A frontier player won every gig from City 2 gig 2 onward with a single word. That player hit 4,452,650 on one word in Memphis and finished with 13.7M. Three multiplicative levers and an overflowing wallet remove the ceiling. Fix the levers and leave the curve alone.
+Tour is fair for an ordinary strong player and broken for an expert one. The greedy sweep reaches the end of Brooklyn in 62.6% of runs. Each headliner is the hardest gig in its city, and the median gig finishes at only 1.12–1.48× its target, so late cities stay tense. From City 2 gig 2 onward, a frontier player's best word beat the whole target in all 20 gigs. Sixteen of those gigs ended on that first word. In the other four (all of Austin and the Brooklyn headliner), the player spent cheap words on purpose to charge Pyro Cat or test burns. The same player hit 4,452,650 on one word in Memphis and finished with 13.7M. Three multiplicative levers and an overflowing wallet remove the ceiling. Fix the levers and leave the curve alone.
 
 ## Softlocks: Scorched Earth stranded about 1 headliner in 30
 
