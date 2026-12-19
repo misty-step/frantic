@@ -1,0 +1,214 @@
+$ printf "new H2DFBE\nplay 0,5,6,10,7,3\n…" | node scripts/tour-cli.mjs -
+> new H2DFBE
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase play
+Score 0 / 540 · words left 5 · shakes 3 · cash $6 · tour total 0
+Band (scores left to right): 0:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:G     1:F     2:D     3:S   
+   4:O     5:R     6:U     7:T   
+   8:N     9:E    10:N    11:O   
+  12:T    13:R    14:H    15:L   
+Played: nothing yet
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play 0,5,6,10,7,3
+GRUNTS: 372 pts · Echo Cat → 93×4
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase play
+Score 372 / 540 · words left 4 · shakes 3 · cash $6 · tour total 372
+Band (scores left to right): 0:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:G     1:F     2:D     3:S   
+   4:O     5:R     6:U     7:T   
+   8:N     9:E    10:N    11:O   
+  12:T    13:R    14:H    15:L   
+Played: GRUNTS
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play 10,9,6,5,4,8
+NEURON: 348 pts · Echo Cat → 87×4
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase shop
+Score 720 / 540 · words left 3 · shakes 3 · cash $14 · tour total 720
+Band (scores left to right): 0:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $4, interest $1, unused words $3, band $0
+Merch Table (reroll $4):
+  0: $4 Minimalist — Three letters give +3 mult. Four give +1. Longer words score normally.
+  1: $7 Pyro Cat — Replace the last tile. Gain +1 mult each play up to +8. Keep it between gigs.
+  2: $3 Chorus zine — 6-letter words to Lv 2
+  3: $3 Hook zine — 4-letter words to Lv 2
+  4: $3 Razor Cutout — Cut a tile from your bag and draw another. Keep enough for a full board.
+  5: $4 Type Pack — pick 0:CH / 1:W Wild Ink / 2:ING Foil
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> buy 1
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase shop
+Score 720 / 540 · words left 3 · shakes 3 · cash $7 · tour total 720
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +0
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $4, interest $1, unused words $3, band $0
+Merch Table (reroll $4):
+  0: $4 Minimalist — Three letters give +3 mult. Four give +1. Longer words score normally.
+  1: SOLD $7 Pyro Cat — Replace the last tile. Gain +1 mult each play up to +8. Keep it between gigs.
+  2: $3 Chorus zine — 6-letter words to Lv 2
+  3: $3 Hook zine — 4-letter words to Lv 2
+  4: $3 Razor Cutout — Cut a tile from your bag and draw another. Keep enough for a full board.
+  5: $4 Type Pack — pick 0:CH / 1:W Wild Ink / 2:ING Foil
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> next
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 2/3 Midnight Set · phase play
+Score 0 / 1,050 · words left 5 · shakes 3 · cash $7 · tour total 720
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +0
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:I     1:S     2:D     3:L   
+   4:A     5:R     6:D     7:L   
+   8:A     9:E    10:N    11:I   
+  12:O    13:H    14:R    15:S   
+Played: nothing yet
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play 13,8,5,6,9,10
+HARDEN: 480 pts · Echo Cat → 96×4, Pyro Cat → 96×5
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 2/3 Midnight Set · phase play
+Score 480 / 1,050 · words left 4 · shakes 3 · cash $7 · tour total 1,200
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +1
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:I     1:S     2:D     3:L   
+   4:A     5:R     6:D     7:L   
+   8:A     9:E    10:N    11:I   
+  12:O    13:H    14:R    15:S   
+Played: HARDEN
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play 13,8,5,6,9,14
+HARDER: 576 pts · Echo Cat → 96×4, Pyro Cat → 96×6
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 2/3 Midnight Set · phase shop
+Score 1,056 / 1,050 · words left 3 · shakes 3 · cash $16 · tour total 1,776
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +2
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $5, interest $1, unused words $3, band $0
+Merch Table (reroll $4):
+  0: $6 Anthem Cat — +10 points and +2 mult per letter past four.
+  1: $4 Minimalist — Three letters give +3 mult. Four give +1. Longer words score normally.
+  2: $3 Anthem zine — 7+-letter words to Lv 2
+  3: $3 Hook zine — 4-letter words to Lv 2
+  4: $4 Ink Wash Cutout — Give a plain tile a permanent random finish.
+  5: $4 Type Pack — pick 0:TH / 1:K Mosh / 2:ING Lead Type
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> next
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 3/3 Headliner · phase play
+Score 0 / 1,700 · words left 5 · shakes 3 · cash $16 · tour total 1,776
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +2
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Headliner now: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:O     1:E     2:A     3:D   
+   4:O     5:S     6:S     7:N   
+   8:L     9:E    10:R    11:B   
+  12:E    13:A    14:N    15:C   
+Played: nothing yet
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play 13,8,9
+ALE: 120 pts · Echo Cat → 30×1, Pyro Cat → 30×4
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 3/3 Headliner · phase play
+Score 120 / 1,700 · words left 4 · shakes 3 · cash $16 · tour total 1,896
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +3
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Headliner now: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:O     1:E     2:A     3:D   
+   4:O     5:S     6:S     7:N   
+   8:L     9:xx   10:R    11:B   
+  12:E    13:xx   14:N    15:C   
+Played: ALE
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play 5,4,8
+SOL: 150 pts · Echo Cat → 30×1, Pyro Cat → 30×5
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 3/3 Headliner · phase play
+Score 270 / 1,700 · words left 3 · shakes 3 · cash $16 · tour total 2,046
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +4
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Headliner now: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:O     1:E     2:A     3:D   
+   4:O     5:xx    6:S     7:N   
+   8:xx    9:xx   10:R    11:B   
+  12:E    13:xx   14:N    15:C   
+Played: ALE SOL
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play 6,1,2
+SEA: 180 pts · Echo Cat → 30×1, Pyro Cat → 30×6
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 3/3 Headliner · phase play
+Score 450 / 1,700 · words left 2 · shakes 3 · cash $16 · tour total 2,226
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +5
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Headliner now: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+Stage crew: no word was left, so the whole board was swept and redealt. No shake spent.
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:T     1:H     2:A     3:R   
+   4:A     5:L     6:F     7:E   
+   8:D     9:U    10:M    11:L   
+  12:I    13:E    14:O    15:P   
+Played: ALE SOL SEA
+Coming up:
+  City 1 Seattle gig 3: Scorched Earth — The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+> play EMERALD
+EMERALD: 1,560 pts · Echo Cat → 130×6, Pyro Cat → 130×12
+Tour H2DFBE · 4×4 plain · City 1 Seattle · Gig 3/3 Headliner · phase shop
+Score 2,010 / 1,700 · words left 1 · shakes 3 · cash $27 · tour total 3,786
+Band (scores left to right): 0:Echo Cat, 1:Pyro Cat +6
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $7, interest $3, unused words $1, band $0
+Merch Table (reroll $4):
+  0: $6 Anthem Cat — +10 points and +2 mult per letter past four.
+  1: $6 Copycat — Copy the next cat on the right.
+  2: $3 Riff zine — 3-letter words to Lv 2
+  3: $3 Hook zine — 4-letter words to Lv 2
+  4: $3 Razor Cutout — Cut a tile from your bag and draw another. Keep enough for a full board.
+  5: $4 Type Pack — pick 0:QU / 1:Z Foil / 2:R Lead Type
+Coming up:
+  City 2 Portland gig 3: The Censor — Play beside a hidden tile to reveal it.
+  City 3 Oakland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 4 Austin gig 3: The Quake — After your second word, the outside tiles move one space clockwise.

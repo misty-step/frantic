@@ -68,7 +68,24 @@ From the lab: each cat alone on the same 200 City 5 gigs, five words, every zine
 | Vowel Hoarder | 1.00 (cash only) | **Dead after City 3**, while money is already overflowing. Agent A sold it at City 3. |
 | Quake Cat | 1.00 without shaking, ×1.6 with three | Correct by design. Its risk is telegraphing, not power. |
 
-Pick rates aren't a meaningful signal from a seeded random buyer. Every cat was taken 69–78% of the times it was offered. The lab factors and spike counts above carry the signal.
+**Every cat in the 500-seed sweep** (familiar words, City 3 onward). Score columns divide the gig's final score by its target. "Best word p90" is the 90th percentile of the best single word over the target. A spike finishes at 5× the target or more.
+
+| Cat | Offered | Bought when offered | Runs owning | Brooklyn win | Gig clear | Median | p90 | Max | Best word p90 | One-word clears | Spikes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Echo Cat | 1425 | starts in band | 500 | 62.6% | 97.3% | 1.17 | 1.49 | 5.67 | 0.93 | 7% | 2 |
+| Alley Cat | 1748 | 75.3% | 365 | 63.6% | 97.8% | 1.17 | 1.48 | 8.82 | 0.95 | 7.6% | 2 |
+| Minimalist | 1817 | 74.4% | 361 | 61.2% | 97.1% | 1.16 | 1.48 | 6.14 | 0.94 | 7% | 4 |
+| Anthem Cat | 1690 | 71.3% | 345 | 64.6% | 98.1% | 1.18 | 1.53 | 7.54 | 1 | 8.3% | 3 |
+| Chain Cat | 1657 | 77.9% | 374 | 63.9% | 97.5% | 1.18 | 1.53 | 6.05 | 0.91 | 5.3% | 1 |
+| Heavyweight | 1862 | 73.2% | 350 | 60.9% | 97.2% | 1.16 | 1.47 | 8.82 | 0.89 | 5.5% | 4 |
+| Double-Take | 1767 | 77.3% | 374 | 61.2% | 97.3% | 1.17 | 1.49 | 6.05 | 0.92 | 6.4% | 5 |
+| Bounty Cat | 1732 | 69.4% | 338 | 62.1% | 97.6% | 1.17 | 1.6 | 8.82 | 1.38 | 15.4% | 11 |
+| Copycat | 1756 | 73.8% | 355 | 62.8% | 97.6% | 1.18 | 1.67 | 8.82 | 1.31 | 13.7% | 11 |
+| Pyro Cat | 1661 | 71.5% | 343 | 69.1% | 98.8% | 1.19 | 1.55 | 7.54 | 1.03 | 8.6% | 3 |
+| Vowel Hoarder | 1832 | 71.7% | 345 | 62.6% | 97.2% | 1.16 | 1.46 | 6.05 | 0.85 | 5.4% | 2 |
+| Quake Cat | 1693 | 73.7% | 355 | 67.6% | 98.4% | 1.16 | 1.48 | 8.82 | 0.92 | 6.6% | 7 |
+
+The buyer's taste is a seeded shuffle, so every cat sells 69–78% of the time it's offered. The outcome columns carry the signal. Bounty Cat and Copycat stand out: their best-word p90 is well above the target (1.38 and 1.31, with Pyro Cat next at 1.03), and they're the only cats with double-digit one-word clear rates. Pyro Cat and Quake Cat lift Brooklyn wins to 67.6–69.1%, against 61–65% for the rest.
 
 ## City target curve
 
@@ -103,3 +120,90 @@ Re-run `node scripts/tour-audit.mjs` and `--taste 8,7` after any change. Then re
 ## Limits
 
 The greedy player doesn't buy Type Packs on purpose or charge Pyro Cat, so its spikes understate what an expert can do. The agent playthroughs cover that ceiling. The Remix and 5×5 sweeps ran 100 seeds each. The lexicon accepts some technical strings, such as STDIO, which experts can exploit.
+
+## Appendix: every two-cat pairing
+
+All 55 pairs that shared a band from City 3 onward in the familiar-word sweep, sorted by best word p90. The columns match the cat table.
+
+| Pair | Gigs | Clear | Median | p90 | Max | Best word p90 | One-word | Spikes |
+|---|---|---|---|---|---|---|---|---|
+| Bounty Cat × Copycat | 1035 | 97.7% | 1.2 | 2.37 | 8.82 | 2.35 | 34.4% | 11 |
+| Bounty Cat × Pyro Cat | 1159 | 98.8% | 1.19 | 1.82 | 7.54 | 1.67 | 19.7% | 3 |
+| Copycat × Pyro Cat | 1296 | 98.7% | 1.21 | 1.79 | 7.54 | 1.48 | 15.1% | 3 |
+| Bounty Cat × Quake Cat | 1245 | 98.3% | 1.16 | 1.59 | 8.82 | 1.31 | 14.6% | 7 |
+| Anthem Cat × Bounty Cat | 1177 | 98.3% | 1.18 | 1.57 | 7.54 | 1.29 | 13.7% | 3 |
+| Alley Cat × Bounty Cat | 1173 | 98% | 1.16 | 1.52 | 8.82 | 1.28 | 15.5% | 2 |
+| Double-Take × Bounty Cat | 1240 | 97.1% | 1.16 | 1.55 | 6.05 | 1.27 | 12.7% | 5 |
+| Anthem Cat × Copycat | 1069 | 98% | 1.21 | 1.65 | 7.54 | 1.25 | 12.5% | 3 |
+| Minimalist × Copycat | 1131 | 97% | 1.17 | 1.63 | 6.14 | 1.23 | 13.3% | 4 |
+| Heavyweight × Copycat | 840 | 96.8% | 1.16 | 1.62 | 8.82 | 1.22 | 10.7% | 4 |
+| Minimalist × Bounty Cat | 1200 | 96.8% | 1.16 | 1.51 | 6.14 | 1.2 | 12.8% | 4 |
+| Double-Take × Copycat | 1158 | 97.2% | 1.18 | 1.63 | 6.05 | 1.17 | 11% | 5 |
+| Alley Cat × Copycat | 1102 | 97.4% | 1.18 | 1.62 | 8.82 | 1.16 | 12.5% | 2 |
+| Copycat × Quake Cat | 1452 | 98.5% | 1.17 | 1.57 | 8.82 | 1.15 | 11.4% | 7 |
+| Chain Cat × Bounty Cat | 1257 | 97.2% | 1.17 | 1.57 | 6.05 | 1.14 | 10.9% | 1 |
+| Heavyweight × Bounty Cat | 953 | 97.2% | 1.15 | 1.52 | 8.82 | 1.14 | 11.4% | 4 |
+| Copycat × Vowel Hoarder | 1062 | 97.1% | 1.16 | 1.55 | 6.05 | 1.11 | 10.4% | 2 |
+| Bounty Cat × Vowel Hoarder | 1171 | 97.4% | 1.16 | 1.48 | 6.05 | 1.09 | 11.1% | 2 |
+| Chain Cat × Copycat | 1259 | 97.5% | 1.19 | 1.64 | 6.05 | 1.08 | 8.9% | 1 |
+| Anthem Cat × Pyro Cat | 1275 | 99.1% | 1.21 | 1.57 | 7.54 | 1.04 | 8.9% | 1 |
+| Alley Cat × Anthem Cat | 1278 | 98% | 1.17 | 1.5 | 5.25 | 1.01 | 9% | 1 |
+| Pyro Cat × Quake Cat | 1434 | 99.7% | 1.19 | 1.51 | 7.54 | 1 | 8.2% | 3 |
+| Anthem Cat × Double-Take | 1227 | 98% | 1.18 | 1.55 | 3.8 | 0.99 | 7.3% | 0 |
+| Minimalist × Chain Cat | 1117 | 96.8% | 1.18 | 1.54 | 4.28 | 0.96 | 6.3% | 0 |
+| Anthem Cat × Chain Cat | 1190 | 97.9% | 1.19 | 1.56 | 4.36 | 0.96 | 6.6% | 0 |
+| Anthem Cat × Quake Cat | 1487 | 98.8% | 1.18 | 1.56 | 7.54 | 0.95 | 7% | 2 |
+| Chain Cat × Pyro Cat | 1485 | 98.9% | 1.2 | 1.57 | 4.71 | 0.94 | 5.6% | 0 |
+| Double-Take × Pyro Cat | 1426 | 98.5% | 1.18 | 1.52 | 5.74 | 0.94 | 6.5% | 2 |
+| Minimalist × Anthem Cat | 1174 | 97.5% | 1.17 | 1.48 | 5.67 | 0.93 | 6.9% | 1 |
+| Minimalist × Pyro Cat | 1149 | 98.3% | 1.19 | 1.54 | 4.71 | 0.93 | 6.2% | 0 |
+| Anthem Cat × Heavyweight | 1033 | 97.8% | 1.16 | 1.51 | 3.8 | 0.93 | 5.5% | 0 |
+| Pyro Cat × Vowel Hoarder | 1216 | 98.8% | 1.18 | 1.52 | 4.71 | 0.93 | 6.8% | 0 |
+| Alley Cat × Pyro Cat | 1437 | 98.8% | 1.19 | 1.49 | 4.55 | 0.91 | 6.9% | 0 |
+| Heavyweight × Pyro Cat | 1180 | 98.6% | 1.18 | 1.51 | 4.55 | 0.91 | 6% | 0 |
+| Alley Cat × Chain Cat | 1307 | 97.5% | 1.18 | 1.51 | 3.6 | 0.9 | 5.2% | 0 |
+| Alley Cat × Double-Take | 1220 | 97.3% | 1.16 | 1.45 | 4.55 | 0.9 | 5.7% | 0 |
+| Alley Cat × Minimalist | 1067 | 97.4% | 1.16 | 1.42 | 2.78 | 0.89 | 6.4% | 0 |
+| Double-Take × Quake Cat | 1414 | 98.4% | 1.16 | 1.47 | 5.74 | 0.89 | 5.7% | 2 |
+| Alley Cat × Heavyweight | 956 | 97% | 1.16 | 1.44 | 8.82 | 0.87 | 5.5% | 1 |
+| Chain Cat × Double-Take | 1301 | 96.8% | 1.18 | 1.5 | 6.05 | 0.87 | 3.5% | 1 |
+| Alley Cat × Quake Cat | 1283 | 98.7% | 1.16 | 1.45 | 8.82 | 0.86 | 5.4% | 2 |
+| Minimalist × Heavyweight | 925 | 96.6% | 1.15 | 1.44 | 6.14 | 0.85 | 5% | 2 |
+| Minimalist × Double-Take | 1062 | 96.3% | 1.15 | 1.45 | 5.41 | 0.85 | 4.7% | 1 |
+| Anthem Cat × Vowel Hoarder | 1165 | 97.7% | 1.16 | 1.44 | 3.48 | 0.85 | 5.7% | 0 |
+| Heavyweight × Quake Cat | 1018 | 97.7% | 1.15 | 1.45 | 8.82 | 0.84 | 3.5% | 3 |
+| Double-Take × Vowel Hoarder | 1161 | 96.1% | 1.16 | 1.44 | 6.05 | 0.84 | 4.5% | 2 |
+| Alley Cat × Vowel Hoarder | 1105 | 97.3% | 1.16 | 1.43 | 3.48 | 0.83 | 5.1% | 0 |
+| Minimalist × Quake Cat | 1216 | 97.7% | 1.15 | 1.44 | 6.14 | 0.83 | 4.3% | 2 |
+| Heavyweight × Double-Take | 1037 | 96.9% | 1.16 | 1.44 | 5.27 | 0.83 | 2.7% | 1 |
+| Chain Cat × Heavyweight | 1044 | 96.6% | 1.17 | 1.45 | 2.76 | 0.82 | 3.2% | 0 |
+| Chain Cat × Quake Cat | 1364 | 98.5% | 1.17 | 1.49 | 4.71 | 0.81 | 2.4% | 0 |
+| Heavyweight × Vowel Hoarder | 1015 | 96.6% | 1.14 | 1.43 | 5.27 | 0.8 | 3.3% | 1 |
+| Vowel Hoarder × Quake Cat | 1412 | 97.7% | 1.15 | 1.43 | 3.57 | 0.8 | 3.6% | 0 |
+| Minimalist × Vowel Hoarder | 1131 | 96.9% | 1.15 | 1.42 | 4.71 | 0.78 | 4.2% | 0 |
+| Chain Cat × Vowel Hoarder | 1226 | 97.1% | 1.17 | 1.49 | 6.05 | 0.78 | 2% | 1 |
+
+**Which cat Copycat copies.** Copycat copies the cat on its right. The sweep seats it in front of the strongest multiplier.
+
+| Copycat copies | Gigs | Clear | Median | p90 | Max | Best word p90 | One-word | Spikes |
+|---|---|---|---|---|---|---|---|---|
+| Bounty Cat | 1035 | 97.7% | 1.2 | 2.37 | 8.82 | 2.35 | 34.4% | 11 |
+| Heavyweight | 153 | 96.1% | 1.14 | 1.5 | 2.13 | 0.95 | 8.5% | 0 |
+| Chain Cat | 578 | 96.9% | 1.21 | 1.58 | 2.84 | 0.94 | 2.8% | 0 |
+| Quake Cat | 1045 | 98.5% | 1.16 | 1.47 | 2.47 | 0.79 | 2.6% | 0 |
+
+Copying Bounty Cat is the only copy that spikes. The sweep never seats Copycat in front of Double-Take, so that copy comes from the lab: Copycat → Double-Take scores ×1.53 against Double-Take alone, and glass tiles make it ×8 per tile, as shown under Cheap auto-wins.
+
+## Evidence
+
+Raw outputs live in [`tour-balance-evidence/`](tour-balance-evidence/). Each sweep file starts with a line of setup, run and invariant totals, followed by the curve, headliner, cat, pair and Copycat tables.
+
+| File | What it shows |
+|---|---|
+| `cli-session.txt` | A real CLI session on `M3WJ5X`: ranked words, two plays, the Merch Table, a purchase, reordering the band and the next gig. |
+| `cli-stage-crew.txt` | `H2DFBE` piped through the CLI into a Scorched Earth gig. SEA leaves no word, the stage crew sweeps the board and EMERALD clears the gig. |
+| `before-fix-steady.txt`, `before-fix-early.txt`, `before-fix-all.txt` | Sweeps on the engine before the fix, with the stranded gigs listed. |
+| `sweep-familiar-words.txt`, `sweep-shakes-first.txt`, `sweep-whole-lexicon.txt` | The same three sweeps after the fix: 0 softlocks. |
+| `sweep-chase-copycat-bounty.txt`, `sweep-chase-quake-pyro.txt` | Players chasing Copycat → Bounty Cat, and Quake + Pyro while spending shakes first. |
+| `sweep-remix.txt`, `sweep-5x5.txt` | 100 seeds each on Remix and 5×5 boards. |
+| `lab-solo-cats.txt` | Each cat and the key combos on identical City 5 gigs. |

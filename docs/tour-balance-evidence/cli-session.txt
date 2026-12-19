@@ -1,0 +1,154 @@
+$ node scripts/tour-cli.mjs new M3WJ5X
+Tour M3WJ5X · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase play
+Score 0 / 540 · words left 5 · shakes 3 · cash $6 · tour total 0
+Band (scores left to right): 0:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:C     1:U     2:D     3:A   
+   4:B     5:E     6:M     7:O   
+   8:A     9:P    10:F    11:L   
+  12:R    13:H    14:R    15:S   
+Played: nothing yet
+Coming up:
+  City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+  City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+
+$ node scripts/tour-cli.mjs words 5
+104 playable words. Need 540 more.
+         420  BUMPED     4,1,6,9,5,2
+         408  DEFOAM     2,5,10,7,3,6
+         408  FOAMED     10,7,3,6,5,2
+         408  HARPED     13,8,12,9,5,2
+         384  LOAMED     11,7,3,6,5,2
+
+$ node scripts/tour-cli.mjs play BUMPED
+BUMPED: 420 pts · Echo Cat → 105×4
+Tour M3WJ5X · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase play
+Score 420 / 540 · words left 4 · shakes 3 · cash $6 · tour total 420
+Band (scores left to right): 0:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:C     1:U     2:D     3:A   
+   4:B     5:E     6:M     7:O   
+   8:A     9:P    10:F    11:L   
+  12:R    13:H    14:R    15:S   
+Played: BUMPED
+Coming up:
+  City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+  City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+
+$ node scripts/tour-cli.mjs words 3
+103 playable words. Need 120 more.
+         408  DEFOAM     2,5,10,7,3,6
+         408  FOAMED     10,7,3,6,5,2
+         408  HARPED     13,8,12,9,5,2
+
+$ node scripts/tour-cli.mjs play HARPED
+HARPED: 408 pts · Echo Cat → 102×4
+Tour M3WJ5X · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase shop
+Score 828 / 540 · words left 3 · shakes 3 · cash $14 · tour total 828
+Band (scores left to right): 0:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $4, interest $1, unused words $3, band $0
+Merch Table (reroll $4):
+  0: $5 Chain Cat — Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig.
+  1: $5 Vowel Hoarder — Earn $1 per unplayed vowel left on stage, up to $5.
+  2: $3 Verse zine — 5-letter words to Lv 2
+  3: $3 Riff zine — 3-letter words to Lv 2
+  4: $4 Wite-Out Cutout — Turn a tile wild for this gig.
+  5: $4 Type Pack — pick 0:ING / 1:V Foil / 2:ST Lead Type
+Coming up:
+  City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+  City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+
+$ node scripts/tour-cli.mjs bill 4
+City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+City 4 Austin gig 3: The Censor — Play beside a hidden tile to reveal it.
+
+$ node scripts/tour-cli.mjs buy 1
+Tour M3WJ5X · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase shop
+Score 828 / 540 · words left 3 · shakes 3 · cash $9 · tour total 828
+Band (scores left to right): 0:Echo Cat, 1:Vowel Hoarder
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $4, interest $1, unused words $3, band $0
+Merch Table (reroll $4):
+  0: $5 Chain Cat — Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig.
+  1: SOLD $5 Vowel Hoarder — Earn $1 per unplayed vowel left on stage, up to $5.
+  2: $3 Verse zine — 5-letter words to Lv 2
+  3: $3 Riff zine — 3-letter words to Lv 2
+  4: $4 Wite-Out Cutout — Turn a tile wild for this gig.
+  5: $4 Type Pack — pick 0:ING / 1:V Foil / 2:ST Lead Type
+Coming up:
+  City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+  City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+
+$ node scripts/tour-cli.mjs move 1 -1
+Tour M3WJ5X · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase shop
+Score 828 / 540 · words left 3 · shakes 3 · cash $9 · tour total 828
+Band (scores left to right): 0:Vowel Hoarder, 1:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $4, interest $1, unused words $3, band $0
+Merch Table (reroll $4):
+  0: $5 Chain Cat — Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig.
+  1: SOLD $5 Vowel Hoarder — Earn $1 per unplayed vowel left on stage, up to $5.
+  2: $3 Verse zine — 5-letter words to Lv 2
+  3: $3 Riff zine — 3-letter words to Lv 2
+  4: $4 Wite-Out Cutout — Turn a tile wild for this gig.
+  5: $4 Type Pack — pick 0:ING / 1:V Foil / 2:ST Lead Type
+Coming up:
+  City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+  City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+
+$ node scripts/tour-cli.mjs look
+Tour M3WJ5X · 4×4 plain · City 1 Seattle · Gig 1/3 Opening Gig · phase shop
+Score 828 / 540 · words left 3 · shakes 3 · cash $9 · tour total 828
+Band (scores left to right): 0:Vowel Hoarder, 1:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Payout: fee $4, interest $1, unused words $3, band $0
+Merch Table (reroll $4):
+  0: $5 Chain Cat — Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig.
+  1: SOLD $5 Vowel Hoarder — Earn $1 per unplayed vowel left on stage, up to $5.
+  2: $3 Verse zine — 5-letter words to Lv 2
+  3: $3 Riff zine — 3-letter words to Lv 2
+  4: $4 Wite-Out Cutout — Turn a tile wild for this gig.
+  5: $4 Type Pack — pick 0:ING / 1:V Foil / 2:ST Lead Type
+Coming up:
+  City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+  City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+
+$ node scripts/tour-cli.mjs next
+Tour M3WJ5X · 4×4 plain · City 1 Seattle · Gig 2/3 Midnight Set · phase play
+Score 0 / 1,050 · words left 5 · shakes 3 · cash $9 · tour total 828
+Band (scores left to right): 0:Vowel Hoarder, 1:Echo Cat
+Pocket: empty
+Zines: Riff 1, Hook 1, Verse 1, Chorus 1, Anthem 1
+Board (index:letter, + foil, × hot ink, ◇ glass, ■ lead, ↻ mosh, * wild, xx burnt, ▰▰ hidden):
+   0:F     1:G     2:S     3:I   
+   4:E     5:C     6:B     7:R   
+   8:O     9:I    10:T    11:M   
+  12:D    13:R    14:E    15:S   
+Played: nothing yet
+Coming up:
+  City 1 Seattle gig 3: The Quake — After your second word, the outside tiles move one space clockwise.
+  City 2 Portland gig 3: The Metronome — Match the previous word’s length and score half. Vary your word lengths.
+  City 3 Oakland gig 3: Short Circuit — Three-letter words score zero.
+
+$ node scripts/tour-cli.mjs words 3
+130 playable words. Need 1,050 more.
+         804  CORDITES   5,8,13,12,9,10,14,15
+         780  CORDITE    5,8,13,12,9,10,14
+         780  METRICS    11,14,10,13,9,5,2

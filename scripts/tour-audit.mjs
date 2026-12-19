@@ -319,63 +319,52 @@ for (let c = 1; c <= CITIES; c++)
     });
   }
 
+// Score distribution of a set of gigs: final score over target, and the best single word over target.
+function spread(ls) {
+  const ratios = ls.map((l) => l.ratio),
+    words = ls.map((l) => (l.top ?? 0) / l.goal);
+  return {
+    gigs: ls.length,
+    clear: pct(ls.filter((l) => l.won).length, ls.length),
+    median: r2(quantile(ratios, 0.5)),
+    p90: r2(quantile(ratios, 0.9)),
+    max: r2(Math.max(0, ...ratios)),
+    wordP90: r2(quantile(words, 0.9)),
+    oneWord: pct(ls.filter((l) => l.won && l.words === 1).length, ls.length),
+    spikes: ls.filter((l) => l.ratio >= 5).length,
+  };
+}
+const offeredIn = (id) =>
+  runs.filter((r) => gigLog.some((l) => l.seed === r.seed && l.offered.includes(id)));
 const cats = bands.map(({ name, id }) => {
-  const offered = gigLog.filter((l) => l.offered.includes(id)).length;
-  const bought = runs.filter((r) => r.owned.includes(id) && id !== 0);
-  const withCat = gigLog.filter((l) => l.band.includes(id));
-  const without = gigLog.filter((l) => !l.band.includes(id));
-  const late = (ls) =>
-    quantile(
-      ls.filter((l) => l.city >= 5).map((l) => l.ratio),
-      0.5,
-    );
+  const owners = id === 0 ? runs : runs.filter((r) => r.owned.includes(id));
   return {
     cat: name,
-    offered,
-    pick:
-      id === 0
-        ? "start"
-        : pct(
-            bought.length,
-            runs.filter((r) => gigLog.some((l) => l.seed === r.seed && l.offered.includes(id)))
-              .length,
-          ),
-    runs: id === 0 ? runs.length : bought.length,
-    reach: r2(
-      quantile(
-        (id === 0 ? runs : bought).map((r) => r.cleared / 3),
-        0.5,
-      ),
-    ),
-    win: pct((id === 0 ? runs : bought).filter(won).length, (id === 0 ? runs : bought).length),
-    gigClear: pct(withCat.filter((l) => l.won).length, withCat.length),
-    lateMedian: r2(late(withCat)),
-    lateWithout: r2(late(without)),
-    peak: r2(Math.max(0, ...withCat.map((l) => l.ratio))),
-    oneWord: pct(withCat.filter((l) => l.won && l.words === 1).length, withCat.length),
+    offered: gigLog.filter((l) => l.offered.includes(id)).length,
+    pick: id === 0 ? "start" : pct(owners.length, offeredIn(id).length),
+    runs: owners.length,
+    win: pct(owners.filter(won).length, owners.length),
+    ...spread(gigLog.filter((l) => l.band.includes(id) && l.city >= 3)),
   };
 });
 
+// Every pair that shared a band from City 3 on, and Copycat copying each cat beside it.
 const adjacentLeft = (band, a, b) => band.some((id, i) => id === a && band[i + 1] === b);
 const pairs = [];
 for (let a = 1; a < bands.length; a++)
   for (let b = a + 1; b < bands.length; b++) {
     const ls = gigLog.filter((l) => l.band.includes(a) && l.band.includes(b) && l.city >= 3);
-    if (ls.length < 15) continue;
-    const ratios = ls.map((l) => l.ratio);
-    pairs.push({
-      pair: `${bands[a].name} × ${bands[b].name}`,
-      gigs: ls.length,
-      clear: pct(ls.filter((l) => l.won).length, ls.length),
-      median: r2(quantile(ratios, 0.5)),
-      p90: r2(quantile(ratios, 0.9)),
-      max: r2(Math.max(...ratios)),
-      spikes: ls.filter((l) => l.ratio >= 5).length,
-      oneWord: pct(ls.filter((l) => l.won && l.words === 1).length, ls.length),
-    });
+    if (ls.length >= 15) pairs.push({ pair: `${bands[a].name} × ${bands[b].name}`, ...spread(ls) });
   }
-pairs.sort((x, y) => y.median - x.median);
-
+pairs.sort((x, y) => y.wordP90 - x.wordP90);
+const copies = bands
+  .filter((b) => b.id !== 8)
+  .map((b) => ({
+    copies: b.name,
+    ...spread(gigLog.filter((l) => adjacentLeft(l.band, 8, b.id) && l.city >= 3)),
+  }))
+  .filter((r) => r.gigs >= 15)
+  .sort((x, y) => y.wordP90 - x.wordP90);
 const copyBounty = gigLog.filter((l) => adjacentLeft(l.band, 8, 7) && l.city >= 3);
 const spikes = gigLog.filter((l) => l.ratio >= 5);
 const scorched = gigLog.filter((l) => l.boss === 3);
@@ -439,20 +428,9 @@ const report = {
   curve,
   headliners: byBoss,
   cats,
-  pairs: pairs.slice(0, 12),
-  copycatBounty: {
-    gigs: copyBounty.length,
-    clear: pct(copyBounty.filter((l) => l.won).length, copyBounty.length),
-    median: r2(
-      quantile(
-        copyBounty.map((l) => l.ratio),
-        0.5,
-      ),
-    ),
-    max: r2(Math.max(0, ...copyBounty.map((l) => l.ratio))),
-    bestWord: r2(Math.max(0, ...copyBounty.map((l) => (l.top ?? 0) / l.goal))),
-    oneWord: pct(copyBounty.filter((l) => l.won && l.words === 1).length, copyBounty.length),
-  },
+  pairs,
+  copies,
+  copycatBounty: spread(copyBounty),
   spikes: {
     count: spikes.length,
     share: pct(spikes.length, gigLog.length),
@@ -473,6 +451,7 @@ console.table(report.curve);
 console.table(report.headliners);
 console.table(report.cats);
 console.table(report.pairs);
-console.log("Copycat → Bounty", report.copycatBounty, "spikes", JSON.stringify(report.spikes));
+console.table(report.copies);
+console.log("Spikes (gigs at 5× target or more)", JSON.stringify(report.spikes));
 if (softlocks.length) console.table(report.softlockExamples);
 process.exitCode = softlocks.length ? 1 : 0;
