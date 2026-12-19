@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { initialize, records } from "../records.js";
-import { solve, quake } from "../public/rules.js";
+import { solve, paths, quake } from "../public/rules.js";
 import {
   run,
   deal,
@@ -14,6 +14,7 @@ import {
   sell,
   move,
   letters,
+  playable,
   use,
   next,
   headliner,
@@ -456,4 +457,59 @@ test("Private Tour entries survive replays of a pending save, stay out of Daily 
     { city: 0 },
   ])
     assert.throws(() => call({ ...entry, ...patch }));
+});
+test("Wild tiles open every spelling to the path finder without changing the shared solver", () => {
+  const board = [..."CAT*XXXXXXXXXXXX"];
+  assert(!solve(board).has("CATS"));
+  const found = paths(board).filter(([w]) => w.startsWith("CAT"));
+  assert(found.some(([w, p]) => w === "CATS" && p.join() === "0,1,2,3"));
+  assert(found.some(([w]) => w === "CATE"));
+});
+test("A dead board never strands a gig: shakes deal words, and the stage crew sweeps ash for free", () => {
+  const dead = (s) => s.board.forEach((t, i) => (t.letter = i < 3 ? "CAT"[i] : "X"));
+  const s = stage();
+  s.boss = 3;
+  s.shakes = 0;
+  dead(s);
+  assert(playable(s));
+  const r = play(s, red);
+  assert.equal(r.word, "CAT");
+  assert(r.swept);
+  assert.equal(s.phase, "play");
+  assert.equal(s.swept, 1);
+  assert(!s.board.some((t) => t.burn));
+  assert(playable(s));
+  conserved(s);
+  // Saving shakes never earns a weaker redeal: the crew sweeps the whole board either way.
+  const t = stage();
+  t.boss = 3;
+  dead(t);
+  assert(play(t, red).swept);
+  assert(t.swept === 1 && t.shakes === 3 && playable(t) && !t.board.some((x) => x.burn));
+  conserved(t);
+  const u = run("FRANTC");
+  u.goal = Infinity;
+  for (let k = 0; k < 3; k++) assert(shake(u) && playable(u));
+  assert.deepEqual(
+    u,
+    (() => {
+      const v = run("FRANTC");
+      v.goal = Infinity;
+      for (let k = 0; k < 3; k++) shake(v);
+      return v;
+    })(),
+  );
+});
+test("The headless CLI plays a seeded tour through the shop with exact previews", async () => {
+  const { command, moves } = await import("../scripts/tour-cli.mjs");
+  const s = run("M3WJ5X");
+  const best = moves(s)[0];
+  assert.equal(best.total, preview(s, best.path).total);
+  assert.match(command(s, ["words", "3"]), new RegExp(best.word));
+  assert.match(command(s, ["bill", "2"]), /City 1 Seattle gig 3: The Quake/);
+  s.goal = 1;
+  assert.match(command(s, ["play", best.word]), /Merch Table/);
+  assert.equal(s.phase, "shop");
+  assert.match(command(s, ["buy", "99"]), /^Refused/);
+  assert.match(command(s, ["next"]), /Gig 2\/3/);
 });
