@@ -1,8 +1,7 @@
 /* Frantic Moneyball — Direction 2: Gig Almanac / Top-Ticker + Tile Showcase & Chapter Lenses */
 
 .player-sheet.games {
-  width: min(calc(100vw - 28px), 900px);
-  padding: clamp(16px, 2.8vw, 28px);
+  width: min(calc(100vw - 24px), 900px);
   overflow-x: hidden;
 }
 
@@ -2075,7 +2074,8 @@
 @media (max-width: 480px) {
   .player-sheet.games {
     width: calc(100vw - 16px);
-    padding: 14px 12px;
+    padding-inline: 12px;
+    padding-bottom: 16px;
     border-radius: 18px;
   }
   .mb-almanac {
