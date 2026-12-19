@@ -82,7 +82,7 @@ function tileWordHtml(word, { size = "md", emptyLabel = "No record word yet" } =
   }
   const letters = [...clean];
   const last = letters.length - 1;
-  return `<div class="mb-tile-rack mb-tile-${size}" aria-label="${esc(clean)}">${letters
+  return `<div class="mb-tile-rack mb-tile-${size}" style="--tile-len:${letters.length}" aria-label="${esc(clean)}">${letters
     .map((ch, i) => {
       const tilt = ((i % 3) - 1) * 1.1;
       const cls = i === last ? "mb-tile mb-tile-end" : i === 0 ? "mb-tile mb-tile-lead" : "mb-tile";
@@ -608,9 +608,8 @@ function roadFunnelHtml(tour) {
             <div class="mb-city-top">
               <span class="mb-city-num">0${c.city}</span>
               <strong>${esc(c.name)}</strong>
-              ${isStopper ? `<span class="mb-stop-flag">Bottleneck</span>` : ""}
             </div>
-            <div class="mb-city-sky" aria-hidden="true">${skyline(c.city)}</div>
+            <div class="mb-city-sky">${skyline(c.city)}${isStopper ? `<span class="mb-stop-flag">Bottleneck</span>` : ""}</div>
             <div class="mb-city-bar" aria-hidden="true"><i style="width:${reached ? Math.max(4, c.rate || 0) : 0}%"></i></div>
             <div class="mb-city-meta">
               <b>${reached ? fmtPct(c.rate) : "—"}</b>
