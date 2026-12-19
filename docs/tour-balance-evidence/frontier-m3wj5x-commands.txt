@@ -1,0 +1,241 @@
+new M3WJ5X
+play BUMPED
+play FOAMED
+reroll
+buy 2
+next
+play CORDITES
+play GEODIC
+reroll
+buy 1
+next
+play PRESAGES
+play GASPERS
+play 6,5,9,10,13
+buy 0
+buy 1
+next
+shake
+shake
+shake
+play BUNCOED
+play ENFOLDER
+buy 2
+buy 5 1
+next
+shake
+shake
+shake
+play FROTHER
+buy 3
+buy 5 2
+reroll
+buy 3
+buy 5 2
+next
+shake
+shake
+shake
+play HORNFELS
+buy 5 2
+reroll
+buy 0
+buy 2
+buy 3
+move 4 -1
+next
+shake 8
+shake
+shake
+play ANOA
+buy 2
+buy 3
+buy 5 1
+next
+shake
+shake
+shake
+play NERD
+buy 2
+buy 3
+buy 4
+buy 5 2
+reroll
+buy 3
+buy 5 1
+next
+shake
+shake
+shake
+play DIETS
+buy 3
+buy 4
+reroll
+buy 3
+reroll
+sell 1
+buy 1
+move 4 -3
+buy 2
+buy 5 2
+buy 5 1
+next
+use 0 5
+use 0 6
+shake
+shake
+shake
+play 0,1,6
+play 8,4
+play BUD
+play BUD
+play NEONS
+buy 3
+buy 5 2
+next
+shake
+shake
+shake
+play 14,9,5
+play 14,9,8
+play 3,6,2
+play EARTH
+buy 3
+buy 5 1
+reroll
+buy 2
+buy 3
+next
+shake
+shake
+shake
+play 5,2,3
+play SOCA
+next
+buy 2
+reroll
+buy 3
+buy 5 1
+reroll
+buy 2
+buy 3
+buy 5 1
+next
+shake
+shake
+shake
+play TEAPOT
+buy 2
+buy 3
+buy 5 1
+next
+shake
+shake
+shake
+play INSERT
+buy 2
+buy 3
+buy 4
+buy 5 2
+next
+use 0 0
+shake
+shake
+shake
+play THENS
+buy 2
+buy 4
+buy 5 1
+reroll
+buy 2
+buy 3
+buy 5 1
+next
+shake
+shake
+shake
+use 0 12
+play WEIGHT
+buy 2
+buy 3
+buy 4
+reroll
+buy 2
+buy 3
+buy 4
+next
+shake
+shake
+shake
+play SORA
+buy 2
+buy 3
+reroll
+buy 2
+buy 5 2
+next
+shake
+shake
+shake
+play TETHER
+buy 2
+reroll
+buy 2
+buy 3
+next
+shake
+shake
+shake
+play TABUN
+buy 2
+reroll
+buy 2
+buy 3
+next
+shake
+shake
+shake
+use 0 6
+play RETORT
+buy 2
+buy 3
+buy 4
+reroll
+buy 2
+buy 3
+next
+shake
+shake
+shake
+play TOLA
+buy 2
+buy 3
+next
+shake
+shake
+shake
+use 1 1
+play FRET
+buy 2
+buy 3
+buy 5 1
+reroll
+buy 2
+buy 3
+buy 5 2
+next
+shake
+shake
+shake
+play LATER
+buy 2
+buy 3
+buy 4
+next
+shake
+shake
+shake
+play 14,9,6
+play 9,10,11
+play LUM
+play CHASM

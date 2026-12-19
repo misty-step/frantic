@@ -1,4 +1,4 @@
-import { common, pathWord, quake, solve, valid } from "./rules.js";
+import { common, pathWord, paths, quake, solve, valid } from "./rules.js";
 import { seedPattern } from "./tour-code.js";
 import dictionary from "./words.js";
 
@@ -61,8 +61,8 @@ export const bosses = [
   ],
   [
     "Scorched Earth",
-    "The first and last spaces you trace burn out for the rest of the gig.",
-    "First and last tiles burn out.",
+    "The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.",
+    "First and last tiles burn out. Shakes skip them.",
   ],
   [
     "The Heckler",
@@ -238,6 +238,7 @@ export function deal(s) {
     marks: [],
     shop: null,
     loot: null,
+    swept: -1,
   });
   const roll = series(s, "deal");
   const ids = s.bag.map((t) => t.id);
@@ -249,6 +250,7 @@ export function deal(s) {
   }
   if (s.boss === 1) for (const t of shuffle(s.board, roll).slice(0, s.size - 1)) t.cover = true;
   refresh(s, true);
+  sweep(s);
 }
 function draw(s, id) {
   return { ...s.bag.find((t) => t.id === id), ...s.overlays[id] };
@@ -271,26 +273,59 @@ function refresh(s, redraw = false) {
     s.hunt = choice ? { i: choice[1][0], length: choice[0].length } : null;
   }
 }
+// Any new word to trace, wilds included. A word a headliner cancels still takes a turn.
+export function playable(s) {
+  let ok = false;
+  paths(letters(s), 3, (_, path) => (ok = Boolean(preview(s, path))));
+  return ok;
+}
+// Redraw the open slots. Try a few seeded rolls so a shake never deals a dead board.
+function redeal(s, slots, key) {
+  const { board, reserve } = s;
+  for (let k = 0; k < 8; k++) {
+    const roll = series(s, key + (k ? "/" + k : ""));
+    const pool = [
+      ...shuffle(reserve, roll),
+      ...shuffle(
+        slots.map((i) => board[i].id),
+        roll,
+      ),
+    ];
+    s.board = board.map((t, i) =>
+      slots.includes(i) ? { ...draw(s, pool.shift()), cover: t.cover } : t,
+    );
+    s.reserve = shuffle(pool, roll);
+    if (playable(s)) return;
+  }
+}
+// A board with no word left would strand the gig, and saving shakes shouldn't make it worse.
+// The stage crew sweeps away the ash and reshuffles every tile, free.
+function sweep(s) {
+  if (s.phase !== "play" || playable(s)) return false;
+  for (const t of s.board) delete t.burn;
+  redeal(
+    s,
+    s.board.map((_, i) => i),
+    "crew" + s.words.length,
+  );
+  s.last = null;
+  s.pins = [];
+  s.swept = s.words.length;
+  refresh(s, true);
+  // Practically unreachable. Ending the gig still beats a board nobody can play.
+  if (!playable(s)) s.phase = "over";
+  return true;
+}
 export function shake(s) {
   if (s.phase !== "play" || !s.shakes || s.pins.length > 4) return false;
   const slots = s.board.map((_, i) => i).filter((i) => !s.pins.includes(i) && !s.board[i].burn);
   if (!slots.length) return false;
-  const roll = series(s, "shake" + s.shakes--);
-  const pool = [
-    ...shuffle(s.reserve, roll),
-    ...shuffle(
-      slots.map((i) => s.board[i].id),
-      roll,
-    ),
-  ];
-  for (const i of slots) {
-    const id = pool.shift();
-    s.board[i] = { ...draw(s, id), cover: s.board[i].cover };
-  }
-  s.reserve = shuffle(pool, roll);
+  redeal(s, slots, "shake" + s.shakes--);
   s.last = null;
   s.pins = [];
+  s.swept = -1;
   refresh(s, true);
+  sweep(s);
   return true;
 }
 function replace(s, i, cut = false) {
@@ -341,6 +376,7 @@ export function use(s, index, path) {
   s.pocket.splice(index, 1);
   s.pins = [];
   refresh(s);
+  sweep(s);
   return true;
 }
 
@@ -550,7 +586,8 @@ export function play(s, path) {
     s.cash += base + interest + spare + bonus;
     s.phase = s.gig === 3 && [4, 8].includes(s.city) ? "milestone" : "shop";
     stock(s);
-  } else if (s.words.length === 5 || s.board.filter((t) => !hidden(t)).length < 2) s.phase = "over";
+  } else if (s.words.length === 5) s.phase = "over";
+  if (sweep(s)) r.swept = true;
   return r;
 }
 function stock(s, rolls = 0) {

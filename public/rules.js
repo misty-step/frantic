@@ -68,16 +68,21 @@ function neighbors(size) {
 
 const edges = { 4: neighbors(4), 5: neighbors(5), 6: neighbors(6) };
 
+const anyLetter = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 // Stop the whole search if the visitor has enough words for a new deal.
 // Only the reveal and bounty need to collect every path.
-function search(board, min, onWord) {
+// With wild set, a "*" tile stands for any single letter, as in Tour.
+function search(board, min, onWord, wild = false) {
   const adjacent = edges[Math.sqrt(board.length)];
   if (!adjacent) throw new RangeError("Expected a 4×4, 5×5 or 6×6 board.");
   const path = [];
   // A 6×6 board has more cells than a JavaScript bitmask has bits.
   const used = new Uint8Array(board.length);
   function visit(i, prefix) {
-    const word = prefix + board[i];
+    if (!wild || board[i] !== "*") return step(i, prefix + board[i]);
+    for (const l of anyLetter) if (step(i, prefix + l)) return true;
+  }
+  function step(i, word) {
     const tier = probe(word);
     if (tier < 0) return;
     path.push(i);
@@ -97,6 +102,14 @@ export function solve(board, min = 3) {
   search(board, min, (word, path) => {
     if (!found.has(word)) found.set(word, path.slice());
   });
+  return found;
+}
+
+// Every traceable [word, path], including each spelling a wild tile allows.
+// Stops early once until(word, path) returns true.
+export function paths(board, min = 3, until) {
+  const found = [];
+  search(board, min, (word, path) => (found.push([word, path.slice()]), until?.(word, path)), true);
   return found;
 }
 
