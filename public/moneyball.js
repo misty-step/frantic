@@ -550,7 +550,7 @@ function renderTour(dashboard) {
           </div>`,
         )
         .join("")
-    : `<p class="mb-inline-note">Finish tours with cats on stage to rank win rates.</p>`;
+    : `<p class="mb-inline-note">Clear Brooklyn with cats on stage to rank win rates.</p>`;
 
   const topPairs = tour.cats.bestPairings.slice(0, 5);
   const colPairs = topPairs.length
@@ -566,7 +566,7 @@ function renderTour(dashboard) {
           </div>`,
         )
         .join("")
-    : `<p class="mb-inline-note">Run 2+ cats together to track synergy pairings.</p>`;
+    : `<p class="mb-inline-note">Clear Brooklyn with 2+ cats together to track winning pairings.</p>`;
 
   const frontOffice = `<section class="mb-panel mb-front-office">
     <div class="mb-panel-head">
@@ -757,14 +757,14 @@ function renderParty(dashboard) {
       <small class="mb-kpi-sub">${fmtPct(party.winRate)} win rate</small>
     </div>
     <div class="mb-kpi">
-      <span class="mb-kpi-label">Best Round</span>
-      <strong class="mb-kpi-val">${fmtNum(party.bestScore)}</strong>
-      <small class="mb-kpi-sub">Match high ${fmtNum(party.bestMatchTotal)}</small>
+      <span class="mb-kpi-label">Best Match</span>
+      <strong class="mb-kpi-val">${fmtNum(party.bestMatchTotal)}</strong>
+      <small class="mb-kpi-sub">Best round ${fmtNum(party.bestRound ?? party.bestScore)}</small>
     </div>
     <div class="mb-kpi">
       <span class="mb-kpi-label">Avg Score</span>
       <strong class="mb-kpi-val">${party.avgScore}</strong>
-      <small class="mb-kpi-sub">${party.avgWords} words / rd</small>
+      <small class="mb-kpi-sub">${party.avgWords} words / match</small>
     </div>
     <div class="mb-kpi mb-kpi-word">
       <span class="mb-kpi-label">Longest Word</span>
@@ -806,7 +806,7 @@ function renderParty(dashboard) {
       <small class="mb-meter-sub">${uncontestedVal !== null ? "Share of your words nobody else in the room found" : "Tracks automatically on newly finished matches"}</small>
     </div>
     <div class="mb-mini-stats">
-      <div><span>Best Match Total</span><b>${fmtNum(party.bestMatchTotal)} pts</b></div>
+      <div><span>Best Round</span><b>${fmtNum(party.bestRound ?? party.bestScore)} pts</b></div>
       <div><span>Board Discovery</span><b>${party.hasDiscovery ? `${party.avgDiscovery}%` : "—"}</b></div>
     </div>
   </section>`;
@@ -875,7 +875,7 @@ function renderSolo(dashboard) {
     <div class="mb-mini-stats mb-mini-stats-3">
       <div><span>Favorite Size</span><b>${esc(solo.favoriteSize)}</b></div>
       <div><span>Avg Words / Rd</span><b>${solo.avgWords}</b></div>
-      <div><span>Best Word</span><b class="mb-word-val">${esc(solo.bestWord.word || "—")}</b></div>
+      <div><span>${solo.bestWord.word && solo.bestWord.word === solo.longestWord.word ? "Top Word Score" : "Best Word"}</span><b class="mb-word-val">${solo.bestWord.word && solo.bestWord.word === solo.longestWord.word ? `${fmtNum(solo.bestWord.points)} pts` : esc(solo.bestWord.word || "—")}</b></div>
     </div>
   </section>`;
 
