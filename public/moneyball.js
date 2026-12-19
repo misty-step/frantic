@@ -564,7 +564,7 @@ function renderBandList(tour, sortKey) {
   if (sortKey === "pairings") {
     const list = tour.cats.bestPairings || [];
     if (!list.length) {
-      return `<p class="mb-empty-note">Finish tours with 2+ hired bandmates to reveal your strongest cat pairings.</p>`;
+      return `<p class="mb-empty-note">Clear Brooklyn with 2+ hired bandmates to reveal your strongest cat pairings.</p>`;
     }
     return `<ol class="mb-band-list">${list
       .map((p, idx) => {
@@ -586,7 +586,11 @@ function renderBandList(tour, sortKey) {
 
   const list = (sortKey === "winrate" ? tour.cats.bestWinRate : tour.cats.mostHired) || [];
   if (!list.length) {
-    return `<p class="mb-empty-note">Hire bandmates at the Merch Table to populate your scouting desk.</p>`;
+    return `<p class="mb-empty-note">${
+      sortKey === "winrate"
+        ? "Clear Brooklyn (City 8) with a band lineup to unlock win-rate rankings."
+        : "Hire bandmates at the Merch Table to populate your scouting desk."
+    }</p>`;
   }
   const peakHires = Math.max(1, ...list.map((c) => c.hires));
   return `<ol class="mb-band-list">${list
@@ -790,7 +794,7 @@ function renderPartyTab() {
       { label: "Matches", value: fmtNum(party.played) },
       { label: "Win rate", value: fmtPct(party.winRate), sub: `${party.wins}W–${party.losses}L–${party.draws}D` },
       { label: "Uncontested", value: fmtPct(party.uncontestedRate), sub: "Unique word rate" },
-      { label: "Best round", value: fmtNum(party.bestScore), sub: `Match hi ${fmtNum(party.bestMatchTotal)}` },
+      { label: "Best match", value: fmtNum(party.bestMatchTotal), sub: `Best round ${fmtNum(party.bestRound ?? party.bestScore)}` },
     ]) +
     `<div class="mb-dual-row">
       <section class="mb-card mb-party-card">
@@ -819,16 +823,24 @@ function renderPartyTab() {
           </div>
         </div>
         <div class="mb-word-highlights">
-          <div>
-            <span>Best word</span>
-            <b>${esc(party.bestWord.word || "—")}</b>
-            <small>${party.bestWord.points ? `${party.bestWord.points} pts` : "—"}</small>
-          </div>
-          <div>
-            <span>Longest word</span>
-            <b>${esc(party.longestWord.word || "—")}</b>
-            <small>${party.longestWord.length ? `${party.longestWord.length} letters` : "—"}</small>
-          </div>
+          ${
+            party.bestWord.word && party.bestWord.word === party.longestWord.word
+              ? `<div>
+                  <span>Best & longest word</span>
+                  <b>${esc(party.bestWord.word)}</b>
+                  <small>${party.bestWord.points ? `${party.bestWord.points} pts · ` : ""}${party.longestWord.length} letters</small>
+                </div>`
+              : `<div>
+                  <span>Best word</span>
+                  <b>${esc(party.bestWord.word || "—")}</b>
+                  <small>${party.bestWord.points ? `${party.bestWord.points} pts` : "—"}</small>
+                </div>
+                <div>
+                  <span>Longest word</span>
+                  <b>${esc(party.longestWord.word || "—")}</b>
+                  <small>${party.longestWord.length ? `${party.longestWord.length} letters` : "—"}</small>
+                </div>`
+          }
         </div>
       </section>
       ${renderEqualizer(party.wordLengths, "Word lengths", party.totalWords)}
@@ -870,16 +882,24 @@ function renderSoloTab() {
           <span class="mb-inline-meta">${qty(solo.totalWords, "word")}</span>
         </div>
         <div class="mb-word-highlights mb-word-highlights-lg">
-          <div>
-            <span>Longest word</span>
-            <b>${esc(solo.longestWord.word || "—")}</b>
-            <small>${solo.longestWord.length ? `${solo.longestWord.length} letters` : "—"}</small>
-          </div>
-          <div>
-            <span>Best word</span>
-            <b>${esc(solo.bestWord.word || "—")}</b>
-            <small>${solo.bestWord.points ? `${solo.bestWord.points} pts` : "—"}</small>
-          </div>
+          ${
+            solo.bestWord.word && solo.bestWord.word === solo.longestWord.word
+              ? `<div>
+                  <span>Best & longest word</span>
+                  <b>${esc(solo.bestWord.word)}</b>
+                  <small>${solo.bestWord.points ? `${solo.bestWord.points} pts · ` : ""}${solo.longestWord.length} letters</small>
+                </div>`
+              : `<div>
+                  <span>Longest word</span>
+                  <b>${esc(solo.longestWord.word || "—")}</b>
+                  <small>${solo.longestWord.length ? `${solo.longestWord.length} letters` : "—"}</small>
+                </div>
+                <div>
+                  <span>Best word</span>
+                  <b>${esc(solo.bestWord.word || "—")}</b>
+                  <small>${solo.bestWord.points ? `${solo.bestWord.points} pts` : "—"}</small>
+                </div>`
+          }
         </div>
         <div class="mb-acc-rows">
           <div class="mb-acc-row">
