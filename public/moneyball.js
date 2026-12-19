@@ -341,7 +341,7 @@ function renderOverviewHistory(dashboard) {
                 class="mb-search"
                 data-mb-search="1"
                 value="${esc(state.query)}"
-                placeholder="Search words, cities, seeds…"
+                placeholder="Search words, cities, tour codes…"
                 aria-label="Search match history"
                 autocomplete="off"
                 spellcheck="false"
