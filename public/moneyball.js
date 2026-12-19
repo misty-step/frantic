@@ -733,13 +733,23 @@ function renderDailyTab() {
         <div class="mb-board-split">
           <div class="mb-board-plate">
             <span class="mb-plate-title">4×4 Standard</span>
-            <strong>${fmtNum(std.best)} <small>best</small></strong>
-            <small>${qty(std.played, "board")} · Avg ${std.avg}</small>
+            ${
+              std.played
+                ? `<strong>${fmtNum(std.best)} <small>best</small></strong>
+                   <small>${qty(std.played, "board")} · Avg ${std.avg}</small>`
+                : `<strong>—</strong>
+                   <small>No boards yet</small>`
+            }
           </div>
           <div class="mb-board-plate mb-board-plate-big">
             <span class="mb-plate-title">5×5 Saturday</span>
-            <strong>${fmtNum(big.best)} <small>best</small></strong>
-            <small>${qty(big.played, "board")} · Avg ${big.avg}</small>
+            ${
+              big.played
+                ? `<strong>${fmtNum(big.best)} <small>best</small></strong>
+                   <small>${qty(big.played, "board")} · Avg ${big.avg}</small>`
+                : `<strong>—</strong>
+                   <small>No boards yet</small>`
+            }
           </div>
         </div>
         <div class="mb-split-bar" aria-hidden="true">

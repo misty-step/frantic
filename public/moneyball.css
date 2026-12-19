@@ -407,7 +407,7 @@
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 440px) {
   .mb-rail-foot {
     grid-template-columns: 1fr;
   }
@@ -1414,16 +1414,17 @@
   max-width: 36px;
   height: 88px;
   border-radius: 4px;
-  background: var(--mb-bar-track);
+  background: light-dark(#11110f0f, #fffef910);
+  border: 1px dashed var(--mb-border);
   display: flex;
   align-items: flex-end;
-  padding: 3px;
+  padding: 2px;
 }
 
 .mb-eq-bar {
   width: 100%;
   border-radius: 2px;
-  background: var(--lime);
+  background: var(--mb-bar-fill);
 }
 
 .mb-eq-len {
