@@ -60,10 +60,18 @@
 
 @media (max-width: 819px) {
   .mb-nav .mb-nav-btn {
-    flex: 1 1 calc(33.333% - 6px);
-    min-width: 92px;
-    padding: 8px 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    gap: 6px;
     justify-content: center;
+  }
+  .mb-nav .mb-nav-btn svg {
+    display: none;
+  }
+  .mb-nav .mb-nav-label {
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 
