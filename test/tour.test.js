@@ -557,3 +557,54 @@ test("Balatro scoring steps report per-beat deltas and estimateTier tracks upgra
   assert.equal(glass5.estM, 7 * 2 + 2 + 1);
   assert(glass5.estTotal > plain5.estTotal);
 });
+test("Merch Table rerolls exclude currently shown shop cats while staying deterministic", () => {
+  const seeds = ["FRANTC", "M3WJ5X", "CATCAT", "B2K9PQ", "Z7X4MN", "H8R2TV", "J5W9DL", "P6N3GY"];
+  for (const seed of seeds) {
+    const s = run(seed);
+    s.band = [0, 1, 2, 3, 4].map((id) => ({ id, power: 0 }));
+    s.goal = 1;
+    s.cash = 100;
+    play(s, solve(letters(s)).values().next().value);
+    assert.equal(s.phase, "shop");
+    for (let r = 0; r < 6; r++) {
+      const beforeCats = s.shop.items.filter((x) => x.type === "cat").map((x) => x.id);
+      assert.equal(beforeCats.length, 2);
+      const copy = structuredClone(s);
+      assert(reroll(s));
+      assert(reroll(copy));
+      assert.deepEqual(s.shop, copy.shop);
+      const afterCats = s.shop.items.filter((x) => x.type === "cat").map((x) => x.id);
+      assert.equal(afterCats.length, 2);
+      for (const id of afterCats) {
+        assert(!beforeCats.includes(id), `seed ${seed} roll ${r} repeated shop cat ${id}`);
+        assert(!s.band.some((b) => b.id === id), `seed ${seed} roll ${r} offered owned cat ${id}`);
+      }
+    }
+  }
+  // Buying one of the two shop cats before rerolling still excludes the remaining shown cat.
+  const s = run("FRANTC");
+  s.goal = 1;
+  s.cash = 50;
+  play(s, solve(letters(s)).values().next().value);
+  const [firstId, secondId] = s.shop.items.filter((x) => x.type === "cat").map((x) => x.id);
+  assert(buy(s, 0));
+  assert(reroll(s));
+  const nextIds = s.shop.items.filter((x) => x.type === "cat").map((x) => x.id);
+  assert(!nextIds.includes(firstId));
+  assert(!nextIds.includes(secondId));
+});
+test("Chain Cat keeps accumulated stacks when a word breaks the chain and resets next gig", () => {
+  const s = stage(4);
+  s.words = ["STAR"];
+  const r1 = play(s, red); // RED starts with R -> chain 1 (x1.5)
+  assert.equal(s.chain, 1);
+  assert.equal(r1.steps.find((st) => st.label === "Chain Cat").xm, 1.5);
+  const r2 = play(s, loop); // LOOP starts with L != D -> chain broken, keeps stacks (chain stays 1, still x1.5)
+  assert.equal(s.chain, 1);
+  assert.equal(r2.steps.find((st) => st.label === "Chain Cat").xm, 1.5);
+  s.goal = 1;
+  s.score = 1;
+  s.phase = "shop";
+  next(s);
+  assert.equal(s.chain, 0);
+});

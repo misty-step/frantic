@@ -414,7 +414,7 @@ function attachSwipe(container) {
     tracking = false;
   });
 }
-function renderInspector(dir = 0) {
+function renderInspector(dir = 0, { silent = false, focusAction = "" } = {}) {
   if (!inspector || !s) return;
   const { kind, index } = inspector;
   let catId,
@@ -482,7 +482,7 @@ function renderInspector(dir = 0) {
       `<div class="slot-caption">${ownedAt >= 0 ? `In your band · Slot ${ownedAt + 1}` : `Merch Table hire · $${b.cost}`}</div>` +
       btn("tour-roster", icon("grid", 17) + "All Cats", "btn secondary");
   }
-  riff(catId);
+  if (!silent) riff(catId);
   popup(title, body, "tour-sheet cat-inspector", backFn);
   const stage = $(".cat-stage", modal);
   if (dir && stage && !reduce.matches) {
@@ -494,6 +494,13 @@ function renderInspector(dir = 0) {
       ],
       180,
     );
+  }
+  if (focusAction) {
+    const fallback = focusAction === "left" ? "right" : "left";
+    const targetBtn =
+      $(`[data-action="tour-${focusAction}"]:not(:disabled)`, modal) ||
+      $(`[data-action="tour-${fallback}"]:not(:disabled)`, modal);
+    targetBtn?.focus({ preventScroll: true });
   }
   attachSwipe(stage);
 }
@@ -538,6 +545,19 @@ function tools() {
     )
     .join("");
 }
+function speedTip() {
+  const nextSpeed = speed === 4 ? 1 : speed * 2;
+  return `Animation speed: ${speed}× (click for ${nextSpeed}×)`;
+}
+function speedButton() {
+  const tip = speedTip();
+  return btn(
+    "tour-speed",
+    `${icon("speed", 14)}<b>${speed}×</b><span>Speed</span>`,
+    "speed",
+    `aria-label="${tip}" title="${tip}"`,
+  );
+}
 function wordCounter() {
   return actionBtn(
     "list",
@@ -561,7 +581,7 @@ function gig() {
  <div class="gig-row gig-tools">${wordCounter()}
  ${s.hunt ? `<small aria-label="Bounty · ${s.hunt.length} letters">◎ ${s.hunt.length}<span> letters</span></small>` : ""}
  ${s.pocket.length ? `<div class="cuts">${tools()}</div>` : ""}
- ${actionBtn("speed", speed + "×", "speed")}</div>
+ ${speedButton()}</div>
  <div class="board-space"><div class="gig-board" style="--side:${s.size}">${s.board
    .map(
      (
@@ -1402,14 +1422,29 @@ export async function action(id, button, home) {
   if (a === "speed") {
     speed = speed === 4 ? 1 : speed * 2;
     save("tour.speed", speed);
-    button.textContent = speed + "×";
+    const tip = speedTip();
+    button.innerHTML = `${icon("speed", 14)}<b>${speed}×</b><span>Speed</span>`;
+    button.setAttribute("aria-label", tip);
+    button.setAttribute("title", tip);
     pop(button, [{ transform: "scale(.82)" }, { transform: "scale(1.12)", offset: 0.5 }, { transform: "none" }], 160);
     return;
   }
   if (a === "cat") return catInfo(i);
   if (a === "left" || a === "right") {
-    move(s, i, a === "left" ? -1 : 1);
+    const dir = a === "left" ? -1 : 1;
+    if (!move(s, i, dir)) return;
+    const nextIndex = i + dir;
     riff("pin");
+    render();
+    const moved = document.querySelectorAll(".band-cat")[nextIndex];
+    pop(
+      moved,
+      [{ transform: "scale(.78)" }, { transform: "scale(1.15)", offset: 0.65 }, { transform: "scale(1)" }],
+      260,
+    );
+    inspector = { kind: "band", index: nextIndex };
+    renderInspector(0, { silent: true, focusAction: a });
+    return;
   }
   if (a === "sell") sell(s, i);
   if (a === "offer") return offer(i);
@@ -1517,13 +1552,5 @@ export async function action(id, button, home) {
       pop(bagBtn, [{ transform: "scale(.85)" }, { transform: "scale(1.16)", offset: 0.55 }, { transform: "none" }], 280);
       floatTag(bagBtn, "+1 TILE", "chip");
     }
-  }
-  if (a === "left" || a === "right") {
-    const moved = document.querySelectorAll(".band-cat")[i + (a === "left" ? -1 : 1)];
-    pop(
-      moved,
-      [{ transform: "scale(.78)" }, { transform: "scale(1.15)", offset: 0.65 }, { transform: "scale(1)" }],
-      260,
-    );
   }
 }

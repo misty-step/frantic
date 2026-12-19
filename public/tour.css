@@ -333,8 +333,19 @@
 .speed {
   border: 1.5px solid currentColor;
   border-radius: 6px;
-  width: 46px;
-  font: 600 15px var(--mb-sans);
+  width: auto;
+  padding: 0 8px;
+  gap: 4px;
+  font: 700 11px/1 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.speed b {
+  font: 700 14px/1 var(--mb-sans);
+}
+.speed svg {
+  flex: none;
 }
 .gig-board {
   grid-area: 1 / 1;
@@ -1183,6 +1194,9 @@
 .ability p + .backline {
   margin-top: 14px;
 }
+.example + .backline {
+  margin-top: 10px;
+}
 .example i {
   font: 600 18px/30px var(--mb-sans);
   width: 30px;
@@ -1549,7 +1563,7 @@
   overflow: hidden;
 }
 .gig-tools .speed {
-  flex: 0 0 44px;
+  flex: 0 0 auto;
   min-height: 42px;
 }
 .gig-tools .cuts {
@@ -1583,6 +1597,13 @@
 }
 @container (width < 335px) {
   .word-counter :is(i, small) {
+    display: none;
+  }
+  .gig-tools:has(.cuts) .speed {
+    padding: 0 5px;
+    gap: 3px;
+  }
+  .gig-tools:has(.cuts) .speed span {
     display: none;
   }
 }
@@ -1838,7 +1859,19 @@
     padding: 0;
   }
   .gig-tools .speed {
-    flex-basis: 40px;
+    flex: 0 0 auto;
+    width: 48px;
+    min-height: 42px;
+    flex-direction: column;
+    gap: 1px;
+    padding: 3px 2px;
+  }
+  .gig-tools .speed b {
+    font-size: 12px;
+  }
+  .gig-tools .speed span {
+    font-size: 8px;
+    letter-spacing: 0;
   }
   .tour-amp .console,
   .tour-controls {
@@ -2011,12 +2044,33 @@
 }
 
 /* Cat inspector Prev/Next cycling bar & swipe stage */
+dialog.cat-inspector {
+  margin: clamp(12px, 7dvh, 64px) auto auto;
+}
+.cat-inspector > .row {
+  height: 44px;
+  min-height: 44px;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 0 0 10px;
+  gap: 8px;
+}
+.cat-inspector > .row h2 {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(26px, 7.2vw, 36px);
+  line-height: 1;
+}
 .cat-cycle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: -6px 0 10px;
+  min-height: 44px;
+  margin: 0 0 10px;
 }
 .cat-cycle .cycle-btn {
   flex: 0 0 44px;

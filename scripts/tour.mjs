@@ -86,22 +86,46 @@ async function check(phone, theme) {
     assert.deepEqual(initial.band, []);
     assert.equal(initial.goal, 400);
     await shot("stage");
+    // Speed toggle is unmistakably labeled as animation speed and cycles cleanly with tooltip
+    const speedBtn = p.locator('[data-action="tour-speed"]');
+    assert.match(await speedBtn.innerText(), /1×\s*Speed/i);
+    assert.match((await speedBtn.getAttribute("title")) || "", /Animation speed: 1×/i);
+    assert.equal(await speedBtn.locator("svg").count(), 1);
+    await speedBtn.click();
+    assert.match(await speedBtn.innerText(), /2×\s*Speed/i);
+    assert.match((await speedBtn.getAttribute("title")) || "", /Animation speed: 2×/i);
+    await speedBtn.click();
+    assert.match(await speedBtn.innerText(), /4×\s*Speed/i);
+    await speedBtn.click();
+    assert.match(await speedBtn.innerText(), /1×\s*Speed/i);
     await p.locator(".venue .city-scene svg").waitFor();
-    // Single-tap Score Table & All Cats collection with inspector cycling
+    // Single-tap Score Table & All Cats collection with vertically anchored inspector cycling
     await t("scores");
     await p.locator(".score-table").waitFor();
     await shot("score-table");
     await p.locator('dialog [data-action="tour-roster"]').click();
     assert.equal(await p.locator(".roster-card").count(), 12);
     await shot("roster");
-    await p.locator(".roster-card").nth(9).click();
+    await p.locator(".roster-card").nth(4).click();
     await p.locator(".cat-inspector").waitFor();
-    assert.match(await p.locator("dialog h2").innerText(), /Pyro Cat/i);
-    await shot("inspector-pyro");
-    await t("cat-next");
-    assert.match(await p.locator("dialog h2").innerText(), /Vowel Hoarder/i);
+    assert.match(await p.locator("dialog h2").innerText(), /Chain Cat/i);
+    const chainText = await p.locator("dialog .ability").innerText();
+    assert.match(chainText, /Now ×1 mult/i);
+    assert.match(chainText, /Breaking the chain keeps/i);
+    await shot("inspector-chain");
+    // Verify Prev/Next cycling buttons never shift vertically across all 12 cats
+    const prevY0 = (await p.locator('[data-action="tour-cat-prev"]').boundingBox()).y;
+    const nextY0 = (await p.locator('[data-action="tour-cat-next"]').boundingBox()).y;
+    for (let k = 0; k < 12; k++) {
+      const prevY = (await p.locator('[data-action="tour-cat-prev"]').boundingBox()).y;
+      const nextY = (await p.locator('[data-action="tour-cat-next"]').boundingBox()).y;
+      assert(Math.abs(prevY - prevY0) <= 0.5, `Prev button shifted vertically at step ${k}: ${prevY0} -> ${prevY}`);
+      assert(Math.abs(nextY - nextY0) <= 0.5, `Next button shifted vertically at step ${k}: ${nextY0} -> ${nextY}`);
+      await t("cat-next");
+    }
+    assert.match(await p.locator("dialog h2").innerText(), /Chain Cat/i);
     await p.keyboard.press("ArrowLeft");
-    assert.match(await p.locator("dialog h2").innerText(), /Pyro Cat/i);
+    assert.match(await p.locator("dialog h2").innerText(), /Anthem Cat/i);
     await click("close");
     await t("menu");
     const route = p.locator("dialog .route");
@@ -154,11 +178,29 @@ async function check(phone, theme) {
       const twoCats = (await state()).band.map((c) => c.id);
       assert.equal(twoCats.length, 2);
       await t("cat", 1);
+      const movedCatTitle = await p.locator("dialog h2").innerText();
       await t("left");
+      // Inspector must stay open on the same cat with updated slot and arrow states
+      assert(await p.locator("dialog.cat-inspector[open]").isVisible());
+      assert.equal(await p.locator("dialog h2").innerText(), movedCatTitle);
+      assert.match(await p.locator("dialog .slot-caption").innerText(), /Slot 1 of 2/i);
+      assert(await p.locator('dialog [data-action="tour-left"]').isDisabled());
+      assert(!(await p.locator('dialog [data-action="tour-right"]').isDisabled()));
       assert.deepEqual(
         (await state()).band.map((c) => c.id),
         [twoCats[1], twoCats[0]],
       );
+      await shot("inspector-reordered");
+      await click("close");
+    }
+    // Reroll excludes currently displayed shop cats whenever affordable
+    const preReroll = await state();
+    if (preReroll.cash >= 4 + preReroll.shop.rolls) {
+      const shownBefore = preReroll.shop.items.filter((x) => x.type === "cat").map((x) => x.id);
+      await t("reroll");
+      await pause(300);
+      const shownAfter = (await state()).shop.items.filter((x) => x.type === "cat").map((x) => x.id);
+      for (const id of shownAfter) assert(!shownBefore.includes(id));
     }
     const before = await state();
     await p.waitForLoadState("networkidle");
