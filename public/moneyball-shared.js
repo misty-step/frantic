@@ -179,7 +179,7 @@ export function matchRow(g) {
       g.won ? "Brooklyn cleared" : `Stopped at ${g.cityName}`,
       `Gig ${g.gig}/3`,
       `${g.size}×${g.size}`,
-      g.remix ? "Remix" : "Plain",
+      g.remix ? "Remix board" : "Standard board",
       g.shakes ? `${g.shakes} shake${g.shakes === 1 ? "" : "s"}` : "",
       g.cashEarned ? `$${g.cashEarned} earned` : "",
     ]
