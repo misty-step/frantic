@@ -36,7 +36,7 @@ Every Scorched Earth softlock followed the same pattern: four words played, eigh
 | Chasing Quake + Pyro, shakes first | 0 | 32 of 410 | 88.0% |
 | Remix (100 seeds) and 5×5 (100 seeds) | 0 | 3 and 0 | — |
 
-Scorched Earth is still the hardest headliner. Its clear rate is 83.6%, against 94.7–99.1% for the others. Agent B searched about 640k burn sequences and found no stuck position. A sweep helps whether or not you held a shake, so saving shakes never earns a worse redeal. Killing a board on purpose costs three cheap words, which roughly buys one extra full-board shake. We accept that.
+Scorched Earth is still the hardest headliner. Its clear rate is 83.6%, against 94.7–99.1% for the others. Agent B also tried to strand itself by hand and with its own throwaway burn search. It reported no stuck position, but that search isn't published, so the sweeps above are the evidence. A sweep helps whether or not you held a shake, so saving shakes never earns a worse redeal. Killing a board on purpose costs three cheap words, which roughly buys one extra full-board shake. We accept that.
 
 **Telegraphing gaps.**
 1. The Scorched Earth text never said shakes skip burnt spaces. Fixed: it now reads "Shakes skip burnt spaces", from the Merch Table before that city begins through the live gig ticket.
