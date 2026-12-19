@@ -357,8 +357,7 @@ function prompt() {
   if (mode === "pin") return status("Pin up to 4", s.pins.length + " / 4");
   if (mode === "cut")
     return status(cutouts[s.pocket[cutIndex]].name, "Pick tile " + (slots.length + 1));
-  if (s.swept === s.words.length)
-    return status("Stage crew", "No words were left, so they swept the board. No shake spent.");
+  if (s.swept === s.words.length) return status("Stage crew swept", "No words left · free");
   if (s.last && !s.lastScore && bosses[s.boss])
     return status("<del>" + s.last + "</del>", bosses[s.boss].name + " · 0 pts");
   status(s.last || "Trace a word", s.last ? "+ " + num(s.lastScore) : "3+ letters");
