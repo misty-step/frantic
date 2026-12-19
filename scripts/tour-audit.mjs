@@ -246,7 +246,7 @@ for (const seed of seeds) {
   const chase = opt("taste", "").split(",").filter(Boolean).map(Number);
   taste.sort((a, b) => (chase.indexOf(a) + 1 || 99) - (chase.indexOf(b) + 1 || 99));
   const lengths = [0, 0, 0, 0, 0],
-    owned = new Set([0]),
+    owned = new Set(),
     r = { seed, taste, cleared: 0, total: 0, maxCash: 0, peak: 0, peakBand: [], owned: [] };
   while (s.city <= CITIES) {
     const line = {
@@ -337,11 +337,11 @@ function spread(ls) {
 const offeredIn = (id) =>
   runs.filter((r) => gigLog.some((l) => l.seed === r.seed && l.offered.includes(id)));
 const cats = bands.map(({ name, id }) => {
-  const owners = id === 0 ? runs : runs.filter((r) => r.owned.includes(id));
+  const owners = runs.filter((r) => r.owned.includes(id));
   return {
     cat: name,
     offered: gigLog.filter((l) => l.offered.includes(id)).length,
-    pick: id === 0 ? "start" : pct(owners.length, offeredIn(id).length),
+    pick: pct(owners.length, offeredIn(id).length),
     runs: owners.length,
     win: pct(owners.filter(won).length, owners.length),
     ...spread(gigLog.filter((l) => l.band.includes(id) && l.city >= 3)),

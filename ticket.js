@@ -206,12 +206,11 @@ async function tourShare(request, env, url, ctx) {
     if (!res.ok) throw Error("Tour art unavailable");
     return new Uint8Array(await res.arrayBuffer());
   };
-  const portraits = [8, 1, 2, 3, 4, 5, 6, 7, 0, 9, 10, 11];
-  const ids = band.length ? band.map(({ id }) => portraits[id]) : [12];
+  const files = band.length ? band.map(({ id }) => "/tickets/tour-" + id + ".png") : ["/tickets/12.png"];
   const [font, logo, cats] = await Promise.all([
     read("/fonts/BarlowCondensed-BlackItalic.ttf"),
     read("/tickets/wordmark.png"),
-    Promise.all(ids.map((i) => read("/tickets/" + i + ".png"))),
+    Promise.all(files.map(read)),
     (ready ??= initWasm(wasm)),
   ]);
   const cities = [

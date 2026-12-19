@@ -2,6 +2,15 @@ import { sticker } from "./stickers.js";
 import { MAX_SEATS } from "./capacity.js";
 
 // A square viewport on a horizontal strip. One image fetch and decode for the room.
+export const BAND_SPRITE = "/tour-cats/band-dbbffd01fc.webp";
+export const BAND_COUNT = 12;
+
+export function bandAvatar(id) {
+  const index = Number.isInteger(id) && id >= 0 && id < BAND_COUNT ? id : 0;
+  const x = (100 * index) / (BAND_COUNT - 1);
+  return `<img class="avatar tour-avatar" data-band-portrait="${index}" width="40" height="40" src="${BAND_SPRITE}" style="object-position:${x}% center" alt="" draggable="false">`;
+}
+
 export function avatar(cat, look, large = false) {
   const index = Number.isInteger(cat) && cat >= 0 && cat < MAX_SEATS ? cat : 0;
   if (look) {

@@ -93,7 +93,7 @@ try {
   await tap("tour-leave");
   await tap("solo");
   await tap("tour-code");
-  await p.locator("#tour-form input").fill("frantj-6r");
+  await p.locator("#tour-form input").fill("fran8e-6r");
   await p.locator("#tour-form button").tap();
   await tap("tour-replace");
   await p.locator(".gig-board").waitFor();

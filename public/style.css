@@ -1917,6 +1917,17 @@ li strong {
   min-height: 50px;
 }
 .solo-menu .tour-code {
-  margin: 6px auto 0;
-  display: flex;
+  margin: 12px 0 0;
+  font-size: 20px;
+  min-height: 48px;
+}
+.btn.secondary {
+  background: var(--sheet);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 3px var(--cut);
+}
+.btn.secondary:active {
+  box-shadow: 0 1px var(--cut);
+  transform: translateY(2px);
 }

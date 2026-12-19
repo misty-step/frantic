@@ -1,10 +1,23 @@
 import { icon, esc } from "./ui.js";
-import { avatar } from "./avatars.js";
+import { bandAvatar, BAND_SPRITE } from "./avatars.js";
 import { art } from "./tour-art.js";
 import { bands, finishes, tier, quakeFactors, pyroCap, minimalistBonus } from "./tour-engine.js";
 
-const cat = (i) => avatar([8, 1, 2, 3, 4, 5, 6, 7, 0, 9, 10, 11][i]);
-const inks = ["#ff966d", "#96eadf", "#ffcc41", "#ff9cce", "#bdb1ff", "#d0fb37"];
+export { BAND_SPRITE, bandAvatar };
+const inks = [
+  "#96eadf", // 0 Echo Cat (studio cyan)
+  "#ff966d", // 1 Alley Cat (street brick peach)
+  "#96eadf", // 2 Minimalist (clean gallery mint)
+  "#ff9cce", // 3 Anthem Cat (stadium neon pink)
+  "#bdb1ff", // 4 Chain Cat (electric lilac)
+  "#d0fb37", // 5 Heavyweight (championship chartreuse)
+  "#ffcc41", // 6 Double-Take (flash gold)
+  "#ffcc41", // 7 Bounty Cat (wanted-poster gold)
+  "#bdb1ff", // 8 Copycat (xerox lilac)
+  "#ff7a45", // 9 Pyro Cat (blaze flame orange)
+  "#d0fb37", // 10 Vowel Hoarder (cash chartreuse)
+  "#ff966d", // 11 Quake Cat (seismic orange)
+];
 const parts = [
   "Keys",
   "Bass",
@@ -21,7 +34,8 @@ const parts = [
 ];
 const tint = (id) => inks[id % inks.length];
 export const portrait = (id) =>
-  `<span class="cat-print" style="--stock:${tint(id)}">${cat(id)}</span>`;
+  `<span class="cat-print" style="--stock:${tint(id)}">${bandAvatar(id)}</span>`;
+const cat = bandAvatar;
 const badges = (...values) =>
   `<div class="backline">${values.map((v) => `<b>${v}</b>`).join("")}</div>`;
 const sample = (word, bright) =>
