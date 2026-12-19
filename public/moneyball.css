@@ -1964,7 +1964,7 @@
 
   .mb-mx-row {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 7px 6px;
     padding: 10px;
     border: 1.5px solid var(--ps-rule-strong);
@@ -1981,7 +1981,7 @@
   }
 
   .mb-mx-mode {
-    grid-column: 1 / 5;
+    grid-column: 1 / 8;
     grid-row: 1;
     min-width: 0;
   }
@@ -1991,15 +1991,28 @@
   }
 
   .mb-mx-hi {
-    grid-column: 5 / 7;
+    grid-column: 8 / 13;
     grid-row: 1;
     justify-content: flex-end;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .mb-hi-tag {
+    padding: 3px 6px;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mb-mx-chev {
+    flex: none;
   }
 
   .mb-mx-num,
   .mb-mx-rate,
   .mb-mx-long {
-    grid-column: span 2;
+    grid-column: span 4;
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
@@ -2028,7 +2041,7 @@
   }
 
   .mb-mx-long {
-    grid-column: span 4;
+    grid-column: span 8;
   }
 
   .mb-mx-long b {
@@ -2148,20 +2161,20 @@
   }
 
   .mb-mx-row {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 
   .mb-mx-mode {
-    grid-column: 1 / 4;
+    grid-column: 1 / 8;
   }
 
   .mb-mx-hi {
-    grid-column: 4 / 7;
+    grid-column: 8 / 13;
   }
 
   .mb-mx-num,
   .mb-mx-rate {
-    grid-column: span 3;
+    grid-column: span 6;
   }
 
   .mb-mx-long {
