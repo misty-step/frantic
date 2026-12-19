@@ -96,7 +96,7 @@ function histogramHtml(buckets = [], heading = "Word-Length Breakdown") {
   const rows = buckets
     .map(
       (b) => `<div class="mb-hist-row">
-        <span class="mb-hist-len">${esc(b.label)}${b.label.endsWith("+") ? "" : "L"}</span>
+        <span class="mb-hist-len">${esc(b.label)} letters</span>
         <span class="mb-hist-track" aria-hidden="true"><i class="mb-hist-fill" style="width:${b.count ? Math.max(4, b.bar) : 0}%"></i></span>
         <span class="mb-hist-vals"><b>${fmtNum(b.count)}</b><small>${b.pct}%</small></span>
       </div>`,
@@ -774,7 +774,7 @@ function economyReceiptHtml(tour) {
   </section>`;
 }
 
-function modeHistoryHtml(runs, scope, heading) {
+function modeHistoryHtml(runs, scope, heading, unit = "run") {
   const limit = state.limits[scope] || PAGE_STEP;
   const visible = runs.slice(0, limit);
   const more =
@@ -784,9 +784,9 @@ function modeHistoryHtml(runs, scope, heading) {
   return `<section class="mb-section mb-mode-history">
     <div class="mb-sec-head">
       <h3>${esc(heading)}</h3>
-      <span class="mb-sec-meta">${qty(runs.length, "run")}</span>
+      <span class="mb-sec-meta">${qty(runs.length, unit)}</span>
     </div>
-    ${runs.length ? `<div class="mb-rows">${visible.map(matchRow).join("")}</div>${more}` : `<p class="mb-note">No runs recorded yet.</p>`}
+    ${runs.length ? `<div class="mb-rows">${visible.map(matchRow).join("")}</div>${more}` : `<p class="mb-note">No ${esc(unit)}s recorded yet.</p>`}
   </section>`;
 }
 
@@ -821,7 +821,7 @@ function tourTabHtml(ctx) {
     ${tourChapterBarHtml()}
     ${showRoad ? roadFunnelHtml(tour) + headlinerBoardHtml(tour) : ""}
     ${showBand ? bandDeskHtml(tour) + economyReceiptHtml(tour) : ""}
-    ${showWords ? histogramHtml(tour.wordLengths, "Tour Word-Length Histogram") + modeHistoryHtml(tourRuns, "tour", "Tour Run Log") : ""}
+    ${showWords ? histogramHtml(tour.wordLengths, "Tour Word-Length Histogram") + modeHistoryHtml(tourRuns, "tour", "Tour Run Log", "tour") : ""}
     <div class="mb-cta-bar">
       ${btn("tour-start", icon("bolt", 18) + (tour.activeTour ? "Continue Tour" : "Start a Tour") + icon("arrow", 16), "btn primary mb-mode-cta")}
     </div>
@@ -937,7 +937,7 @@ function dailyTabHtml(ctx) {
     <div class="mb-cta-bar">
       ${btn("daily", icon("calendar", 18) + "Play Daily puzzle" + icon("arrow", 16), "btn primary mb-mode-cta")}
     </div>
-    ${modeHistoryHtml(dailyRuns, "daily", "Daily Puzzle History")}
+    ${modeHistoryHtml(dailyRuns, "daily", "Daily Puzzle History", "puzzle")}
   </div>`;
 }
 
@@ -1033,7 +1033,7 @@ function partyTabHtml(ctx) {
       ${btn("host", icon("group", 18) + "Host a game" + icon("arrow", 16), "btn primary mb-mode-cta")}
       ${btn("join", icon("join", 18) + "Join a game" + icon("arrow", 16), "btn mb-mode-cta")}
     </div>
-    ${modeHistoryHtml(partyRuns, "party", "Multiplayer Match Log")}
+    ${modeHistoryHtml(partyRuns, "party", "Multiplayer Match Log", "match")}
   </div>`;
 }
 
@@ -1110,7 +1110,7 @@ function soloTabHtml(ctx) {
     <div class="mb-cta-bar">
       ${btn("classic", icon("solo", 18) + "Play Solo practice" + icon("arrow", 16), "btn primary mb-mode-cta")}
     </div>
-    ${modeHistoryHtml(soloRuns, "solo", "Solo Round History")}
+    ${modeHistoryHtml(soloRuns, "solo", "Solo Round History", "round")}
   </div>`;
 }
 

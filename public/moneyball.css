@@ -1704,14 +1704,15 @@
 
 .mb-hist-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 92px;
+  grid-template-columns: 86px minmax(0, 1fr) 92px;
   align-items: center;
   gap: 10px;
 }
 
 .mb-hist-len {
-  font: 700 13px/1 var(--mb-mono);
+  font: 700 12.5px/1 var(--mb-mono);
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .mb-hist-track {
@@ -2114,7 +2115,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .mb-hist-row {
-    grid-template-columns: 32px minmax(0, 1fr) 80px;
+    grid-template-columns: 78px minmax(0, 1fr) 76px;
     gap: 8px;
   }
   .mb-mode-card {
