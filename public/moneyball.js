@@ -141,12 +141,12 @@ function historyFilterBar(tab, baseRuns) {
   const outcomes =
     tab === "tour"
       ? [
-          ["all", "All"],
+          ["all", "Any result"],
           ["win", "Clears"],
           ["loss", "Stopped"],
         ]
       : [
-          ["all", "All"],
+          ["all", "Any result"],
           ["win", "Win"],
           ["loss", "Loss"],
           ["draw", "Draw"],
@@ -154,10 +154,10 @@ function historyFilterBar(tab, baseRuns) {
 
   const modeGroup = showMode
     ? `<div class="mb-filter-group" role="group" aria-label="Filter by mode">${[
-        ["all", "All"],
+        ["all", "All modes"],
         ["tour", "Tour"],
         ["daily", "Puzzles"],
-        ["party", "Multi"],
+        ["party", "Multiplayer"],
         ["solo", "Solo"],
       ]
         .map(
