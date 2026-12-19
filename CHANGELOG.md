@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.1 — 2026-12-19
+
+- Label the Tour animation speed toggle with a fast-forward icon, explicit `Speed` label, and dynamic tooltip/aria-label (`1×` / `2×` / `4×`) so it is never mistaken for a score multiplier.
+- Exclude currently displayed Merch Table shop cats when spending cash to reroll whenever enough unowned cats remain in the pool.
+- Keep the bandmate inspector open in place after clicking `← Move left` or `Move right →` with updated slot caption and enabled/disabled arrow states, and vertically anchor the inspector header & Previous/Next cycling arrows across all 12 cats.
+- Always show Chain Cat's live current-multiplier status badge (`Now ×N mult`) and state plainly on the card that breaking the chain keeps current stacks until the next gig.
+
 ## v1.2.0 — 2026-12-19
 
 - Start fresh Tours with an empty band (`band: []`) and tune City 1 targets to `400 / 960 / 1,600` so Opening Gig clears cleanly bare-handed before hiring your first cat at the Merch Table.

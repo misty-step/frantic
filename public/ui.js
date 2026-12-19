@@ -52,6 +52,7 @@ const paths = {
   trophy: "M6 3h12v6a6 6 0 0 1-12 0ZM12 15v5m-5 1h10M6 5H2q0 6 4 6m12-6h4q0 6-4 6",
   flag: "M5 22V3q4-2 8 0t8 0v10q-4 2-8 0t-8 0",
   play: "M6 3v18l14-9Z",
+  speed: "M13 19l9-7-9-7v14ZM2 19l9-7-9-7v14Z",
   length: "M3 7h18v10H3ZM7 7v4m5-4v3m5-3v4",
   chevron: "M6 9l6 6 6-6",
   bounty: "M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.01",

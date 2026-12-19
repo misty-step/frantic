@@ -50,6 +50,8 @@ export function card(s, id, index) {
   const next = s.band[index + 1];
   const power = s.band[index]?.power || 0;
   const lead = s.words.at(-1)?.at(-1);
+  const chainMult = s.phase === "play" ? 1 + s.chain * 0.5 : 1;
+  const nextChain = Math.min(3, chainMult + 0.5);
   const effects = [
     [
       badges("Play twice", "First + last"),
@@ -72,10 +74,17 @@ export function card(s, id, index) {
     ],
     [
       badges("×1.5", "×2", "×2.5", "×3"),
-      "Start with the last letter of your previous word. Each link boosts the rest of this gig.",
-      live && lead
-        ? badges("Start with " + esc(lead), "Now ×" + (1 + s.chain * 0.5))
-        : sample("RAP→POP", [2, 4]),
+      "Start with the last word’s final letter for +0.5× each link. Breaking the chain keeps your current stacks; resets next gig.",
+      live
+        ? badges(
+            "Now ×" + chainMult + " mult",
+            lead
+              ? chainMult < 3
+                ? "Start with " + esc(lead) + " → ×" + nextChain
+                : "Max ×3 active"
+              : "First word sets letter",
+          )
+        : sample("RAP→POP", [2, 4]) + badges("Now ×" + chainMult + " mult"),
     ],
     [
       badges("+30 pts", "×1.5"),

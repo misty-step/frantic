@@ -23,7 +23,7 @@ export const bands = [
   ["Anthem Cat", "+10 points and +2 mult per letter past four.", 6],
   [
     "Chain Cat",
-    "Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig.",
+    "Start with the last word’s final letter. Each link raises your bonus from ×1.5 to ×2, ×2.5 and ×3 this gig; breaking a link keeps your stacks until next gig.",
     5,
   ],
   ["Heavyweight", "+30 points and ×1.5 per Q, Z, X, J, K, V or W.", 4],
@@ -713,10 +713,22 @@ export function play(s, path) {
 }
 function stock(s, rolls = 0) {
   const roll = series(s, "shop" + rolls);
-  const cats = shuffle(
-    bands.filter((c) => !s.band.some((b) => b.id === c.id)),
-    roll,
-  ).slice(0, 2);
+  const unowned = bands.filter((c) => !s.band.some((b) => b.id === c.id));
+  const shownCats =
+    rolls > 0 && s.shop
+      ? new Set(s.shop.items.filter((x) => x.type === "cat").map((x) => x.id))
+      : new Set();
+  const freshCats = unowned.filter((c) => !shownCats.has(c.id));
+  const cats =
+    freshCats.length >= 2
+      ? shuffle(freshCats, roll).slice(0, 2)
+      : [
+          ...shuffle(freshCats, roll),
+          ...shuffle(
+            unowned.filter((c) => shownCats.has(c.id)),
+            roll,
+          ),
+        ].slice(0, 2);
   const issues = shuffle([3, 4, 5, 6, 7], roll).slice(0, 2);
   const cut = cutouts[roll(cutouts.length)];
   const blends = shuffle(["TH", "ER", "CH", "ING", "ST", "QU"], roll);
