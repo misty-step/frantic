@@ -52,7 +52,7 @@ Scorched Earth is still the hardest headliner. Its clear rate is 83.6%, against 
 | **Copycat → Quake Cat** | ×2.56 after three shakes. | $11 again. From City 2 gig 2, single words beat the target before Bounty Cat arrived. |
 | **Economy** | Peak cash has a median of $115 and a 90th percentile of $187. The Bounty chaser's median is $195. | Interest caps at $5 a gig, so cash above $25 earns nothing extra, yet the late shop has nothing left to buy. |
 
-**Builds to keep, because they're earned.** Pyro Cat at +8: charging it takes cheap words and it keeps the charge between gigs. Its lab factor is ×1.36 at the cap, and pairs with it clear 98–99% of gigs with few spikes. Quake Cat turns a risky habit into a plan. Spending shakes early wins only 14.2% of tours without it, but 37.8% when chasing Quake and Pyro. Steady play wins 62.6%. Anthem Cat is the strongest solo cat at ×1.57, and it rewards long words. These are the Balatro-style high rolls worth protecting.
+**Builds to keep, because they're earned.** Pyro Cat at +8: charging it takes cheap words and it keeps the charge between gigs. Its lab factor is ×1.36 at the cap, and pairs with it clear 98–99% of gigs with few spikes. Quake Cat turns a risky habit into a plan. In the 500-seed sweep that spends every shake first, 154 runs never owned Quake Cat and only 4.5% of them won. The 346 runs that bought it at some point won 18.5%. Players who chase Quake Cat and Pyro Cat from the start won 37.8%. Steady play wins 62.6%. Anthem Cat is the strongest solo cat at ×1.57, and it rewards long words. These are the Balatro-style high rolls worth protecting.
 
 ## Dead and trap cats
 
