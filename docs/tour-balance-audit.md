@@ -47,7 +47,7 @@ Scorched Earth is still the hardest headliner. Its clear rate is 83.6%, against 
 
 | Lever | Measured | Why it's cheap |
 |---|---|---|
-| **Copycat → Bounty Cat** | ×12.25 and $8 on the marked word. All 29 of the sweep's 5× spikes had both cats. 34% of gigs with the pair end on one word, against 18% overall. | Costs $11. Agent A had it running by City 3 gig 1, after one $4 reroll. The $8 per gig feeds interest and buys every later upgrade. |
+| **Copycat → Bounty Cat** | ×12.25 and $8 on the marked word. All 29 of the sweep's 5× spikes had both cats, 11 of them from City 3 onward. From City 3 on, 34% of the pair's gigs end on one word. For every cat other than Bounty Cat and Copycat, that rate is 5–9% over the same span (cat table). | Costs $11. Agent A had it running by City 3 gig 1, after one $4 reroll. The $8 per gig feeds interest and buys every later upgrade. |
 | **Glass at the ends of a word with Echo Cat or Double-Take** | Every repeat doubles the multiplier again. One glass end with Echo is ×4. Double-Take with Copycat plays each glass tile three times, ×8 per tile. | Glass comes from $4 Type Packs. RETORT scored 460k from two glass tiles with no bounty. |
 | **Copycat → Quake Cat** | ×2.56 after three shakes. | $11 again. From City 2 gig 2, single words beat the target before Bounty Cat arrived. |
 | **Economy** | Peak cash has a median of $115 and a 90th percentile of $187. The Bounty chaser's median is $195. | Interest caps at $5 a gig, so cash above $25 earns nothing extra, yet the late shop has nothing left to buy. |
