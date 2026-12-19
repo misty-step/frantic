@@ -687,3 +687,60 @@ test("groupPartyMatches collapses multi-round rooms into one logical match and h
   // Daily puzzle stays neutral under Win/Loss filter
   assert.equal(filterHistory(stats.history, { outcome: "win" }).some((r) => r.kind === "daily"), false);
 });
+
+test("mergeRuns + aggregateStats is idempotent across server-grouped multi-round matches and excludes unfinished rooms from Matches", () => {
+  const t = 1_700_000_000_000;
+  // Exact #492 E5KS scenario: 3 completed rounds (24+31+21 = 76 pts, 22+22+21 = 65 words)
+  // plus 1 abandoned room left after round 1 of 3.
+  const rawLocal = [
+    {
+      kind: "party", token: "E5KS-1000", ended: t + 1000,
+      round: 1, rounds: 3, players: 2, place: 1, points: 24, total: 24, count: 22, outcome: "win",
+    },
+    {
+      kind: "party", token: "E5KS-2000", ended: t + 2000,
+      round: 2, rounds: 3, players: 2, place: 1, points: 31, total: 55, count: 22, outcome: "win",
+    },
+    {
+      kind: "party", token: "E5KS-3000", ended: t + 3000,
+      round: 3, rounds: 3, players: 2, place: 1, points: 21, total: 76, count: 21,
+      outcome: "win", matchOutcome: "win", matchPlace: 1,
+    },
+    {
+      kind: "party", token: "QUIT-4000", ended: t + 9000,
+      round: 1, rounds: 3, players: 2, place: 1, points: 36, total: 36, count: 14, outcome: "win",
+    },
+  ];
+
+  // Server aggregates raw rows into dashboard.history (containing the grouped E5KS match)
+  const serverDash = aggregateStats(rawLocal);
+  assert.equal(serverDash.party.played, 1);
+  assert.equal(serverDash.party.unfinished, 1);
+  assert.equal(serverDash.party.wins, 1);
+  assert.equal(serverDash.party.bestScore, 76);
+  assert.equal(serverDash.party.bestRound, 31);
+  assert.equal(serverDash.party.totalWords, 65);
+  assert.equal(serverDash.history.length, 1);
+  assert.deepEqual(
+    serverDash.history[0].roundPoints.map((r) => r.points),
+    [24, 31, 21],
+  );
+
+  // Client merges serverDash.history with rawLocal (which still holds all 4 raw rounds) and re-aggregates
+  const merged = mergeRuns(serverDash.history, rawLocal);
+  const clientDash = aggregateStats(merged);
+  assert.equal(clientDash.party.played, 1);
+  assert.equal(clientDash.party.unfinished, 1);
+  assert.equal(clientDash.party.wins, 1);
+  assert.equal(clientDash.party.bestScore, 76);
+  assert.equal(clientDash.party.bestMatchTotal, 76);
+  assert.equal(clientDash.party.bestRound, 31);
+  assert.equal(clientDash.party.totalWords, 65);
+  assert.equal(clientDash.history.length, 1);
+  assert.equal(clientDash.history[0].points, 76);
+  assert.equal(clientDash.history[0].count, 65);
+  assert.deepEqual(
+    clientDash.history[0].roundPoints.map((r) => r.points),
+    [24, 31, 21],
+  );
+});

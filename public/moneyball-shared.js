@@ -133,6 +133,17 @@ function outcomeBadge(g) {
   return `<span class="mb-tag mb-tag-muted">${g.size}×${g.size}</span>`;
 }
 
+function ordinal(n) {
+  const num = Number(n) || 1;
+  const mod100 = num % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${num}th`;
+  const mod10 = num % 10;
+  if (mod10 === 1) return `${num}st`;
+  if (mod10 === 2) return `${num}nd`;
+  if (mod10 === 3) return `${num}rd`;
+  return `${num}th`;
+}
+
 export function matchRow(g) {
   const daily = g.kind === "daily";
   const modeTitle =
@@ -142,7 +153,7 @@ export function matchRow(g) {
         ? "Daily puzzle"
         : g.kind === "party"
           ? g.players > 1
-            ? `Multiplayer · #${g.place}/${g.players}`
+            ? `Multiplayer · ${ordinal(g.place)} of ${g.players}`
             : "Multiplayer · Solo room"
           : "Solo practice";
   const subMeta = [
