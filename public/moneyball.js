@@ -318,7 +318,7 @@ function renderOverview(dashboard) {
       const bestText = played && m.bestScore > 0 ? fmtCompact(m.bestScore) : "—";
       const avgText = played && m.avgScore > 0 ? fmtCompact(m.avgScore) : "—";
       const rateVal = m.winRate;
-      const rateBar = rateVal !== null && rateVal !== undefined ? Math.max(4, Math.min(100, rateVal)) : 0;
+      const rateBar = rateVal !== null && rateVal !== undefined && rateVal > 0 ? Math.max(4, Math.min(100, rateVal)) : 0;
       const longText = longestLabel(m.longest);
       return `<button type="button" class="mb-mx-row${played ? "" : " is-empty"}" data-action="mb-tab" data-tab="${m.key}" aria-label="Open ${meta.label} stats">
         <span class="mb-mx-cell mb-mx-mode">
@@ -365,7 +365,7 @@ function renderOverview(dashboard) {
 
 function renderCityRow(c, expanded) {
   const tone = rateTone(c.rate);
-  const fill = c.faced ? Math.max(4, c.rate || 0) : 0;
+  const fill = c.faced && c.rate > 0 ? Math.max(4, c.rate) : 0;
   const ink = cityInk(c.city);
   return `<div class="mb-surv-row mb-city-row${expanded ? " is-expanded" : ""}${c.faced ? "" : " is-unfaced"}">
     <span class="mb-city-sky" style="--city-ink:${ink}">${skyline(c.city)}</span>
@@ -385,7 +385,7 @@ function renderCityRow(c, expanded) {
 
 function renderHeadlinerRow(b, expanded) {
   const tone = rateTone(b.rate);
-  const fill = b.faced ? Math.max(4, b.rate || 0) : 0;
+  const fill = b.faced && b.rate > 0 ? Math.max(4, b.rate) : 0;
   return `<div class="mb-surv-row mb-boss-row${expanded ? " is-expanded" : ""}${b.faced ? "" : " is-unfaced"}" title="${esc(b.hint)}">
     <span class="mb-boss-badge">${badge(b.id, expanded ? 40 : 36)}</span>
     <span class="mb-surv-info">
@@ -683,7 +683,7 @@ function renderDaily(dashboard) {
   const std = daily.byBoard.standard;
   const big = daily.byBoard.big;
   const peakBest = Math.max(1, std.best, big.best);
-  const discPct = daily.hasDiscovery ? Math.min(100, Math.max(2, Math.round(daily.avgDiscovery))) : 0;
+  const discPct = daily.hasDiscovery && daily.avgDiscovery > 0 ? Math.min(100, Math.max(2, Math.round(daily.avgDiscovery))) : 0;
 
   const breakdown = `<section class="mb-panel">
     <div class="mb-panel-head">
@@ -782,7 +782,7 @@ function renderParty(dashboard) {
     : `<span class="mb-len-seg mb-seg-empty"></span>`;
 
   const uncontestedVal = party.uncontestedRate;
-  const uncontestedBar = uncontestedVal !== null ? Math.max(4, uncontestedVal) : 0;
+  const uncontestedBar = uncontestedVal !== null && uncontestedVal > 0 ? Math.max(4, uncontestedVal) : 0;
 
   const breakdown = `<section class="mb-panel">
     <div class="mb-panel-head">
@@ -858,7 +858,7 @@ function renderSolo(dashboard) {
     </div>
   </section>`;
 
-  const discPct = solo.hasDiscovery ? Math.min(100, Math.max(2, Math.round(solo.avgDiscovery))) : 0;
+  const discPct = solo.hasDiscovery && solo.avgDiscovery > 0 ? Math.min(100, Math.max(2, Math.round(solo.avgDiscovery))) : 0;
   const breakdown = `<section class="mb-panel">
     <div class="mb-panel-head">
       <h3 class="mb-sec-title">Solo Performance</h3>
