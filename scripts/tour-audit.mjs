@@ -351,7 +351,7 @@ const cats = bands.map(({ name, id }) => {
 // Every pair that shared a band from City 3 on, and Copycat copying each cat beside it.
 const adjacentLeft = (band, a, b) => band.some((id, i) => id === a && band[i + 1] === b);
 const pairs = [];
-for (let a = 1; a < bands.length; a++)
+for (let a = 0; a < bands.length; a++)
   for (let b = a + 1; b < bands.length; b++) {
     const ls = gigLog.filter((l) => l.band.includes(a) && l.band.includes(b) && l.city >= 3);
     if (ls.length >= 15) pairs.push({ pair: `${bands[a].name} × ${bands[b].name}`, ...spread(ls) });
