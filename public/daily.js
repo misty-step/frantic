@@ -303,7 +303,11 @@ export function games(page = 0) {
       const localRuns = readLocalRuns();
       let dashboard;
       if (serverDash) {
-        const serverIds = new Set((serverDash.history || []).map((r) => r.id));
+        const serverIds = new Set();
+        for (const r of serverDash.history || []) {
+          if (r.id) serverIds.add(r.id);
+          for (const rid of r.roundIds || []) serverIds.add(rid);
+        }
         const hasExtraLocal = localRuns.some((raw) => {
           const id =
             raw.kind === "daily" && raw.day
