@@ -291,7 +291,7 @@ function overviewShowcaseHtml(dashboard) {
         </div>
         <div class="mb-mode-metrics">
           <span><b>${fmtNum(party.played || 0)}</b><small>Matches</small></span>
-          <span><b>${fmtNum(party.bestScore || 0)}</b><small>Best rd</small></span>
+          <span><b>${fmtNum(party.bestRound ?? party.bestScore ?? 0)}</b><small>Best round</small></span>
           <span><b>${fmtNum(party.bestMatchTotal || 0)}</b><small>Best match</small></span>
         </div>
         <span class="mb-mode-foot"><span>Open Multiplayer almanac</span>${icon("arrow", 15)}</span>
@@ -935,7 +935,15 @@ function dailyTabHtml(ctx) {
 
     ${histogramHtml(daily.wordLengths, "Daily Word-Length Histogram")}
     <div class="mb-cta-bar">
-      ${btn("daily", icon("calendar", 18) + "Play Daily puzzle" + icon("arrow", 16), "btn primary mb-mode-cta")}
+      ${btn(
+        "daily",
+        icon("calendar", 18) +
+          (dailyRuns.some((r) => r.day === new Date().toLocaleDateString("en-CA"))
+            ? "View today’s Daily"
+            : "Play Daily puzzle") +
+          icon("arrow", 16),
+        "btn primary mb-mode-cta",
+      )}
     </div>
     ${modeHistoryHtml(dailyRuns, "daily", "Daily Puzzle History", "puzzle")}
   </div>`;
