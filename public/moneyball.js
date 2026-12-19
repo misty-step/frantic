@@ -703,7 +703,7 @@ function bandDeskHtml(tour) {
           </div>`;
         })
         .join("")}</div>`
-    : `<p class="mb-note">Finish tours with a band lineup to see your winningest cats.</p>`;
+    : `<p class="mb-note">Clear Brooklyn (City 8) with a band to unlock win-rate rankings.</p>`;
 
   const pairBlock = pairings.length
     ? `<div class="mb-pair-grid">${pairings
@@ -722,7 +722,7 @@ function bandDeskHtml(tour) {
           </div>`,
         )
         .join("")}</div>`
-    : `<p class="mb-note">Run two or more cats together on tour to unlock duo chemistry.</p>`;
+    : `<p class="mb-note">Clear Brooklyn with two or more cats together to reveal your top pairings.</p>`;
 
   return `<section class="mb-section mb-band-desk">
     <div class="mb-sec-head">
@@ -909,20 +909,28 @@ function dailyTabHtml(ctx) {
     </section>
 
     ${
-      daily.bestWord?.word || daily.longestWord?.length
-        ? `<section class="mb-section mb-records-pair">
+      daily.bestWord?.word && daily.bestWord.word === daily.longestWord?.word
+        ? `<section class="mb-section">
             <div class="mb-hi-card mb-hi-word">
-              <h4>Top Scoring Word</h4>
-              ${tileWordHtml(daily.bestWord?.word, { size: "sm", emptyLabel: "Tracks new runs" })}
-              <div class="mb-hi-foot"><b>${daily.bestWord?.points ? `${fmtNum(daily.bestWord.points)} pts` : "—"}</b><small>Single word</small></div>
-            </div>
-            <div class="mb-hi-card">
-              <h4>Longest Daily Word</h4>
-              <div class="mb-hi-bigword">${daily.longestWord?.word ? esc(daily.longestWord.word) : daily.longestWord?.length ? `${daily.longestWord.length} letters` : "—"}</div>
-              <div class="mb-hi-foot"><b>${daily.longestWord?.length ? `${daily.longestWord.length} letters` : "—"}</b><small>Daily record</small></div>
+              <h4>Best & Longest Daily Word</h4>
+              ${tileWordHtml(daily.bestWord.word, { size: "sm" })}
+              <div class="mb-hi-foot"><b>${daily.bestWord.points ? `${fmtNum(daily.bestWord.points)} pts` : "—"}</b><small>${daily.bestWord.word.length} letters · Daily record</small></div>
             </div>
           </section>`
-        : ""
+        : daily.bestWord?.word || daily.longestWord?.length
+          ? `<section class="mb-section mb-records-pair">
+              <div class="mb-hi-card mb-hi-word">
+                <h4>Top Scoring Word</h4>
+                ${tileWordHtml(daily.bestWord?.word, { size: "sm", emptyLabel: "Tracks new runs" })}
+                <div class="mb-hi-foot"><b>${daily.bestWord?.points ? `${fmtNum(daily.bestWord.points)} pts` : "—"}</b><small>Single word</small></div>
+              </div>
+              <div class="mb-hi-card">
+                <h4>Longest Daily Word</h4>
+                <div class="mb-hi-bigword">${daily.longestWord?.word ? esc(daily.longestWord.word) : daily.longestWord?.length ? `${daily.longestWord.length} letters` : "—"}</div>
+                <div class="mb-hi-foot"><b>${daily.longestWord?.length ? `${daily.longestWord.length} letters` : "—"}</b><small>Daily record</small></div>
+              </div>
+            </section>`
+          : ""
     }
 
     ${histogramHtml(daily.wordLengths, "Daily Word-Length Histogram")}
@@ -958,8 +966,8 @@ function partyTabHtml(ctx) {
       <div class="mb-kpi-grid mb-kpi-5">
         <div class="mb-kpi-cell"><b>${fmtNum(party.played)}</b><span>Matches</span></div>
         <div class="mb-kpi-cell mb-kpi-stamped"><b>${fmtPct(party.winRate)}</b><span>Win Rate</span></div>
-        <div class="mb-kpi-cell"><b>${fmtNum(party.bestScore)}</b><span>Best Round</span></div>
-        <div class="mb-kpi-cell"><b>${fmtNum(party.bestMatchTotal)}</b><span>Best Total</span></div>
+        <div class="mb-kpi-cell"><b>${fmtNum(party.bestMatchTotal)}</b><span>Best Match</span></div>
+        <div class="mb-kpi-cell"><b>${fmtNum(party.bestRound ?? party.bestScore)}</b><span>Best Round</span></div>
         <div class="mb-kpi-cell"><b>${party.avgPlayers || 0}</b><span>Avg Room</span></div>
       </div>
     </section>
@@ -975,7 +983,7 @@ function partyTabHtml(ctx) {
     <section class="mb-section">
       <div class="mb-sec-head">
         <h3>Uncontested & Board Discovery</h3>
-        <span class="mb-sec-meta">${party.avgWords || 0} avg words / round</span>
+        <span class="mb-sec-meta">${party.avgWords || 0} avg words / match</span>
       </div>
       <div class="mb-meter-grid">
         ${meterHtml(
@@ -996,20 +1004,28 @@ function partyTabHtml(ctx) {
     </section>
 
     ${
-      party.bestWord?.word || party.longestWord?.length
-        ? `<section class="mb-section mb-records-pair">
+      party.bestWord?.word && party.bestWord.word === party.longestWord?.word
+        ? `<section class="mb-section">
             <div class="mb-hi-card mb-hi-word">
-              <h4>Best Word</h4>
-              ${tileWordHtml(party.bestWord?.word, { size: "sm", emptyLabel: "Tracks new matches" })}
-              <div class="mb-hi-foot"><b>${party.bestWord?.points ? `${fmtNum(party.bestWord.points)} pts` : "—"}</b><small>Single word</small></div>
-            </div>
-            <div class="mb-hi-card">
-              <h4>Longest Word</h4>
-              <div class="mb-hi-bigword">${party.longestWord?.word ? esc(party.longestWord.word) : party.longestWord?.length ? `${party.longestWord.length} letters` : "—"}</div>
-              <div class="mb-hi-foot"><b>${party.longestWord?.length ? `${party.longestWord.length} letters` : "—"}</b><small>Multiplayer record</small></div>
+              <h4>Best & Longest Word</h4>
+              ${tileWordHtml(party.bestWord.word, { size: "sm" })}
+              <div class="mb-hi-foot"><b>${party.bestWord.points ? `${fmtNum(party.bestWord.points)} pts` : "—"}</b><small>${party.bestWord.word.length} letters · Multiplayer record</small></div>
             </div>
           </section>`
-        : ""
+        : party.bestWord?.word || party.longestWord?.length
+          ? `<section class="mb-section mb-records-pair">
+              <div class="mb-hi-card mb-hi-word">
+                <h4>Best Word</h4>
+                ${tileWordHtml(party.bestWord?.word, { size: "sm", emptyLabel: "Tracks new matches" })}
+                <div class="mb-hi-foot"><b>${party.bestWord?.points ? `${fmtNum(party.bestWord.points)} pts` : "—"}</b><small>Single word</small></div>
+              </div>
+              <div class="mb-hi-card">
+                <h4>Longest Word</h4>
+                <div class="mb-hi-bigword">${party.longestWord?.word ? esc(party.longestWord.word) : party.longestWord?.length ? `${party.longestWord.length} letters` : "—"}</div>
+                <div class="mb-hi-foot"><b>${party.longestWord?.length ? `${party.longestWord.length} letters` : "—"}</b><small>Multiplayer record</small></div>
+              </div>
+            </section>`
+          : ""
     }
 
     ${histogramHtml(party.wordLengths, "Multiplayer Word-Length Histogram")}
@@ -1062,16 +1078,24 @@ function soloTabHtml(ctx) {
           "lime",
           solo.hasDiscovery ? "Avg share of valid words spotted" : "Populates on new solo rounds",
         )}
-        <div class="mb-hi-card">
-          <h4>Longest Solo Word</h4>
-          <div class="mb-hi-bigword">${solo.longestWord?.word ? esc(solo.longestWord.word) : solo.longestWord?.length ? `${solo.longestWord.length} letters` : "—"}</div>
-          <div class="mb-hi-foot"><b>${solo.longestWord?.length ? `${solo.longestWord.length} letters` : "—"}</b><small>${solo.bestWord?.word ? `Best · ${esc(solo.bestWord.word)} (${fmtNum(solo.bestWord.points)} pts)` : "Solo record"}</small></div>
-        </div>
+        ${
+          solo.bestWord?.word && solo.bestWord.word === solo.longestWord?.word
+            ? `<div class="mb-hi-card mb-hi-word">
+                <h4>Best & Longest Solo Word</h4>
+                ${tileWordHtml(solo.bestWord.word, { size: "sm" })}
+                <div class="mb-hi-foot"><b>${fmtNum(solo.bestWord.points)} pts</b><small>${solo.bestWord.word.length} letters</small></div>
+              </div>`
+            : `<div class="mb-hi-card">
+                <h4>Longest Solo Word</h4>
+                <div class="mb-hi-bigword">${solo.longestWord?.word ? esc(solo.longestWord.word) : solo.longestWord?.length ? `${solo.longestWord.length} letters` : "—"}</div>
+                <div class="mb-hi-foot"><b>${solo.longestWord?.length ? `${solo.longestWord.length} letters` : "—"}</b><small>Solo length record</small></div>
+              </div>`
+        }
       </div>
     </section>
 
     ${
-      solo.bestWord?.word
+      solo.bestWord?.word && solo.bestWord.word !== solo.longestWord?.word
         ? `<section class="mb-section">
             <div class="mb-hi-card mb-hi-word">
               <h4>Best Solo Word</h4>
