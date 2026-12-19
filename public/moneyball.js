@@ -225,7 +225,7 @@ function renderModeCards(dashboard) {
         ? `${party.wins}–${party.losses}${party.draws ? "–" + party.draws : ""}`
         : "No matches",
       meta: party.played
-        ? `${qty(party.played, "match")} · ${party.winRate !== null ? party.winRate + "% win" : "Head-to-head"}`
+        ? `${party.played} ${party.played === 1 ? "match" : "matches"} · ${party.winRate !== null ? party.winRate + "% win" : "Head-to-head"}`
         : "Race friends head-to-head",
       badge: party.uncontestedRate !== null ? `${party.uncontestedRate}% uncontested` : "",
       extra: partyDecided

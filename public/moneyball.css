@@ -53,16 +53,18 @@
 .mb-nav {
   order: 2;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px 1px 4px;
-  -webkit-overflow-scrolling: touch;
+  padding: 2px 0 4px;
 }
 
-.mb-nav::-webkit-scrollbar {
-  display: none;
+@media (max-width: 819px) {
+  .mb-nav .mb-nav-btn {
+    flex: 1 1 calc(33.333% - 6px);
+    min-width: 92px;
+    padding: 8px 8px;
+    justify-content: center;
+  }
 }
 
 .mb-pulse-card {
