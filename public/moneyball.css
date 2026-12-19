@@ -1,0 +1,2163 @@
+/* Frantic Moneyball — Direction 2: Gig Almanac / Top-Ticker + Tile Showcase & Chapter Lenses */
+
+.player-sheet.games {
+  width: min(calc(100vw - 28px), 900px);
+  padding: clamp(16px, 2.8vw, 28px);
+  overflow-x: hidden;
+}
+
+.mb-almanac {
+  --al-paper: light-dark(#f5f2e6, #1b1a20);
+  --al-card: light-dark(#fffef9, #2b2a31);
+  --al-ticker: light-dark(#11110f, #101014);
+  --al-rule: light-dark(#11110f29, #fffef92a);
+  --al-border: light-dark(#11110f, #fffef945);
+  --al-win-bar: light-dark(#248a46, #7bf08d);
+  --al-draw-bar: light-dark(#d49a00, #ffd24d);
+  --al-loss-bar: light-dark(#c63722, #ff8674);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-almanac *,
+.mb-almanac *::before,
+.mb-almanac *::after {
+  box-sizing: border-box;
+}
+
+/* Override generic dialog button margins inside the almanac */
+.mb-almanac .btn {
+  margin: 0;
+}
+
+.mb-almanac p {
+  margin: 0;
+}
+
+.mb-almanac h3,
+.mb-almanac h4 {
+  margin: 0;
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.02;
+  color: var(--ink);
+}
+
+.mb-almanac h3 {
+  font-size: clamp(22px, 3vw, 27px);
+}
+
+.mb-almanac h4 {
+  font-size: clamp(17px, 2.3vw, 20px);
+}
+
+/* ============================================================================
+   PERSISTENT TOP HEADER BAND
+   ============================================================================ */
+
+.mb-top-band {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mb-profile {
+  padding-block: 2px 4px;
+}
+
+.mb-sync-note {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--al-border);
+  background: var(--al-paper);
+  color: var(--detail);
+  font: 500 13px/1.35 var(--mb-mono);
+}
+
+/* 5-Slot High-Contrast Halftone Ticker Strip */
+.mb-ticker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background:
+    radial-gradient(#ffffff18 1px, transparent 1.35px) 0 0 / 6px 6px,
+    var(--al-ticker);
+  color: var(--cream);
+  border: 2px solid var(--cut);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--cut);
+  overflow: hidden;
+}
+
+.mb-tick-slot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 11px 12px;
+  min-width: 0;
+  border-right: 1px dashed #fffef933;
+}
+
+.mb-tick-slot:last-child {
+  border-right: 0;
+}
+
+.mb-tick-slot b {
+  font: 400 clamp(22px, 3vw, 28px)/1 var(--display);
+  color: var(--cream);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-tick-slot.is-hot b {
+  color: var(--lime);
+}
+
+.mb-tick-slot span {
+  font: 600 11px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #d6d5ce;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ink-Stamped Editorial Mode Tab Strip */
+.mb-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  border-bottom: 2.5px solid var(--ink);
+  padding-bottom: 0;
+  min-width: 0;
+}
+
+.mb-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 8px 6px 10px;
+  border-radius: 8px 8px 0 0;
+  color: var(--detail);
+  font: 600 15px/1.1 var(--mb-sans);
+  min-width: 0;
+  transition:
+    color 140ms var(--mb-ease-out),
+    background-color 140ms var(--mb-ease-out),
+    transform 120ms var(--mb-ease-out);
+}
+
+.mb-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2.5px;
+  height: 4px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 180ms var(--mb-ease-out);
+}
+
+.mb-tab-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-tab-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font: 600 11px/1.1 var(--mb-mono);
+  background: var(--al-paper);
+  color: var(--detail);
+  border: 1px solid var(--al-rule);
+  transition:
+    transform 160ms var(--mb-ease-out),
+    background-color 140ms var(--mb-ease-out);
+}
+
+.mb-tab.is-active {
+  color: var(--ink);
+  background: light-dark(#11110f0a, #fffef90e);
+}
+
+.mb-tab.is-active::after {
+  transform: scaleX(1);
+}
+
+.mb-tab.is-active .mb-tab-count {
+  background: var(--lime);
+  color: var(--night);
+  border: 1.5px solid var(--night);
+  box-shadow: 1px 1.5px 0 var(--cut);
+  transform: rotate(-4deg);
+}
+
+@media (hover: hover) {
+  .mb-tab:hover:not(.is-active) {
+    color: var(--ink);
+    background: light-dark(#11110f07, #fffef909);
+  }
+}
+
+/* ============================================================================
+   PANELS, RESUME STRIP & SECTION RHYTHM
+   ============================================================================ */
+
+.mb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.mb-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mb-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid var(--al-rule);
+}
+
+.mb-sec-meta {
+  font: 500 12px/1.3 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-note {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--detail);
+}
+
+.mb-muted {
+  font-size: 13px;
+  color: var(--detail);
+}
+
+/* Resume Strip */
+.mb-resume-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mb-resume-pill {
+  flex: 1 1 240px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--night);
+  box-shadow: 0 3px 0 var(--cut);
+  justify-content: flex-start;
+  text-align: left;
+  font: 600 14px/1.25 var(--mb-sans);
+  gap: 9px;
+}
+
+.mb-resume-pill > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.mb-resume-pill > svg:last-child {
+  margin-left: auto;
+}
+
+.mb-resume-daily {
+  background: var(--violet);
+  color: var(--cream);
+}
+
+.mb-resume-daily > svg:first-child {
+  color: var(--lime);
+}
+
+.mb-resume-tour {
+  background: var(--lime);
+  color: var(--night);
+}
+
+@media (hover: hover) {
+  .mb-resume-pill:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 var(--cut);
+  }
+}
+
+/* ============================================================================
+   OVERVIEW: 2x2 MODE SHOWCASE GRID
+   ============================================================================ */
+
+.mb-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mb-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px 13px;
+  min-height: 168px;
+  width: 100%;
+  text-align: left;
+  background: var(--al-card);
+  color: var(--ink);
+  border: 2px solid var(--al-border);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--cut);
+  transition:
+    transform 150ms var(--mb-ease-out),
+    box-shadow 150ms var(--mb-ease-out),
+    border-color 140ms var(--mb-ease-out);
+}
+
+@media (hover: hover) {
+  .mb-mode-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--cut);
+    border-color: var(--accent);
+  }
+}
+
+.mb-mode-card:active {
+  transform: translateY(2px) scale(0.99);
+  box-shadow: 0 1px 0 var(--cut);
+}
+
+.mb-mode-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.mb-mode-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mb-mode-name svg {
+  color: var(--accent);
+}
+
+.mb-mode-name strong {
+  font: 400 24px/1 var(--display);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.mb-stamp {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font: 600 11px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1.5px solid var(--night);
+}
+
+.mb-stamp-lime {
+  background: var(--lime);
+  color: var(--night);
+  transform: rotate(-1.5deg);
+}
+
+.mb-stamp-violet {
+  background: var(--violet);
+  color: var(--cream);
+  transform: rotate(1.2deg);
+}
+
+.mb-stamp-ink {
+  background: var(--night);
+  color: var(--lime);
+}
+
+.mb-stamp-muted {
+  background: var(--al-paper);
+  color: var(--ink);
+  border-color: var(--al-rule);
+}
+
+/* Mode 1: Tour Skyline Mini-Strip */
+.mb-mode-skyline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 58px;
+  padding: 5px 8px 5px 11px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--al-rule);
+  background: var(--al-paper);
+}
+
+.mb-mode-sky-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mb-mode-sky-copy strong {
+  font: 400 21px/1 var(--display);
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-mode-sky-copy small {
+  font: 500 11px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-mode-sky-art {
+  width: 118px;
+  height: 54px;
+  flex: none;
+}
+
+.mb-mode-sky-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Mode 2: Daily Ticket Strip */
+.mb-mode-ticket {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background:
+    radial-gradient(#ffffff1e 1px, transparent 1.4px) 0 0 / 6px 6px,
+    var(--violet);
+  color: var(--cream);
+  border: 1.5px solid var(--night);
+}
+
+.mb-mode-ticket > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mb-mode-ticket b {
+  font: 400 21px/1 var(--display);
+  color: var(--lime);
+}
+
+.mb-mode-ticket small {
+  font: 500 10.5px/1.2 var(--mb-mono);
+  color: var(--cream);
+}
+
+/* Mode 3: Multiplayer WLD Bar */
+.mb-mode-wld {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  background: var(--al-paper);
+  border: 1px solid var(--al-rule);
+}
+
+.mb-mode-wld-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 500 11.5px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+/* Mode 4: Solo Discovery Meter */
+.mb-mode-solo-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  background: var(--al-paper);
+  border: 1px solid var(--al-rule);
+}
+
+.mb-solo-meter-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font: 500 12px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-solo-meter-row b {
+  font: 400 20px/1 var(--display);
+  color: var(--ink);
+}
+
+/* Mode Card Bottom Metrics & Footer */
+.mb-mode-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px dashed var(--al-rule);
+}
+
+.mb-mode-metrics > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mb-mode-metrics b {
+  font: 600 15px/1.15 var(--mb-mono);
+  color: var(--ink);
+}
+
+.mb-mode-metrics small {
+  font: 500 11px/1.15 var(--mb-sans);
+  color: var(--detail);
+}
+
+.mb-mode-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font: 600 13px/1.2 var(--mb-sans);
+  color: var(--accent);
+}
+
+/* ============================================================================
+   FRANTIC SQUARE LETTER TILES (SIGNATURE SHOWCASE)
+   ============================================================================ */
+
+.mb-tile-rack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0 6px;
+}
+
+.mb-tile {
+  --tile-sz: 42px;
+  --tile-fs: 22px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tile-sz);
+  height: var(--tile-sz);
+  border-radius: 7px;
+  background: var(--cream);
+  color: var(--night);
+  border: 1.5px solid var(--night);
+  box-shadow:
+    0 4px 0 #c2bbae,
+    0 5px 0 var(--cut);
+  transform: rotate(var(--tilt, 0deg));
+  user-select: none;
+}
+
+.mb-tile > span {
+  font: 700 var(--tile-fs)/1 var(--mb-sans);
+  letter-spacing: -0.04em;
+}
+
+.mb-tile-end {
+  background: var(--violet);
+  color: var(--cream);
+  box-shadow:
+    0 4px 0 #201b88,
+    0 5px 0 var(--cut);
+}
+
+.mb-tile-lg .mb-tile {
+  --tile-sz: clamp(34px, 5.2vw, 46px);
+  --tile-fs: clamp(19px, 3vw, 25px);
+}
+
+.mb-tile-sm {
+  gap: 5px;
+}
+
+.mb-tile-sm .mb-tile {
+  --tile-sz: clamp(27px, 4.4vw, 33px);
+  --tile-fs: clamp(15px, 2.4vw, 18px);
+  border-radius: 5px;
+  box-shadow:
+    0 3px 0 #c2bbae,
+    0 4px 0 var(--cut);
+}
+
+.mb-tile-sm .mb-tile-end {
+  box-shadow:
+    0 3px 0 #201b88,
+    0 4px 0 var(--cut);
+}
+
+.mb-tile-empty {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1.5px dashed var(--al-rule);
+  color: var(--detail);
+  font: 500 13px/1.35 var(--mb-mono);
+}
+
+/* ============================================================================
+   OVERVIEW HIGHLIGHTS STRIP
+   ============================================================================ */
+
+.mb-highlights-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 12px;
+}
+
+.mb-records-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mb-hi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 15px;
+  border-radius: 12px;
+  background: var(--al-paper);
+  border: 1.5px solid var(--al-rule);
+  min-width: 0;
+}
+
+.mb-hi-word {
+  background:
+    radial-gradient(light-dark(#11110f12, #fffef910) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    var(--al-paper);
+  border-color: var(--al-border);
+}
+
+.mb-hi-bigword {
+  font: 400 clamp(24px, 3.6vw, 32px)/1 var(--display);
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.mb-hi-score {
+  font: 400 clamp(32px, 4.6vw, 44px)/0.95 var(--display);
+  color: var(--accent);
+}
+
+.mb-hi-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed var(--al-rule);
+}
+
+.mb-hi-foot b {
+  font: 600 13.5px/1.2 var(--mb-mono);
+  color: var(--ink);
+}
+
+.mb-hi-foot small {
+  font: 500 12px/1.2 var(--mb-sans);
+  color: var(--detail);
+}
+
+/* ============================================================================
+   FILTER TOOLBAR & MATCH HISTORY
+   ============================================================================ */
+
+.mb-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--al-paper);
+  border: 1.5px solid var(--al-rule);
+}
+
+.mb-seg-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mb-seg-btn {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--al-rule);
+  background: var(--al-card);
+  color: var(--ink);
+  font: 600 13.5px/1.1 var(--mb-sans);
+  transition:
+    background-color 130ms var(--mb-ease-out),
+    color 130ms var(--mb-ease-out),
+    border-color 130ms var(--mb-ease-out),
+    transform 110ms var(--mb-ease-out);
+}
+
+.mb-seg-btn.is-active {
+  background: light-dark(var(--night), var(--lime));
+  color: light-dark(var(--lime), var(--night));
+  border-color: light-dark(var(--night), var(--lime));
+}
+
+.mb-chip-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mb-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mb-chip-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--al-rule);
+  background: var(--al-card);
+  color: var(--ink);
+  font: 500 13px/1.1 var(--mb-mono);
+  gap: 6px;
+  transition:
+    background-color 130ms var(--mb-ease-out),
+    color 130ms var(--mb-ease-out),
+    border-color 130ms var(--mb-ease-out);
+}
+
+.mb-chip-btn.is-active {
+  background: light-dark(var(--violet), var(--lime));
+  color: light-dark(var(--cream), var(--night));
+  border-color: light-dark(var(--violet), var(--lime));
+}
+
+.mb-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mb-search-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mb-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 44px 9px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--al-border);
+  background: var(--al-card);
+  color: var(--ink);
+  font: 400 15px/1.3 var(--mb-sans);
+}
+
+.mb-search-input::placeholder {
+  color: var(--detail);
+}
+
+.mb-search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  color: var(--detail);
+}
+
+.mb-search-clear[hidden] {
+  display: none;
+}
+
+.mb-reset-chip {
+  flex: none;
+}
+
+/* Match History Rows (from moneyball-shared.js matchRow) */
+.mb-rows {
+  display: flex;
+  flex-direction: column;
+  border-top: 1.5px solid var(--al-rule);
+}
+
+.mb-almanac .mb-row {
+  min-height: 54px;
+  padding: 10px 6px;
+  gap: 10px;
+  width: 100%;
+  border-bottom: 1px solid var(--al-rule);
+  color: var(--ink);
+}
+
+.mb-almanac .mb-row > svg:first-child {
+  flex: none;
+  color: var(--accent);
+}
+
+/* Override generic summary span { margin-left: auto; color: var(--detail); } from style.css */
+.mb-almanac summary .mb-row-main,
+.mb-almanac summary .mb-tag {
+  margin-left: 0;
+}
+
+.mb-almanac summary .mb-row-main {
+  color: var(--ink);
+}
+
+.mb-almanac summary .mb-row-score {
+  margin-left: auto;
+  color: var(--ink);
+}
+
+.mb-almanac summary .mb-tag-win {
+  color: var(--night);
+}
+
+.mb-almanac summary .mb-tag-violet {
+  color: var(--cream);
+}
+
+.mb-almanac summary .mb-tag-loss {
+  color: light-dark(#8b1d0e, #ffb4a2);
+}
+
+.mb-almanac summary .mb-tag-draw {
+  color: light-dark(#6c4900, #ffe082);
+}
+
+.mb-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mb-row-main strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font: 600 15px/1.25 var(--mb-sans);
+  color: var(--ink);
+}
+
+.mb-row-main small {
+  font: 400 12.5px/1.3 var(--mb-mono);
+  color: var(--detail);
+  overflow-wrap: anywhere;
+}
+
+.mb-row-score {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mb-row-score b {
+  font: 400 22px/1 var(--display);
+  color: var(--ink);
+}
+
+.mb-row-score small {
+  font: 500 12px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+/* Outcome Tags */
+.mb-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font: 600 11px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mb-tag-win {
+  background: var(--lime);
+  color: var(--night);
+  border: 1px solid var(--night);
+}
+
+.mb-tag-violet {
+  background: var(--violet);
+  color: var(--cream);
+}
+
+.mb-tag-loss {
+  background: light-dark(#fde6e2, #4a1f1a);
+  color: light-dark(#8b1d0e, #ffb4a2);
+}
+
+.mb-tag-draw {
+  background: light-dark(#fff0bf, #433410);
+  color: light-dark(#6c4900, #ffe082);
+}
+
+.mb-tag-muted {
+  background: var(--al-paper);
+  color: var(--detail);
+  border: 1px solid var(--al-rule);
+}
+
+/* Expandable Match Row Body */
+.mb-past-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 14px;
+  background: var(--al-paper);
+  border-bottom: 1px solid var(--al-rule);
+}
+
+.mb-past-body small {
+  display: block;
+  font: 400 13px/1.4 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-past-body b {
+  color: var(--ink);
+}
+
+.mb-word-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mb-word-chips span {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--al-card);
+  border: 1px solid var(--al-rule);
+  font: 600 12px/1.2 var(--mb-mono);
+  color: var(--ink);
+}
+
+.mb-replay-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--accent);
+  font: 600 14px/1.2 var(--mb-sans);
+}
+
+.mb-more-btn {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--al-border);
+  background: var(--al-paper);
+  color: var(--ink);
+  font: 600 14px/1.2 var(--mb-sans);
+}
+
+@media (hover: hover) {
+  .mb-more-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* Band Cat Cutout Portraits & Lineup */
+.mb-cat-frame {
+  display: inline-grid;
+  place-items: center;
+  width: var(--sz, 32px);
+  height: var(--sz, 32px);
+  flex: none;
+  background: var(--stock, var(--lime));
+  border: 2px solid var(--night);
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow: 1.5px 2px 0 var(--cut);
+}
+
+.mb-cat-frame .tour-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mb-lineup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mb-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 9px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-rule);
+  font: 600 13px/1.15 var(--mb-sans);
+  color: var(--ink);
+}
+
+/* ============================================================================
+   KPI STRIP (TOUR, PUZZLES, MULTIPLAYER, SOLO)
+   ============================================================================ */
+
+.mb-kpi-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.mb-kpi-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.mb-kpi-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 13px 12px;
+  border-radius: 10px;
+  background: var(--al-paper);
+  border: 1.5px solid var(--al-rule);
+  min-width: 0;
+}
+
+.mb-kpi-cell b {
+  font: 400 clamp(24px, 3.2vw, 31px)/1 var(--display);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.mb-kpi-cell span {
+  font: 600 11.5px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--detail);
+}
+
+.mb-kpi-cell small {
+  font: 500 12px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-kpi-stamped {
+  border-color: var(--al-border);
+  background: var(--al-card);
+}
+
+.mb-zine-sticker {
+  position: absolute;
+  top: -9px;
+  right: 8px;
+  padding: 2px 7px;
+  font: 700 10.5px/1.15 var(--mb-mono);
+  font-style: normal;
+  text-transform: uppercase;
+  background: var(--lime);
+  color: var(--night);
+  border: 1.5px solid var(--night);
+  border-radius: 3px;
+  box-shadow: 1.5px 1.5px 0 var(--cut);
+  transform: rotate(-3deg);
+}
+
+.mb-sticker-alt {
+  background: var(--violet);
+  color: var(--cream);
+  transform: rotate(2.5deg);
+}
+
+/* ============================================================================
+   TOUR: SIGNATURE TILE SHOWCASE & RECORD LEDGER
+   ============================================================================ */
+
+.mb-showcase-stage {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.mb-showcase-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background:
+    radial-gradient(light-dark(#11110f14, #fffef912) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    var(--al-paper);
+  border: 2px solid var(--al-border);
+  box-shadow: 0 4px 0 var(--cut);
+  min-width: 0;
+}
+
+.mb-showcase-main .mb-sec-head {
+  border-bottom-style: dashed;
+}
+
+.mb-score-stamp {
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: var(--lime);
+  color: var(--night);
+  border: 2px solid var(--night);
+  box-shadow: 2px 2px 0 var(--cut);
+  font: 400 22px/1 var(--display);
+  transform: rotate(-2deg);
+}
+
+.mb-showcase-band {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--al-rule);
+}
+
+.mb-band-label {
+  font: 600 11.5px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--detail);
+}
+
+.mb-record-ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.mb-ledger-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: 10px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-rule);
+  min-width: 0;
+}
+
+.mb-ledger-item span {
+  font: 600 11px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--detail);
+}
+
+.mb-ledger-item b {
+  font: 400 clamp(20px, 2.5vw, 24px)/1.05 var(--display);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.mb-ledger-item small {
+  font: 500 12px/1.25 var(--mb-sans);
+  color: var(--detail);
+}
+
+/* ============================================================================
+   TOUR: SEGMENTED CHAPTER LENS BAR
+   ============================================================================ */
+
+.mb-chapter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--al-paper);
+  border: 2px solid var(--al-border);
+}
+
+.mb-chapter-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font: 600 13.5px/1.15 var(--mb-sans);
+  transition:
+    background-color 140ms var(--mb-ease-out),
+    color 140ms var(--mb-ease-out),
+    transform 110ms var(--mb-ease-out);
+}
+
+.mb-chapter-btn.is-active {
+  background: light-dark(var(--night), var(--lime));
+  color: light-dark(var(--lime), var(--night));
+  box-shadow: 0 2px 0 var(--cut);
+}
+
+/* ============================================================================
+   TOUR CHAPTER 1: ROAD FUNNEL MAP (CITIES 1-8)
+   ============================================================================ */
+
+.mb-road-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mb-city-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-border);
+  min-width: 0;
+}
+
+.mb-city-stop.is-unreached {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.mb-city-stop.is-chokepoint {
+  border-color: var(--bad);
+  box-shadow: 0 3px 0 var(--bad);
+}
+
+.mb-city-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.mb-city-num {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--city-ink, var(--lime));
+  color: var(--night);
+  border: 1px solid var(--night);
+  font: 700 10.5px/1.2 var(--mb-mono);
+}
+
+.mb-city-top strong {
+  font: 400 19px/1 var(--display);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.mb-stop-flag {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: light-dark(#fde6e2, #4d1e19);
+  color: light-dark(#8b1d0e, #ffb4a2);
+  font: 600 10px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+}
+
+.mb-city-sky {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  max-height: 76px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--al-rule);
+  background: var(--al-paper);
+}
+
+.mb-city-sky svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mb-city-bar {
+  width: 100%;
+  height: 9px;
+  border-radius: 99px;
+  background: var(--al-paper);
+  border: 1px solid var(--al-rule);
+  overflow: hidden;
+}
+
+.mb-city-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--city-ink, var(--lime));
+  box-shadow: inset 0 0 0 1px #11110f44;
+}
+
+.mb-city-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mb-city-meta b {
+  font: 700 14px/1 var(--mb-mono);
+  color: var(--ink);
+}
+
+.mb-city-meta small {
+  font: 500 11.5px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+/* ============================================================================
+   TOUR CHAPTER 1: HEADLINER MATCHUP BOARD
+   ============================================================================ */
+
+.mb-boss-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mb-boss-card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-rule);
+  min-width: 0;
+}
+
+.mb-boss-card.is-unfaced {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.mb-boss-badge {
+  display: grid;
+  place-items: center;
+}
+
+.mb-boss-badge svg {
+  width: 42px;
+  height: 42px;
+  display: block;
+}
+
+.mb-boss-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mb-boss-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mb-boss-head strong {
+  font: 400 19px/1 var(--display);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.mb-boss-wl {
+  flex: none;
+  font: 600 12px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-boss-hint {
+  font: 400 12px/1.3 var(--mb-sans);
+  color: var(--detail);
+}
+
+.mb-boss-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.mb-boss-track {
+  flex: 1 1 auto;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--al-paper);
+  border: 1px solid var(--al-rule);
+  overflow: hidden;
+}
+
+.mb-boss-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.mb-boss-meter b {
+  flex: none;
+  min-width: 36px;
+  text-align: right;
+  font: 600 12px/1 var(--mb-mono);
+  color: var(--ink);
+}
+
+/* ============================================================================
+   TOUR CHAPTER 2: BAND & CHEMISTRY DESK + ECONOMY RECEIPT
+   ============================================================================ */
+
+.mb-band-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mb-desk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px;
+  border-radius: 12px;
+  background: var(--al-paper);
+  border: 1.5px solid var(--al-rule);
+  min-width: 0;
+}
+
+.mb-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mb-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mb-cat-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mb-cat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mb-cat-head strong {
+  font: 600 14px/1.2 var(--mb-sans);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-cat-head b {
+  flex: none;
+  font: 600 12.5px/1.2 var(--mb-mono);
+  color: var(--ink);
+}
+
+.mb-cat-head small {
+  display: inline;
+  margin-left: 5px;
+  font-weight: 500;
+  color: var(--detail);
+}
+
+.mb-cat-track {
+  display: block;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--al-card);
+  border: 1px solid var(--al-rule);
+  overflow: hidden;
+}
+
+.mb-cat-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.mb-cat-track > i.is-win {
+  background: var(--al-win-bar);
+}
+
+/* Gig-Ticket Duo Pairing Cards */
+.mb-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mb-pair-ticket {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-border);
+  box-shadow: 0 2px 0 var(--cut);
+  min-width: 0;
+}
+
+.mb-pair-portraits {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.mb-pair-plus {
+  font: 700 13px/1 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-pair-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mb-pair-copy strong {
+  font: 600 13.5px/1.2 var(--mb-sans);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.mb-pair-copy small {
+  font: 500 11.5px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-pair-rate {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--lime);
+  color: var(--night);
+  border: 1.5px solid var(--night);
+  font: 400 20px/1 var(--display);
+}
+
+/* Printed Economy Receipt Strip */
+.mb-receipt-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 10px;
+  background: var(--al-card);
+  border: 2px dashed var(--al-border);
+  overflow: hidden;
+}
+
+.mb-receipt-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 14px;
+  border-right: 1px dashed var(--al-rule);
+  min-width: 0;
+}
+
+.mb-receipt-item:last-child {
+  border-right: 0;
+}
+
+.mb-receipt-item span {
+  font: 600 11px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  color: var(--detail);
+}
+
+.mb-receipt-item b {
+  font: 400 clamp(24px, 3vw, 30px)/1 var(--display);
+  color: var(--ink);
+}
+
+/* ============================================================================
+   WORD-LENGTH HISTOGRAM, METERS, WLD & MODE COMPARISONS
+   ============================================================================ */
+
+.mb-hist-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--al-paper);
+  border: 1.5px solid var(--al-rule);
+}
+
+.mb-hist-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 10px;
+}
+
+.mb-hist-len {
+  font: 700 13px/1 var(--mb-mono);
+  color: var(--ink);
+}
+
+.mb-hist-track {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-rule);
+  overflow: hidden;
+}
+
+.mb-hist-fill {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent),
+    var(--accent) 7px,
+    color-mix(in srgb, var(--accent) 82%, var(--night)) 7px,
+    color-mix(in srgb, var(--accent) 82%, var(--night)) 11px
+  );
+}
+
+.mb-hist-vals {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  font: 600 13px/1 var(--mb-mono);
+  color: var(--ink);
+}
+
+.mb-hist-vals small {
+  font-weight: 500;
+  color: var(--detail);
+  min-width: 32px;
+  text-align: right;
+}
+
+/* Meters */
+.mb-meter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mb-meter-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 15px;
+  border-radius: 12px;
+  background: var(--al-paper);
+  border: 1.5px solid var(--al-rule);
+}
+
+.mb-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mb-meter-label {
+  font: 600 13px/1.2 var(--mb-mono);
+  text-transform: uppercase;
+  color: var(--detail);
+}
+
+.mb-meter-val {
+  font: 400 26px/1 var(--display);
+  color: var(--ink);
+}
+
+.mb-meter-track {
+  height: 11px;
+  border-radius: 99px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-rule);
+  overflow: hidden;
+}
+
+.mb-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.mb-fill-lime {
+  background: light-dark(#248a46, var(--lime));
+}
+
+.mb-fill-violet {
+  background: light-dark(var(--violet), #9f98ff);
+}
+
+.mb-meter-sub {
+  font: 400 12.5px/1.3 var(--mb-sans);
+  color: var(--detail);
+}
+
+/* W-L-D Ratio Bar */
+.mb-wld-track {
+  display: flex;
+  width: 100%;
+  height: 16px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--al-paper);
+  border: 1.5px solid var(--al-border);
+}
+
+.mb-wld-track.is-compact {
+  height: 10px;
+}
+
+.mb-wld-track.is-empty {
+  border-style: dashed;
+}
+
+.mb-wld-win {
+  display: block;
+  height: 100%;
+  background: var(--al-win-bar);
+}
+
+.mb-wld-draw {
+  display: block;
+  height: 100%;
+  background: var(--al-draw-bar);
+}
+
+.mb-wld-loss {
+  display: block;
+  height: 100%;
+  background: var(--al-loss-bar);
+}
+
+.mb-wld-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font: 500 13px/1.25 var(--mb-mono);
+  color: var(--detail);
+}
+
+.mb-wld-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mb-wld-legend b {
+  color: var(--ink);
+}
+
+.mb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--night);
+  display: inline-block;
+}
+
+.mb-dot-win {
+  background: var(--al-win-bar);
+}
+
+.mb-dot-draw {
+  background: var(--al-draw-bar);
+}
+
+.mb-dot-loss {
+  background: var(--al-loss-bar);
+}
+
+/* Saturday 5x5 vs 4x4 Comparison */
+.mb-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mb-compare-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 12px;
+  background: var(--al-card);
+  border: 1.5px solid var(--al-rule);
+}
+
+.mb-compare-big {
+  border-color: var(--al-border);
+  background: var(--al-paper);
+}
+
+.mb-compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mb-compare-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mb-compare-nums > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mb-compare-nums b {
+  font: 400 28px/1 var(--display);
+  color: var(--ink);
+}
+
+.mb-compare-nums small {
+  font: 500 12px/1.2 var(--mb-mono);
+  color: var(--detail);
+}
+
+/* Empty State & Mode Play CTAs */
+.mb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 26px 18px;
+  border-radius: 14px;
+  background: var(--al-paper);
+  border: 2px dashed var(--al-rule);
+}
+
+.mb-empty strong {
+  font: 400 26px/1 var(--display);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.mb-empty p {
+  max-width: 44ch;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--detail);
+}
+
+.mb-empty-cta {
+  margin-top: 6px !important;
+  max-width: 280px;
+}
+
+.mb-cta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mb-cta-dual > .btn {
+  flex: 1 1 200px;
+}
+
+.mb-mode-cta {
+  min-height: 50px;
+}
+
+/* ============================================================================
+   RESPONSIVE BREAKPOINTS (720px, 560px, 390px, 320px — ZERO OVERFLOW)
+   ============================================================================ */
+
+@media (max-width: 760px) {
+  .mb-highlights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mb-hi-word {
+    grid-column: 1 / -1;
+  }
+  .mb-showcase-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mb-road-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mb-kpi-5 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mb-kpi-5 > .mb-kpi-cell:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+  .mb-kpi-5 > .mb-kpi-cell:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .mb-receipt-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mb-receipt-item:nth-child(2) {
+    border-right: 0;
+  }
+  .mb-receipt-item:nth-child(-n + 2) {
+    border-bottom: 1px dashed var(--al-rule);
+  }
+}
+
+@media (max-width: 640px) {
+  .mb-ticker {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mb-tick-slot:nth-child(-n + 3) {
+    grid-column: span 2;
+    border-bottom: 1px dashed #fffef92e;
+  }
+  .mb-tick-slot:nth-child(3) {
+    border-right: 0;
+  }
+  .mb-tick-slot:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .mb-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    border-bottom: 0;
+  }
+  .mb-tab {
+    border-radius: 8px;
+    border: 1.5px solid var(--al-rule);
+    padding: 8px 6px;
+    font-size: 13.5px;
+    gap: 5px;
+  }
+  .mb-tab::after {
+    display: none;
+  }
+  .mb-tab.is-active {
+    border-color: var(--ink);
+    background: light-dark(#11110f10, #fffef914);
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+  .mb-tab:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+  .mb-tab:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .mb-mode-grid,
+  .mb-boss-grid,
+  .mb-band-cols,
+  .mb-pair-grid,
+  .mb-meter-grid,
+  .mb-compare-grid,
+  .mb-records-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mb-chapter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mb-seg-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mb-seg-row > .mb-seg-btn:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+  .mb-seg-row > .mb-seg-btn:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 480px) {
+  .player-sheet.games {
+    width: calc(100vw - 16px);
+    padding: 14px 12px;
+    border-radius: 18px;
+  }
+  .mb-almanac {
+    gap: 16px;
+  }
+  .mb-highlights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mb-kpi-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mb-kpi-5 > .mb-kpi-cell:nth-child(-n + 3),
+  .mb-kpi-5 > .mb-kpi-cell:nth-child(n + 4) {
+    grid-column: auto;
+  }
+  .mb-kpi-5 > .mb-kpi-cell:last-child {
+    grid-column: 1 / -1;
+  }
+  .mb-record-ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mb-hist-row {
+    grid-template-columns: 32px minmax(0, 1fr) 80px;
+    gap: 8px;
+  }
+  .mb-mode-card {
+    padding: 13px 12px;
+  }
+  .mb-showcase-main {
+    padding: 14px 12px;
+  }
+  .mb-tick-slot {
+    padding: 9px 8px;
+  }
+}
+
+@media (max-width: 350px) {
+  .mb-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .mb-tab {
+    flex: 1 1 auto;
+    font-size: 13px;
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  .mb-tab-count {
+    padding: 2px 5px;
+    font-size: 10.5px;
+  }
+  .mb-search-input {
+    font-size: 14px;
+    padding: 9px 40px 9px 10px;
+  }
+  .mb-mode-skyline {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+  .mb-mode-sky-art {
+    width: 96px;
+    height: 48px;
+  }
+  .mb-road-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mb-pair-ticket {
+    flex-wrap: wrap;
+  }
+  .mb-pair-rate {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-tab,
+  .mb-tab::after,
+  .mb-tab-count,
+  .mb-mode-card,
+  .mb-seg-btn,
+  .mb-chip-btn,
+  .mb-chapter-btn {
+    transition: none;
+  }
+}
