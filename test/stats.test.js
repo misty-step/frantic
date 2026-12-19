@@ -452,8 +452,9 @@ test("records.js persists rich Tour/Solo/Party stats and enriches Daily history"
       uniqueCount: 7,
       clashCount: 2,
       outcome: "draw",
+      matchOutcome: "draw",
       round: 1,
-      rounds: 3,
+      rounds: 1,
       place: 1,
       players: 3,
     },
@@ -500,4 +501,189 @@ test("mergeRuns deduplicates server and local records preferring richer telemetr
   assert.equal(merged.length, 1);
   assert.deepEqual(merged[0].bestBand, [1, 3]);
   assert.equal(merged[0].shakes, 6);
+});
+
+test("groupPartyMatches collapses multi-round rooms into one logical match and handles rematches and departures", () => {
+  const baseTime = 1_700_000_000_000;
+  const runs = [
+    // 1 Tour loss (0 wins -> bestWinRate and bestPairings stay empty)
+    {
+      kind: "tour",
+      token: "t-loss-1",
+      ended: baseTime - 5000,
+      seed: "LOSS01",
+      city: 2,
+      gig: 2,
+      word: "CHORD",
+      best: 2200,
+      points: 9100,
+      count: 14,
+      won: false,
+      band: [0, 3],
+      hired: [0, 3],
+    },
+    // 1 Daily puzzle (must not show up under Win/Loss filter)
+    {
+      kind: "daily",
+      day: "2026-06-01",
+      ended: baseTime - 4000,
+      points: 25,
+      count: 12,
+      longest: 6,
+      longestWord: "STRUMS",
+    },
+    // 1 Solo round
+    {
+      kind: "solo",
+      token: "SOLO-99999999",
+      ended: baseTime - 3000,
+      points: 18,
+      count: 9,
+      longest: 5,
+      longestWord: "AMPLY",
+      size: 4,
+    },
+    // 3-round Multiplayer room BMSV where guest leaves after Rd 1 and host finishes Rd 3 (VERIFIER WINS! 110)
+    {
+      kind: "party",
+      token: "BMSV-1000",
+      ended: baseTime + 1000,
+      round: 1,
+      rounds: 3,
+      players: 2,
+      place: 1,
+      points: 22,
+      total: 22,
+      count: 8,
+      outcome: "win",
+      longest: 6,
+      longestWord: "CHORDS",
+      bestWord: "CHORDS",
+      bestPoints: 4,
+      uniqueCount: 6,
+      clashCount: 2,
+      possible: 40,
+    },
+    {
+      kind: "party",
+      token: "BMSV-2000",
+      ended: baseTime + 2000,
+      round: 2,
+      rounds: 3,
+      players: 1,
+      place: 1,
+      points: 50,
+      total: 72,
+      count: 15,
+      longest: 7,
+      longestWord: "FRETTED",
+      bestWord: "FRETTED",
+      bestPoints: 6,
+      uniqueCount: 15,
+      clashCount: 0,
+      possible: 60,
+    },
+    {
+      kind: "party",
+      token: "BMSV-3000",
+      ended: baseTime + 3000,
+      round: 3,
+      rounds: 3,
+      players: 1,
+      place: 1,
+      points: 38,
+      total: 110,
+      count: 12,
+      longest: 6,
+      longestWord: "STRUMS",
+      bestWord: "STRUMS",
+      bestPoints: 5,
+      uniqueCount: 12,
+      clashCount: 0,
+      possible: 50,
+    },
+  ];
+
+  const stats = aggregateStats(runs);
+  // 1 Tour + 1 Daily + 1 Solo + 1 grouped Multiplayer room = 4 total games (NOT 6)
+  assert.equal(stats.overview.totalGames, 4);
+  assert.equal(stats.party.played, 1);
+  assert.equal(stats.party.roundsPlayed, 3);
+  assert.equal(stats.party.wins, 1);
+  assert.equal(stats.party.draws, 0);
+  assert.equal(stats.party.losses, 0);
+  assert.equal(stats.party.winRate, 100);
+  assert.equal(stats.party.bestScore, 110);
+  assert.equal(stats.party.bestMatchTotal, 110);
+  assert.equal(stats.party.bestRound, 50);
+  assert.equal(stats.party.avgScore, 110);
+  assert.equal(stats.party.avgPlayers, 2);
+  assert.equal(stats.party.longestWord.word, "FRETTED");
+
+  // Grouped match row in history preserves round breakdown & peak player count
+  const partyRow = stats.history.find((h) => h.kind === "party");
+  assert.equal(partyRow.points, 110);
+  assert.equal(partyRow.total, 110);
+  assert.equal(partyRow.place, 1);
+  assert.equal(partyRow.players, 2);
+  assert.equal(partyRow.outcome, "win");
+  assert.equal(partyRow.roundPoints.length, 3);
+
+  // Rematch in the same room code starts a second separate match
+  const rematchStats = aggregateStats([
+    ...runs,
+    {
+      kind: "party",
+      token: "BMSV-4000",
+      ended: baseTime + 60_000,
+      round: 1,
+      rounds: 3,
+      players: 2,
+      place: 2,
+      points: 10,
+      total: 10,
+      count: 4,
+      outcome: "loss",
+    },
+    {
+      kind: "party",
+      token: "BMSV-5000",
+      ended: baseTime + 120_000,
+      round: 2,
+      rounds: 3,
+      players: 2,
+      place: 1,
+      points: 30,
+      total: 40,
+      count: 10,
+      outcome: "win",
+    },
+    {
+      kind: "party",
+      token: "BMSV-6000",
+      ended: baseTime + 180_000,
+      round: 3,
+      rounds: 3,
+      players: 2,
+      place: 2,
+      points: 12,
+      total: 52,
+      count: 5,
+      outcome: "loss",
+      matchOutcome: "loss",
+      matchPlace: 2,
+    },
+  ]);
+  assert.equal(rematchStats.party.played, 2);
+  assert.equal(rematchStats.party.wins, 1);
+  assert.equal(rematchStats.party.losses, 1);
+  assert.equal(rematchStats.party.winRate, 50);
+
+  // 0-win tour hides misleading 0% win-rate & pairing lists while keeping mostHired
+  assert.equal(stats.tour.cats.mostHired.length, 2);
+  assert.equal(stats.tour.cats.bestWinRate.length, 0);
+  assert.equal(stats.tour.cats.bestPairings.length, 0);
+
+  // Daily puzzle stays neutral under Win/Loss filter
+  assert.equal(filterHistory(stats.history, { outcome: "win" }).some((r) => r.kind === "daily"), false);
 });
