@@ -115,7 +115,6 @@ export function setSound(enabled) {
   const next = !!enabled;
   if (sound === next) return;
   sound = next;
-  if (sound && volume > 0) unlock();
   syncMasterGain();
   if (!sound) {
     for (const source of active) stop(source);
@@ -127,7 +126,6 @@ export function setSound(enabled) {
 export function setVolume(level) {
   const clamped = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
   volume = clamped;
-  if (sound && volume > 0) unlock();
   syncMasterGain();
   if (volume <= 0) {
     for (const source of active) stop(source);

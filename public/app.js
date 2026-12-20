@@ -557,6 +557,7 @@ function sound(on, { silent = false } = {}) {
     save("volume", String(volume));
   }
   setSound(enabled);
+  if (enabled && volume > 0) unlock();
   save("sound", enabled ? "on" : "off");
   syncSoundControls();
   if (enabled && !silent) cue("join");
@@ -576,6 +577,7 @@ function adjustVolume(raw, { commit = false } = {}) {
     setSound(true);
     save("sound", "on");
   }
+  if (enabled && volume > 0) unlock();
   syncSoundControls();
   if (commit && enabled) cue("tap");
 }

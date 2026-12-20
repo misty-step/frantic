@@ -156,6 +156,12 @@ function edgeCache() {
   return typeof caches !== "undefined" ? caches.default : null;
 }
 
+function publicOrigin(request, url) {
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase();
+  if (proto === "https" && url.protocol === "http:") return "https://" + url.host;
+  return url.origin;
+}
+
 export function createSharedPage({ raster }) {
   async function poster(card, assets, origin) {
     async function read(path) {
@@ -189,8 +195,8 @@ export function createSharedPage({ raster }) {
     return raster(svg, font);
   }
 
-  async function shareShell(env, request, path, png, title, description, meta = {}) {
-    const page = await env.ASSETS.fetch(new URL("/", path).href);
+  async function shareShell(env, request, assetOrigin, path, png, title, description, meta = {}) {
+    const page = await env.ASSETS.fetch(new URL("/", assetOrigin).href);
     const headers = new Headers(page.headers);
     for (const field of ["content-length", "etag", "content-encoding", "last-modified"])
       headers.delete(field);
@@ -202,9 +208,10 @@ export function createSharedPage({ raster }) {
         ? `<meta name="frantic-tour" content="${meta.tour.id}" data-seed="${meta.tour.card.seed}" data-city="${meta.tour.card.city}" data-points="${meta.tour.card.points}" data-best="${meta.tour.card.best}" data-count="${meta.tour.card.count}" data-band="${(meta.tour.card.band || []).join(",")}" data-day="${meta.tour.card.day || ""}" />`
         : "";
     const suffix = meta.daily ? " · Frantic Daily" : meta.tour ? " · Frantic Tour" : "";
+    const pageTitle = title.endsWith(suffix) ? title : title + suffix;
     const html = (await page.text()).replace(
       /<title>[^]*?(?=<link rel="icon")/,
-      `<title>${title}${suffix}</title>
+      `<title>${pageTitle}</title>
     <meta name="description" content="${description}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
@@ -223,13 +230,14 @@ export function createSharedPage({ raster }) {
     return new Response(request.method === "HEAD" ? null : html, { headers });
   }
 
-  // Verified Tour share cards render strictly from server-saved Tour ticket IDs.
+  // Verified Tour share cards render strictly from server-replayed Tour ticket IDs.
   // Unverified IDs and spoofed URL path/query score params are rejected or ignored.
   async function tourShare(request, env, url, ctx) {
     const missing = () => new Response("Tour not found.", { status: 404 });
     const tour = parseTourTicketPath(url.pathname);
     if (!tour || !["GET", "HEAD"].includes(request.method)) return missing();
-    const path = url.origin + "/tour/" + tour.id;
+    const origin = publicOrigin(request, url);
+    const path = origin + "/tour/" + tour.id;
     const png = path + ".png";
     const head = request.method === "HEAD";
     const cache = edgeCache();
@@ -243,9 +251,10 @@ export function createSharedPage({ raster }) {
       return shareShell(
         env,
         request,
+        url.origin,
         path,
         png,
-        `Frantic Tour · ${points(card.points)} · ${card.seed}`,
+        `Can you beat ${points(card.points)} · ${card.seed}?`,
         tourCaption(card),
         { tour: { id: tour.id, card } },
       );
@@ -263,12 +272,14 @@ export function createSharedPage({ raster }) {
 
   return async function sharedPage(request, env, ctx) {
     const url = new URL(request.url);
+    const origin = publicOrigin(request, url);
     if (/^\/i\/[0-9a-f]{32}$/.test(url.pathname) && ["GET", "HEAD"].includes(request.method)) {
       return shareShell(
         env,
         request,
-        url.origin + url.pathname,
-        url.origin + "/share.png",
+        url.origin,
+        origin + url.pathname,
+        origin + "/share.png",
         "Add me on Frantic",
         "Compare Daily scores on the Friends leaderboard.",
       );
@@ -278,7 +289,7 @@ export function createSharedPage({ raster }) {
     const missing = () => new Response("Score not found.", { status: 404 });
     if (!match || !["GET", "HEAD"].includes(request.method)) return missing();
     // Always strip query params from canonical URLs and cache keys.
-    const path = url.origin + "/s/" + match[1];
+    const path = origin + "/s/" + match[1];
     const png = path + ".png";
     const cache = edgeCache();
     if (match[2] && cache) {
@@ -304,6 +315,7 @@ export function createSharedPage({ raster }) {
     return shareShell(
       env,
       request,
+      url.origin,
       path,
       png,
       "Can you beat " + points(card.points) + "?",

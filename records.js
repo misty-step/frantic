@@ -4,7 +4,8 @@ import { check, defaults, submit } from "./public/round.js";
 import { makeBoard, solve } from "./public/rules.js";
 import { validLook } from "./public/stickers.js";
 import { catNames } from "./public/capacity.js";
-import { parseCode } from "./public/tour-code.js";
+import { parseCode, tourCode } from "./public/tour-code.js";
+import { verifyTourReplay } from "./public/tour-engine.js";
 import { aggregateStats, bucketForWords, normalizeRun } from "./public/stats.js";
 
 const puzzlePossibleCache = new Map();
@@ -137,11 +138,6 @@ export function initialize(sql) {
     CREATE INDEX IF NOT EXISTS history ON runs(owner,ends DESC,id DESC);
     CREATE TABLE IF NOT EXISTS tickets (run INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, card TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS podium ON runs(kind,token,points DESC,ends);
-    CREATE TABLE IF NOT EXISTS tour_checkpoints (
-      owner TEXT NOT NULL, token TEXT NOT NULL, updated INTEGER NOT NULL,
-      points INTEGER DEFAULT 0, count INTEGER DEFAULT 0, detail TEXT NOT NULL,
-      PRIMARY KEY(owner,token)
-    );
     CREATE TABLE IF NOT EXISTS tour_tickets (
       id TEXT PRIMARY KEY, owner TEXT NOT NULL, token TEXT NOT NULL,
       snapshot TEXT NOT NULL, card TEXT NOT NULL, created INTEGER NOT NULL,
@@ -249,20 +245,6 @@ export function records(sql, owner, cmd, now) {
       remix: setup.remix,
       ...extra,
     });
-    if (cmd.active === true) {
-      sql.exec(
-        `INSERT INTO tour_checkpoints(owner,token,updated,points,count,detail) VALUES(?,?,?,?,?,?)
-        ON CONFLICT(owner,token) DO UPDATE SET updated=excluded.updated,points=excluded.points,
-        count=excluded.count,detail=excluded.detail`,
-        owner,
-        token,
-        ended,
-        points,
-        count,
-        detailJson,
-      );
-      return { saved: true, active: true };
-    }
     sql.exec(
       `INSERT OR IGNORE INTO runs
       (owner,kind,token,starts,ends,points,count,longest,detail) VALUES(?,'tour',?,?,?,?,?,?,?)`,
@@ -275,43 +257,32 @@ export function records(sql, owner, cmd, now) {
       Math.max(word.length, longestWord.length),
       detailJson,
     );
-    sql.exec("DELETE FROM tour_checkpoints WHERE owner=? AND token=?", owner, token);
     return { saved: true };
   }
   if (type === "share" && cmd.kind === "tour") {
     const token = cmd.token;
-    check(typeof token === "string" && /^[a-f0-9-]{36}$/.test(token), "Save this tour before sharing.");
-    const finished = one(
-      "SELECT ends,points,count,detail FROM runs WHERE owner=? AND kind='tour' AND token=?",
-      owner,
-      token,
-    );
-    const stored =
-      finished ||
-      one(
-        "SELECT updated AS ends,points,count,detail FROM tour_checkpoints WHERE owner=? AND token=?",
-        owner,
-        token,
-      );
-    check(stored, "Save this tour before sharing.");
-    const info = JSON.parse(stored.detail || "{}");
-    const setup = parseCode(info.seed);
-    check(setup, "Tour setup unavailable.");
-    const band = [...new Set(cleanIds(info.band, 5, 11))];
-    // Render strictly from the server-stored run snapshot. Never trust share request score params.
+    check(typeof token === "string" && /^[a-f0-9-]{36}$/.test(token), "Could not verify this tour.");
+    // Never mint a Tour share card from client-claimed scores or unverified record rows.
+    // Always replay the deterministic action log from the canonical seed on the server.
+    const verified = verifyTourReplay(cmd.seed, cmd.log);
+    check(verified, "Could not verify this tour.");
+    sql.exec("INSERT OR IGNORE INTO accounts VALUES (?)", owner);
+    const won =
+      verified.city > 8 ||
+      (verified.city === 8 && verified.gig === 3 && verified.score >= verified.goal);
     const card = {
       kind: "tour",
-      seed: info.seed,
-      size: setup.size,
-      remix: setup.remix,
-      city: info.city,
-      gig: info.gig,
-      points: stored.points,
-      best: info.best || 0,
-      count: stored.count,
-      band,
-      won: Boolean(info.won),
-      day: date(stored.ends || now),
+      seed: tourCode(verified),
+      size: verified.size,
+      remix: verified.remix,
+      city: verified.city,
+      gig: verified.gig,
+      points: verified.total,
+      best: verified.best,
+      count: verified.count,
+      band: verified.band.map((c) => c.id),
+      won,
+      day: date(now),
     };
     const snapshot = [
       card.seed,
@@ -324,12 +295,12 @@ export function records(sql, owner, cmd, now) {
       Number(card.won),
     ].join("|");
     const existing = one(
-      "SELECT id FROM tour_tickets WHERE owner=? AND token=? AND snapshot=?",
+      "SELECT id,card FROM tour_tickets WHERE owner=? AND token=? AND snapshot=?",
       owner,
       token,
       snapshot,
     );
-    if (existing) return { id: existing.id, card };
+    if (existing) return { id: existing.id, card: JSON.parse(existing.card) };
     const id = crypto.randomUUID().replaceAll("-", "");
     sql.exec(
       "INSERT INTO tour_tickets(id,owner,token,snapshot,card,created) VALUES(?,?,?,?,?,?)",

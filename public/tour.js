@@ -36,6 +36,7 @@ import {
   play,
   shake,
   use,
+  discard,
   buy,
   reroll,
   sell,
@@ -115,10 +116,12 @@ function tourPayload(state, finalize = false) {
 async function ensureTourTicket(state) {
   const key = snapshotKey(state);
   if (ticketCache.has(key)) return ticketCache.get(key);
-  const done = state.phase === "over";
-  const payload = tourPayload(state, done);
-  await request("record", done ? payload : { ...payload, active: true });
-  const ticket = await request("share", { kind: "tour", token: state.token });
+  const ticket = await request("share", {
+    kind: "tour",
+    token: state.token,
+    seed: tourCode(state),
+    log: Array.isArray(state.log) ? state.log : [],
+  });
   ticketCache.set(key, ticket);
   return ticket;
 }
@@ -1723,7 +1726,7 @@ export async function action(id, button, home) {
       "tour-sheet cut-sheet",
     );
   }
-  if (a === "discard") s.pocket.splice(i, 1);
+  if (a === "discard") discard(s, i);
   if (a === "submit") return board.submit();
   if (a === "clear") return board.reset();
   if (a === "pin" || a === "use") {

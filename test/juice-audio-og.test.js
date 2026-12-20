@@ -24,7 +24,7 @@ import {
   classifyStepImpact,
   classifyWordLanding,
 } from "../public/juice.js";
-import { play, preview, run, shake } from "../public/tour-engine.js";
+import { buy, letters, next, play, preview, run, shake } from "../public/tour-engine.js";
 import { initialize, records } from "../records.js";
 import { createSharedPage, dailySvg, tourSvg } from "../ticket-core.js";
 import { solve } from "../public/rules.js";
@@ -159,7 +159,10 @@ test("zero external audio files exist and WebAudio synth initializes cleanly on 
     else globalThis.AudioContext = prevAudio;
   });
 
-  // Before any user gesture, audio context must NOT be constructed.
+  // Startup volume / sound preference restore BEFORE any user gesture must NOT create an AudioContext.
+  setVolume(75);
+  setSound(true);
+  setPulse(true);
   assert.equal(cue("tile", 0), false);
   assert.equal(cue("impact", 3), false);
   setComboHeat(4);
@@ -168,12 +171,15 @@ test("zero external audio files exist and WebAudio synth initializes cleanly on 
 
   // While muted, gesture unlock must stay silent and avoid constructing an active audio context.
   setSound(false);
+  setVolume(75);
   assert.equal(unlock(), false);
   assert.equal(log.created, 0);
   assert.equal(cue("success", 6), false);
 
   // Unmuting on a gesture initializes and resumes cleanly.
   setSound(true);
+  assert.equal(log.created, 0, "setSound alone must not create AudioContext before a user gesture");
+  assert.equal(unlock(), true);
   assert.equal(log.created, 1);
   assert.equal(log.resumed, 1);
   await Promise.resolve();
@@ -343,40 +349,75 @@ test("og:image endpoint renders valid PNGs strictly for stored verified Daily & 
   );
   assert.match(dailyTicket.id, /^[0-9a-f]{32}$/);
 
-  // 2) Unsaved Tour token cannot mint a share ticket
-  const tourToken = crypto.randomUUID();
+  // 2) Forged client-only Tour record (without valid replay log) MUST NEVER mint a share ticket!
+  const forgedToken = crypto.randomUUID();
+  records(
+    sql,
+    owner,
+    {
+      type: "record",
+      kind: "tour",
+      token: forgedToken,
+      seed: "M4SQ38",
+      city: 8,
+      gig: 3,
+      word: "CATS",
+      best: 999999,
+      points: 9999999,
+      count: 3,
+      won: true,
+      band: [0, 1, 2, 3, 4],
+      ended: now,
+    },
+    now,
+  );
+  assert.throws(
+    () => records(sql, owner, { type: "share", kind: "tour", token: forgedToken }, now),
+    /Could not verify/,
+  );
   assert.throws(
     () =>
       records(
         sql,
         owner,
-        { type: "share", kind: "tour", token: tourToken, points: 999999, city: 8 },
+        {
+          type: "share",
+          kind: "tour",
+          token: forgedToken,
+          seed: "M4SQ38",
+          log: [["p", [0, 1, 2, 3, 4, 5]]], // illegal non-adjacent or non-word move
+        },
         now,
       ),
-    /Save this tour/,
+    /Could not verify/,
   );
 
-  // 3) Active Tour checkpoint saves without polluting finished history, then mints verified ticket
-  const tourCheckpoint = {
-    type: "record",
-    kind: "tour",
-    active: true,
-    token: tourToken,
-    seed: "M8TDFV-5R",
-    city: 3,
-    gig: 2,
-    word: "CATS",
-    best: 640,
-    points: 2450,
-    count: 9,
-    won: false,
-    band: [8, 7, 4],
-    ended: now,
-  };
-  records(sql, owner, tourCheckpoint, now);
-  assert.equal(records(sql, owner, { type: "history" }, now).games, 0);
+  // 3) Real deterministic Tour play replays on the server and ignores all spoofed client score fields!
+  const tourToken = crypto.randomUUID();
+  const sim = run("M8TDFV", { size: 5, remix: true });
+  sim.pins = [0];
+  assert.equal(shake(sim), true);
+  // Play enough real words to clear Opening Gig, hire a cat, and play one word in Gig 2.
+  for (let i = 0; i < 5 && sim.phase === "play"; i++) {
+    const picks = [...solve(letters(sim))]
+      .filter(([w]) => !sim.words.includes(w))
+      .map(([w, p]) => ({ w, p, sc: preview(sim, p)?.total || 0 }))
+      .filter((x) => x.sc > 0)
+      .sort((a, b) => b.sc - a.sc);
+    assert(play(sim, picks[0].p));
+  }
+  if (sim.phase === "shop") {
+    const catIdx = sim.shop.items.findIndex((it) => it.type === "cat" && it.cost <= sim.cash);
+    if (catIdx >= 0) assert.equal(buy(sim, catIdx), true);
+    assert.equal(next(sim), true);
+    const gig2Pick = [...solve(letters(sim))]
+      .map(([w, p]) => ({ w, p, sc: preview(sim, p)?.total || 0 }))
+      .filter((x) => x.sc > 0)
+      .sort((a, b) => b.sc - a.sc)[0];
+    assert(play(sim, gig2Pick.p));
+  }
 
-  // Share request with spoofed parameters MUST ignore untrusted params and use stored snapshot!
+  // Share request includes spoofed scores/city/band — server MUST compute solely from replayed log!
   const tourTicket = records(
     sql,
     owner,
@@ -384,27 +425,38 @@ test("og:image endpoint renders valid PNGs strictly for stored verified Daily & 
       type: "share",
       kind: "tour",
       token: tourToken,
+      seed: "M8TDFV-5R",
+      log: sim.log,
       points: 999999999,
       best: 999999999,
       count: 999,
       city: 99,
-      seed: "SPOOFD",
+      won: true,
       band: [0, 1, 2, 3, 4],
     },
     now + 1000,
   );
   assert.match(tourTicket.id, /^[0-9a-f]{32}$/);
-  assert.equal(tourTicket.card.points, 2450);
-  assert.equal(tourTicket.card.best, 640);
-  assert.equal(tourTicket.card.count, 9);
-  assert.equal(tourTicket.card.city, 3);
+  assert.equal(tourTicket.card.points, sim.total);
+  assert.equal(tourTicket.card.best, sim.best);
+  assert.equal(tourTicket.card.count, sim.count);
+  assert.equal(tourTicket.card.city, sim.city);
   assert.equal(tourTicket.card.seed, "M8TDFV-5R");
-  assert.deepEqual(tourTicket.card.band, [8, 7, 4]);
+  assert.deepEqual(
+    tourTicket.card.band,
+    sim.band.map((c) => c.id),
+  );
+  assert.equal(tourTicket.card.won, false);
   assert.equal(tourTicket.card.day, day);
 
   // Repeat share on unchanged snapshot returns the exact same stable ticket ID.
   assert.equal(
-    records(sql, owner, { type: "share", kind: "tour", token: tourToken }, now + 2000).id,
+    records(
+      sql,
+      owner,
+      { type: "share", kind: "tour", token: tourToken, seed: "M8TDFV-5R", log: sim.log },
+      now + 2000,
+    ).id,
     tourTicket.id,
   );
 
@@ -477,29 +529,43 @@ test("og:image endpoint renders valid PNGs strictly for stored verified Daily & 
   assert.deepEqual([...tourPng.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
   assert(tourPng.byteLength > 20000);
 
-  // HTML unfurl ignores query params, strips them from og:url / og:image, and contains verified stats (never the secret word).
+  // HTML unfurl ignores query params, strips them from og:url / og:image, respects X-Forwarded-Proto: https,
+  // avoids duplicating "Frantic Tour" in <title>, and never leaks the secret best word.
   const tourHtmlRes = await sharedPage(
     new Request(
-      `https://frantic.mistystep.io/tour/${tourTicket.id}?points=999999&score=999999&word=SPOOF`,
+      `http://preview.example.test/tour/${tourTicket.id}?points=999999&score=999999&word=SPOOF`,
+      { headers: { "X-Forwarded-Proto": "https" } },
     ),
     env,
   );
   assert.equal(tourHtmlRes.status, 200);
   const tourHtml = await tourHtmlRes.text();
-  assert(tourHtml.includes(`property="og:image" content="https://frantic.mistystep.io/tour/${tourTicket.id}.png"`));
-  assert(tourHtml.includes("2,450 points"));
-  assert(tourHtml.includes("9 words"));
+  assert(
+    tourHtml.includes(
+      `property="og:url" content="https://preview.example.test/tour/${tourTicket.id}"`,
+    ),
+  );
+  assert(
+    tourHtml.includes(
+      `property="og:image" content="https://preview.example.test/tour/${tourTicket.id}.png"`,
+    ),
+  );
+  assert(!tourHtml.includes("Frantic Tour · Frantic Tour"));
+  const titleMatch = /<title>([^<]+)<\/title>/.exec(tourHtml);
+  assert(titleMatch && titleMatch[1].match(/Frantic Tour/g)?.length === 1);
+  assert(tourHtml.includes(`${sim.total.toLocaleString("en-US")} points`));
+  assert(tourHtml.includes(`${sim.count} ${sim.count === 1 ? "word" : "words"}`));
   assert(tourHtml.includes("M8TDFV-5R"));
   assert(!tourHtml.includes("999999"));
-  assert(!tourHtml.includes("CATS"));
+  if (sim.word) assert(!tourHtml.includes(`>${sim.word}<`));
 
   // SVG contains stored verified values (score, word count, seed, date) and never spoofed values.
   const renderedTourSvg = tourSvg(tourTicket.card, { catUris: ["data:image/png;base64,AA=="], logoUri: "data:image/png;base64,AA==" });
-  assert(renderedTourSvg.includes("2,450"));
-  assert(renderedTourSvg.includes(">9<"));
+  assert(renderedTourSvg.includes(sim.total.toLocaleString("en-US")));
+  assert(renderedTourSvg.includes(`>${sim.count}<`));
   assert(renderedTourSvg.includes("M8TDFV-5R"));
   assert(renderedTourSvg.includes("DEC 20, 2026"));
-  assert(renderedTourSvg.includes("OAKLAND"));
+  assert(renderedTourSvg.includes("SEATTLE"));
 
   const dailyCard = env.LEDGER.getByName("frantic").card(dailyTicket.id);
   const renderedDailySvg = dailySvg(dailyCard, { catUri: "data:image/png;base64,AA==", logoUri: "data:image/png;base64,AA==" });
