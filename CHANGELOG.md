@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.4.0 — 2026-12-20
+
+- Add one-tap **Share stats** across all Moneyball views (Overview, Tour, Puzzles, Multiplayer, Solo) and **Share record** on Tour's Record Single Word stamp, using native Web Share where supported with instant clipboard fallback and inline confirmation (`public/stats.js`, `public/moneyball.js`, `public/moneyball-shared.js`, `public/moneyball.css`).
+- Give `Played` and `Win / Clear %` generous visual separation on desktop (`38px` gutter) and equal-height metric cards on mobile, and lock `.player-sheet` width and height across `My games` and `Settings` for zero-jump switching with a balanced two-column desktop Settings layout (`public/daily.css`, `public/moneyball.css`, `public/menu.js`).
+- Consolidate Daily puzzle results so found and missed counts, board discovery progress, rank, longest word, and streak appear together in one scannable summary card, and promote two standout Daily highlights (`Galaxy Brain` + `Lexicon Goblin` or signature Daily persona) above the fold (`public/results.js`, `public/results.css`, `public/daily.js`).
+- Fix scheduled Daily push delivery root causes in `reminders.js`, `public/daily-worker.js`, `public/reminder.js`, and `worker.js`: clear `last` on same-day reschedule (`setReminder`), preserve `last` on midnight-rollover or stale skips so today's upcoming reminder is never poisoned, fill missing `daily_keys` on verified `testPush`, flag endpoint drift (`needsReconnect`), add `renotify: true` in service worker v3, clean up push timeout timers, and expose privacy-safe aggregate reminder delivery health on `GET /api/health`.
+- Publish root `LICENSE` (MIT License) and standalone Light/Dark-themed `/privacy` and `/terms` pages (`legal.js`, `public/legal.css`, `public/legal.js`) linked from the footer under Tennessee law with `hello@mistystep.io`; refresh vendored Manaburn and Parlor to latest `master`.
+- Calm the homepage cat hover micro-interaction and add subtle warm paper depth and grain to the homepage backdrop (`public/style.css`).
+
 ## v1.3.0 — 2026-12-20
 
 - Replace the bare-bones `My Games` modal with the **"Moneyball" Full Stats Dashboard** (Box-Score Press Sheet edition) covering **Overview**, **Tour**, **Puzzles**, **Multiplayer**, and **Solo** across Light and Dark themes and desktop (`1280px`) + phone (`390px`) viewports.

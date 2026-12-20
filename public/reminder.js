@@ -13,23 +13,30 @@ const denied =
   "Notifications are blocked. Allow them in your browser or device settings, then reopen this screen.";
 
 // Keep the same registration scope and subscription, but explicitly upgrade
-// older workers that interpret every unfamiliar push as a Daily reminder.
-const workerUrl = new URL("/daily-worker.js?v=2", location.origin).href;
+// older workers so Daily alerts renotify cleanly and decode encrypted payloads.
+const workerUrl = new URL("/daily-worker.js?v=3", location.origin).href;
 
-// Repair older daily-only subscriptions on the next visit. Read only an
-// existing grant: no permission prompt, new subscription or schedule change.
+// Repair older daily-only subscriptions and upgrade the worker on visit.
+// Reads only an existing grant: no permission prompt, new subscription or schedule change.
 async function restoreKeys() {
   const device = get("pushDevice");
-  if (!device || !isMember() || get("pushKeysSaved") === device) return;
-  const reg = await navigator.serviceWorker?.getRegistration();
-  const sub = await reg?.pushManager?.getSubscription();
+  if (!device || !isMember()) return;
+  let reg = await navigator.serviceWorker?.getRegistration();
+  if (!reg) return;
+  if (reg.active?.scriptURL && reg.active.scriptURL !== workerUrl) {
+    reg = await navigator.serviceWorker.register(workerUrl);
+  }
+  const sub = await reg.pushManager?.getSubscription();
   if (!sub) return;
-  const { enabled } = await request("reminder", {
+  const subKeys = sub.toJSON().keys;
+  const stamp = device + ":" + (subKeys?.auth || "");
+  if (get("pushKeysSaved") === stamp) return;
+  const { enabled, needsReconnect } = await request("reminder", {
     device,
     endpoint: sub.endpoint,
-    keys: sub.toJSON().keys,
+    keys: subKeys,
   });
-  if (enabled) save("pushKeysSaved", device);
+  if (enabled && !needsReconnect) save("pushKeysSaved", stamp);
 }
 restoreKeys().catch(() => {}); // Retry on a later visit if offline.
 
@@ -129,14 +136,19 @@ export async function reminders(back) {
   if (get("pushDevice") !== device)
     return explain("Allow site storage on this device to use reminders.");
   try {
-    const [state, reg] = await Promise.all([
-      request("reminder", { device }),
-      navigator.serviceWorker.register(workerUrl).then(() => navigator.serviceWorker.ready),
-    ]);
+    const reg = await navigator.serviceWorker
+      .register(workerUrl)
+      .then(() => navigator.serviceWorker.ready);
     const sub = await reg.pushManager.getSubscription();
+    const subKeys = sub?.toJSON().keys;
+    const state = await request(
+      "reminder",
+      sub && subKeys ? { device, endpoint: sub.endpoint, keys: subKeys } : { device },
+    );
     if (!panel.isConnected || !modal.open) return;
     const blocked = Notification.permission === "denied";
-    const enabled = state.enabled && !!sub && !blocked;
+    const enabled = state.enabled && !!sub && !blocked && !state.needsReconnect;
+    if (enabled && subKeys?.auth) save("pushKeysSaved", device + ":" + subKeys.auth);
     const label = enabled
       ? "Save changes"
       : state.enabled
@@ -195,6 +207,7 @@ export async function reminders(back) {
             if (!sub) await next.unsubscribe().catch(() => {});
             return;
           }
+          const nextKeys = next.toJSON().keys;
           await request("setReminder", {
             device,
             time: time.value || "09:00",
@@ -202,9 +215,9 @@ export async function reminders(back) {
             endpoint: next.endpoint,
             daily: daily.checked,
             scores: scores.checked,
-            keys: next.toJSON().keys,
+            keys: nextKeys,
           });
-          save("pushKeysSaved", device);
+          save("pushKeysSaved", device + ":" + (nextKeys?.auth || ""));
         } else {
           await request("disableReminder", { device });
           await sub?.unsubscribe().catch(() => {});

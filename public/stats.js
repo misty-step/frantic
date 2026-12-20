@@ -912,3 +912,134 @@ export function filterHistory(history = [], { mode = "all", outcome = "all", siz
     return true;
   });
 }
+
+const fmtShareNum = (n) => Number(n || 0).toLocaleString("en-US");
+const shareQty = (n, word) => `${fmtShareNum(n)} ${word}${n === 1 ? "" : "s"}`;
+
+export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
+  const origin = opts.origin || "https://frantic.mistystep.io";
+  const byline = who?.handle ? `@${who.handle}` : who?.name ? who.name : "";
+  const headerTag = byline ? ` · ${byline}` : "";
+  const { overview, tour, daily, party, solo } = dashboard;
+
+  if (opts.recordOnly && tab === "tour" && tour.played) {
+    const lines = [`Frantic Tour Record${headerTag}`];
+    if (tour.bestWord?.word) {
+      lines.push(`Record word: ${tour.bestWord.word} (${fmtShareNum(tour.bestWord.points)} pts)`);
+    }
+    if (tour.bestGig?.score) {
+      lines.push(
+        `Best gig: ${fmtShareNum(tour.bestGig.score)} pts (${tour.bestGig.cityName} · ${tour.bestGig.gigName})`,
+      );
+    }
+    if (tour.bestTotal) {
+      lines.push(
+        `Top tour: ${fmtShareNum(tour.bestTotal)} pts · ${fmtShareNum(tour.completed)}/${fmtShareNum(tour.played)} Brooklyn clears`,
+      );
+    }
+    lines.push(origin);
+    return { title: "Frantic Tour Record", text: lines.join("\n"), url: origin };
+  }
+
+  if (tab === "tour" && tour.played) {
+    const headline = [
+      shareQty(tour.played, "tour"),
+      tour.completed
+        ? `${fmtShareNum(tour.completed)} Brooklyn ${tour.completed === 1 ? "clear" : "clears"}`
+        : `Farthest: ${tour.farthestCityName}`,
+      tour.winRate !== null ? `${tour.winRate}% win` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const records = [
+      tour.bestWord?.word
+        ? `Best word: ${tour.bestWord.word} (${fmtShareNum(tour.bestWord.points)} pts)`
+        : "",
+      tour.bestGig?.score ? `Best gig: ${fmtShareNum(tour.bestGig.score)} pts` : "",
+      !tour.bestWord?.word && tour.longestWord?.word ? `Longest: ${tour.longestWord.word}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const lines = [`Frantic Tour${headerTag}`, headline, ...(records ? [records] : []), origin];
+    return { title: "Frantic Tour Stats", text: lines.join("\n"), url: origin };
+  }
+
+  if (tab === "daily" && daily.played) {
+    const statsLine = [
+      shareQty(daily.played, "puzzle"),
+      daily.currentStreak > 0
+        ? `${daily.currentStreak}d streak`
+        : daily.bestStreak > 0
+          ? `${daily.bestStreak}d best streak`
+          : "",
+      `Best ${fmtShareNum(daily.bestScore)} pts`,
+      `Avg ${daily.avgScore} pts`,
+      daily.longestWord?.word ? `Longest: ${daily.longestWord.word}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const dailyUrl = `${origin}/?daily=1`;
+    return {
+      title: "Frantic Daily Stats",
+      text: [`Frantic Daily${headerTag}`, statsLine, dailyUrl].join("\n"),
+      url: dailyUrl,
+    };
+  }
+
+  if (tab === "party" && party.played) {
+    const statsLine = [
+      shareQty(party.played, "match"),
+      `${party.wins}W–${party.losses}L${party.draws ? `–${party.draws}D` : ""}`,
+      party.winRate !== null ? `${party.winRate}% win` : "",
+      `Best ${fmtShareNum(party.bestMatchTotal)} pts`,
+      party.longestWord?.word ? `Longest: ${party.longestWord.word}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      title: "Frantic Multiplayer Stats",
+      text: [`Frantic Multiplayer${headerTag}`, statsLine, origin].join("\n"),
+      url: origin,
+    };
+  }
+
+  if (tab === "solo" && solo.played) {
+    const statsLine = [
+      shareQty(solo.played, "round"),
+      `Best ${fmtShareNum(solo.bestScore)} pts`,
+      `Avg ${solo.avgScore} pts`,
+      solo.hasDiscovery ? `${solo.avgDiscovery}% discovery` : "",
+      solo.longestWord?.word ? `Longest: ${solo.longestWord.word}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      title: "Frantic Solo Stats",
+      text: [`Frantic Solo${headerTag}`, statsLine, origin].join("\n"),
+      url: origin,
+    };
+  }
+
+  const core = [
+    shareQty(overview.totalGames, "game"),
+    `${fmtShareNum(overview.totalWords)} words`,
+    overview.winRate !== null ? `${overview.winRate}% win rate` : "",
+    overview.longestWord?.word ? `Longest: ${overview.longestWord.word}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const modes = [
+    tour.played
+      ? `Tour: ${tour.completed ? `${fmtShareNum(tour.completed)} ${tour.completed === 1 ? "clear" : "clears"}` : tour.farthestCityName}`
+      : "",
+    daily.played
+      ? `Daily: ${daily.currentStreak > 0 ? `${daily.currentStreak}d streak` : `Best ${fmtShareNum(daily.bestScore)}`}`
+      : "",
+    party.played ? `Multi: ${party.wins}W–${party.losses}L` : "",
+    solo.played && !party.played ? `Solo: Best ${fmtShareNum(solo.bestScore)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" | ");
+  const lines = [`Frantic Stats${headerTag}`, core, ...(modes ? [modes] : []), origin];
+  return { title: "Frantic Stats", text: lines.join("\n"), url: origin };
+}

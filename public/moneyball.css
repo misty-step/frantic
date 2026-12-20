@@ -1,9 +1,6 @@
 /* Direction 3: Moneyball Box-Score Press Sheet */
 
-/* Widen My games sheet without altering top padding/margin so My games ↔ Settings title stays pixel-locked. */
-.player-sheet.games {
-  width: min(calc(100vw - 28px), 980px);
-}
+/* Frame width & height are unified on .player-sheet in daily.css for zero-jump My games ↔ Settings switching. */
 
 .mb-press {
   --ps-rule: light-dark(#11110f24, #fffef926);
@@ -64,9 +61,86 @@
   max-width: 100%;
 }
 
-.mb-profile .friends-entry {
+.mb-profile-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.mb-profile .friends-entry {
+  margin-left: 0;
   min-height: 44px;
+}
+
+.mb-share-btn {
+  min-height: 44px;
+  padding: 6px 13px;
+  gap: 7px;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink);
+  background: light-dark(var(--lime), var(--violet));
+  color: light-dark(var(--night), var(--cream));
+  box-shadow: 0 2px var(--cut);
+  font: 600 13.5px/1 var(--mb-sans);
+  white-space: nowrap;
+  transition:
+    transform 120ms var(--mb-ease-out),
+    box-shadow 120ms var(--mb-ease-out),
+    background-color 140ms var(--mb-ease-out),
+    color 140ms var(--mb-ease-out);
+}
+
+.mb-share-btn.is-copied {
+  background: light-dark(#176138, var(--lime));
+  color: light-dark(var(--cream), var(--night));
+}
+
+@media (hover: hover) {
+  .mb-share-btn:not(:active):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px var(--cut);
+  }
+}
+
+.mb-share-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px var(--cut);
+}
+
+.mb-stamp-band-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mb-stamp-share {
+  min-height: 44px;
+  padding: 6px 12px;
+  gap: 6px;
+  border-radius: 5px;
+  border: 1px solid #fffef952;
+  background: #fffef918;
+  color: var(--cream);
+  font: 600 12px/1 var(--mb-mono);
+  white-space: nowrap;
+}
+
+.mb-stamp-share.is-copied {
+  background: var(--lime);
+  color: var(--night);
+  border-color: var(--night);
+}
+
+@media (hover: hover) {
+  .mb-stamp-share:hover {
+    background: #fffef92e;
+  }
+  .mb-stamp-share.is-copied:hover {
+    background: var(--lime);
+  }
 }
 
 .mb-top .save-games {
@@ -336,14 +410,14 @@
 .mb-mx-head {
   display: grid;
   grid-template-columns:
-    minmax(122px, 1.25fr)
-    62px
-    minmax(112px, 1.05fr)
-    74px
+    minmax(122px, 1.2fr)
+    72px
+    minmax(136px, 1.15fr)
+    72px
     68px
-    minmax(94px, 1fr)
-    minmax(118px, 1.15fr);
-  gap: 10px;
+    minmax(98px, 1fr)
+    minmax(118px, 1.1fr);
+  gap: 12px;
   align-items: center;
   padding: 4px 10px 7px;
   border-bottom: 1px solid var(--ps-rule);
@@ -365,14 +439,14 @@
 .mb-mx-row {
   display: grid;
   grid-template-columns:
-    minmax(122px, 1.25fr)
-    62px
-    minmax(112px, 1.05fr)
-    74px
+    minmax(122px, 1.2fr)
+    72px
+    minmax(136px, 1.15fr)
+    72px
     68px
-    minmax(94px, 1fr)
-    minmax(118px, 1.15fr);
-  gap: 10px;
+    minmax(98px, 1fr)
+    minmax(118px, 1.1fr);
+  gap: 12px;
   align-items: center;
   width: 100%;
   min-height: 50px;
@@ -478,9 +552,20 @@
   background: var(--ps-fill);
 }
 
+/* Generous gutter between right-aligned Played and left-aligned Win / Clear %. */
+.mb-mx-head > span:nth-child(2),
+.mb-mx-row > .mb-mx-num:nth-child(2) {
+  padding-right: 6px;
+}
+
+.mb-mx-head > span:nth-child(3),
+.mb-mx-rate {
+  padding-left: 20px;
+}
+
 .mb-mx-head > span:nth-child(6),
 .mb-mx-long {
-  padding-left: 12px;
+  padding-left: 16px;
 }
 
 .mb-mx-long {
@@ -1970,7 +2055,8 @@
   .mb-mx-row {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 7px 6px;
+    align-items: stretch;
+    gap: 8px 10px;
     padding: 10px;
     border: 1.5px solid var(--ps-rule-strong);
     border-radius: 6px;
@@ -2021,10 +2107,18 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
-    gap: 2px;
-    padding: 5px 6px;
+    gap: 3px;
+    padding: 6px 8px;
     border-radius: 4px;
     background: var(--ps-alt);
+  }
+
+  .mb-mx-row > .mb-mx-num:nth-child(2) {
+    padding-right: 8px;
+  }
+
+  .mb-mx-rate {
+    padding-left: 8px;
   }
 
   .mb-mx-num::before,

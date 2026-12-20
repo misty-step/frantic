@@ -1,4 +1,4 @@
-https://github.com/misty-step/parlor/blob/472b810bf76e75eff9dc223f4f30e04f6ae047ce/packages/core/src/index.ts
+https://github.com/misty-step/parlor/blob/bb55df32b6dafb9b005fafe2e97f714197570877/packages/core/src/index.ts
 
 Frantic adapts the seat limit and SeatIndex schema to use public/capacity.js.
 The built-in descriptor lookup wraps at its own palette size. Frantic renders its own cat portraits.

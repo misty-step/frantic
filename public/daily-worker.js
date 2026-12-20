@@ -23,6 +23,7 @@ self.addEventListener("push", (event) => {
       body,
       icon: "/icon.png",
       tag: valid ? "score-" + score.day + "-" + friend : "frantic-daily",
+      renotify: true,
       data: valid ? score.day : "daily",
     }),
   );

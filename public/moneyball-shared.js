@@ -1,7 +1,10 @@
 import { avatar, bandAvatar } from "./avatars.js";
 import { isMember } from "./account.js";
+import { formatMoneyballShare } from "./stats.js";
 import { bands } from "./tour-meta.js";
 import { btn, clock, esc, icon, nameTag } from "./ui.js";
+
+export { formatMoneyballShare };
 
 export const catInks = [
   "#96eadf",
@@ -54,7 +57,10 @@ export function bandLineupHtml(ids = [], size = 30) {
     .join("")}</div>`;
 }
 
-export function profileBar(who, requests, saved) {
+export function profileBar(who, requests, saved, shareable = false) {
+  const shareButton = shareable
+    ? btn("mb-share", icon("share", 17) + "<span>Share stats</span>", "mb-share-btn")
+    : "";
   return (
     `<div class="profile mb-profile">` +
     (isMember()
@@ -67,6 +73,8 @@ export function profileBar(who, requests, saved) {
           'aria-label="Edit profile"',
         )
       : nameTag(who)) +
+    `<div class="mb-profile-actions">` +
+    shareButton +
     (isMember()
       ? btn(
           "daily-friends",
@@ -76,7 +84,7 @@ export function profileBar(who, requests, saved) {
           "friends-entry",
         )
       : `<small class="guest-label">Guest</small>`) +
-    `</div>` +
+    `</div></div>` +
     (!isMember()
       ? btn(
           "daily-key",

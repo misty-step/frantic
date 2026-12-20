@@ -1,5 +1,6 @@
 import { filmResponse, releaseResponse } from "./releases.js";
-import { deliver, initReminders, reminder, schedule } from "./reminders.js";
+import { legalResponse } from "./legal.js";
+import { deliver, initReminders, reminder, reminderHealth, schedule } from "./reminders.js";
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { newRoom, move, availability } from "./game.js";
@@ -111,6 +112,10 @@ export class Ledger extends DurableObject {
     }
   }
 
+  health() {
+    return reminderHealth(this.ctx.storage, Date.now());
+  }
+
   card(id) {
     const row = [
       ...this.ctx.storage.sql.exec(
@@ -135,6 +140,7 @@ export class Ledger extends DurableObject {
           );
         db.sql.exec("DELETE FROM sessions WHERE hash=?", proof.session);
         db.sql.exec("DELETE FROM challenges WHERE hash=?", flow);
+        await schedule(db);
         return { room: { signedOut: true } };
       }
       if (cmd.type === "verify") {
@@ -285,6 +291,13 @@ const game = {
     if (url.pathname.startsWith("/media/")) return filmResponse(request, env.FILMS);
     if (url.pathname.startsWith("/releases")) return releaseResponse(request);
     if (
+      url.pathname === "/privacy" ||
+      url.pathname === "/privacy/" ||
+      url.pathname === "/terms" ||
+      url.pathname === "/terms/"
+    )
+      return legalResponse(request);
+    if (
       url.pathname.startsWith("/tour/") ||
       url.pathname.startsWith("/s/") ||
       url.pathname.startsWith("/i/")
@@ -292,7 +305,13 @@ const game = {
       return sharedPage(request, env, ctx);
     if (url.pathname.startsWith("/trailer/")) return trailer(request, env.ASSETS);
     if (url.pathname === "/api/health") {
-      return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev" });
+      let reminders = null;
+      try {
+        reminders = await env.LEDGER.getByName("frantic").health();
+      } catch (e) {
+        failure(env, ctx, "health reminders", e);
+      }
+      return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev", reminders });
     }
     const account = url.pathname === "/api/account";
     const auth = url.pathname === "/api/auth";

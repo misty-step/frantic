@@ -5,15 +5,18 @@ import {
   fmtCompact,
   fmtNum,
   fmtPct,
+  formatMoneyballShare,
   matchRow,
   profileBar,
   qty,
   resumeStrip,
 } from "./moneyball-shared.js";
+import { cue } from "./feel.js";
+import { copy } from "./scorecard.js";
 import { filterHistory } from "./stats.js";
 import { badge } from "./tour-badges.js";
 import { cityInk, skyline } from "./tour-cities.js";
-import { $, btn, esc, icon, modal, playerPanel } from "./ui.js";
+import { $, btn, esc, icon, modal, playerPanel, toast } from "./ui.js";
 
 const MODE_META = {
   tour: { label: "Tour", short: "Tour", icon: "bolt", rateLabel: "Clear" },
@@ -479,7 +482,10 @@ function renderTour(dashboard) {
       </div>
     </div>
     <div class="mb-stamp-band">
-      <span class="mb-stamp-band-label">Band Lineup</span>
+      <div class="mb-stamp-band-head">
+        <span class="mb-stamp-band-label">Band Lineup</span>
+        ${bestWord.word ? btn("mb-share-record", icon("share", 15) + "<span>Share record</span>", "mb-stamp-share") : ""}
+      </div>
       ${bandLineupHtml(bestWord.band, 30)}
     </div>
   </section>`;
@@ -896,9 +902,10 @@ function renderActiveTab(dashboard) {
 
 function renderBody() {
   const { who, requests, active, saved, dashboard } = state.ctx;
+  const shareable = tabCount(state.tab, dashboard) > 0;
   return (
     `<div class="mb-top">` +
-    profileBar(who, requests, saved) +
+    profileBar(who, requests, saved, shareable) +
     modeSwitcher(dashboard) +
     resumeStrip(active, dashboard.tour.activeTour) +
     `</div>` +
@@ -988,10 +995,61 @@ export function renderMoneyball(ctx) {
   if (root) wireRootEvents(root);
 }
 
+function confirmShareButton(button, label) {
+  if (!button || !button.isConnected) return;
+  const original = button.dataset.origHtml || button.innerHTML;
+  button.dataset.origHtml = original;
+  button.innerHTML = icon("check", 16) + `<span>${esc(label)}</span>`;
+  button.classList.add("is-copied");
+  clearTimeout(button._copyTimer);
+  button._copyTimer = setTimeout(() => {
+    if (!button.isConnected) return;
+    button.innerHTML = original;
+    button.classList.remove("is-copied");
+  }, 2200);
+}
+
+async function shareStats(button, recordOnly = false) {
+  const { dashboard, who } = state.ctx;
+  const payload = formatMoneyballShare(state.tab, dashboard, who, {
+    origin: location.origin,
+    recordOnly,
+  });
+  const isLinuxDesktopNative =
+    typeof navigator.share === "function" &&
+    /Linux/i.test(navigator.userAgent) &&
+    !/Android/i.test(navigator.userAgent) &&
+    /\[native code\]/.test(Function.prototype.toString.call(navigator.share));
+  const native =
+    typeof navigator.share === "function" &&
+    !isLinuxDesktopNative &&
+    (!navigator.canShare || navigator.canShare({ title: payload.title, text: payload.text }));
+  if (native) {
+    try {
+      await navigator.share({ title: payload.title, text: payload.text });
+      cue("success");
+      confirmShareButton(button, "Shared");
+      toast(recordOnly ? "Record shared" : "Stats shared");
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+    }
+  }
+  const copied = await copy(payload.text, recordOnly ? "Record copied" : "Stats copied");
+  if (copied) {
+    cue("success");
+    confirmShareButton(button, "Copied");
+  }
+}
+
 export function moneyballAction(id, button) {
   if (!state.ctx) return;
   const root = $(".mb-root", modal);
   if (!root) return;
+
+  if (id === "mb-share" || id === "mb-share-record") {
+    return shareStats(button, id === "mb-share-record");
+  }
 
   if (id === "mb-tab") {
     const nextTab = button.dataset.tab;

@@ -11,6 +11,7 @@ import {
   pushUrl,
   deliver,
   reminder,
+  reminderHealth,
   authorization,
 } from "../reminders.js";
 
@@ -342,4 +343,95 @@ test("Daily delivery follows the latest consent and keys even with overlapping a
     maxRuns: 100,
     failureDir: "test-results/tear",
   });
+});
+
+test("rescheduling a reminder on the same day clears last so the updated time delivers", async () => {
+  const db = setup();
+  await reminder(db, proof, cmd);
+  db.sql.exec("UPDATE reminders SET due=? WHERE device=?", now, device);
+  let sent = 0;
+  const send = async () => {
+    sent++;
+    return new Response(null, { status: 201 });
+  };
+  await deliver(db, send, () => now);
+  assert.equal(sent, 1);
+  // Reschedule for 15 minutes later on the same calendar day
+  await reminder(db, proof, { ...cmd, time: "13:30" });
+  const later = now + 15 * 60000;
+  db.sql.exec("UPDATE reminders SET due=? WHERE device=?", later, device);
+  await deliver(db, send, () => later);
+  assert.equal(sent, 2);
+});
+
+test("a delayed alarm crossing midnight skips cleanly without poisoning today's scheduled reminder", async () => {
+  const db = setup();
+  await reminder(db, proof, { ...cmd, time: "08:00" });
+  const yesterdayLate = Date.parse("2027-01-11T23:55:00Z");
+  const todayMidnight = Date.parse("2027-01-12T00:05:00Z");
+  const todayEight = Date.parse("2027-01-12T08:00:00Z");
+  db.sql.exec("UPDATE reminders SET due=? WHERE device=?", yesterdayLate, device);
+  let sent = 0;
+  const send = async () => {
+    sent++;
+    return new Response(null, { status: 201 });
+  };
+  // Delayed yesterday alarm fires after midnight -> skips without marking 2027-01-12 as sent
+  await deliver(db, send, () => todayMidnight);
+  assert.equal(sent, 0);
+  assert.equal(db.alarm, todayEight);
+  // Today's 08:00 reminder still delivers on schedule
+  await deliver(db, send, () => todayEight);
+  assert.equal(sent, 1);
+});
+
+test("reminder lookup flags endpoint drift, testPush repairs missing daily keys, and health stays privacy-safe", async () => {
+  const db = setup();
+  // Seed a legacy keyless subscription
+  db.sql.exec(
+    "INSERT INTO reminders(device,owner,session,endpoint,zone,time,due) VALUES(?,?,?,?,?,?,?)",
+    device,
+    owner,
+    proof.session,
+    endpoint,
+    "UTC",
+    "13:15",
+    now,
+  );
+  const drifted = await reminder(db, proof, {
+    type: "reminder",
+    device,
+    endpoint: endpoint + "-new",
+    keys: client.keys,
+  });
+  assert.equal(drifted.needsReconnect, true);
+  assert.equal(reminderHealth(db, now).missingKeysDevices, 1);
+  // Running a verified testPush fills in missing daily_keys without altering consent
+  await reminder(
+    db,
+    proof,
+    { type: "testPush", device, endpoint, keys: client.keys, testId: crypto.randomUUID() },
+    async () => new Response(null, { status: 201 }),
+  );
+  assert.equal(reminderHealth(db, now).missingKeysDevices, 0);
+  const calls = [];
+  await deliver(
+    db,
+    async (u, opts) => {
+      calls.push(opts);
+      return new Response(null, { status: 201 });
+    },
+    () => now,
+  );
+  assert.equal(calls.length, 1);
+  assert.deepEqual(client.read(calls[0].body), { daily: true });
+  const health = reminderHealth(db, now);
+  assert.equal(health.activeDailyDevices, 1);
+  assert.equal(health.lastDailyRun.delivered, 1);
+  assert.equal(health.lastDailyRun.lastStatus, 201);
+  assert.equal(health.recentDays[0].delivered, 1);
+  const serialized = JSON.stringify(health);
+  for (const secret of [owner, device, endpoint, client.keys.p256dh, client.keys.auth, "synthetic"]) {
+    assert(!serialized.includes(secret), `Health leaked ${secret}`);
+  }
 });
