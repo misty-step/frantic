@@ -35,8 +35,8 @@ export const bands = [
   ],
   ["Heavyweight", "+30 points and ×1.5 per Q, Z, X, J, K, V or W.", 4],
   ["Double-Take", "Double letters like OO play every tile twice and add +3 mult.", 5],
-  ["Bounty Cat", "Hit the marked tile and length for ×3.5 and $4 once a gig.", 5],
-  ["Copycat", "Copy the next cat on the right.", 6],
+  ["Bounty Cat", "Hit the marked tile and length for ×3.5 and $4 once a gig. Shakes reset the mark.", 5],
+  ["Copycat", "Copy the cat on the right. Bounty adds ×1.5, no extra cash.", 6],
   ["Pyro Cat", "Replace the last tile. Gain +1 mult each play up to +8. Keep it between gigs.", 7],
   ["Vowel Hoarder", "Earn $1 per unplayed vowel left on stage, up to $5.", 5],
   ["Quake Cat", "One shake gives ×1.2 mult. Two give ×1.4. Three give ×1.6 until the gig ends.", 5],
@@ -56,8 +56,8 @@ export const bosses = [
   ],
   [
     "Scorched Earth",
-    "The first and last spaces you trace burn out for the rest of the gig. Shakes skip burnt spaces.",
-    "First and last tiles burn out. Shakes skip them.",
+    "First and last tiles burn. Shakes skip them. Out of familiar words? Free reshuffle, ash cleared.",
+    "Ends burn. Shakes skip ash. Free reshuffle if stuck.",
   ],
   [
     "The Heckler",

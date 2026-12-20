@@ -1,7 +1,7 @@
 import { icon, esc } from "./ui.js";
 import { bandAvatar, BAND_SPRITE } from "./avatars.js";
 import { art } from "./tour-art.js";
-import { bands, finishes, tier, quakeFactors, pyroCap, minimalistBonus } from "./tour-engine.js";
+import { bands, finishes, headliner, tier, quakeFactors, pyroCap, minimalistBonus } from "./tour-engine.js";
 
 export { BAND_SPRITE, bandAvatar };
 const inks = [
@@ -98,7 +98,7 @@ export function card(s, id, index) {
     ],
     [
       badges("×3.5", "+$4"),
-      "Use the marked tile in a word of the exact length shown. Collect once per gig.",
+      "Match the tile and length once per gig. Shakes move the mark. With Copycat: ×5.25 and $4 total.",
       live
         ? badges(
             s.claimed ? "Claimed" : s.hunt ? `◎ ${s.hunt.length} letters` : "Shake for a target",
@@ -107,7 +107,7 @@ export function card(s, id, index) {
     ],
     [
       badges("Copy", icon("arrow", 19), "Next cat"),
-      "Borrow the ability immediately to the right. Put this cat last and it plays nothing.",
+      "Copy the cat on the right. Last place gives no bonus. Copying Bounty adds ×1.5 but no extra cash.",
       index !== undefined ? badges(next ? "Copying " + bands[next.id].name : "Move me left") : "",
     ],
     [
@@ -126,7 +126,9 @@ export function card(s, id, index) {
           .slice(1)
           .map((n, i) => `<small>${i + 1} ${i ? "shakes" : "shake"}</small>×${n}`),
       ),
-      "Each shake boosts every word you play from then on. The bonus resets next gig.",
+      headliner(s.seed, s.city + Number(s.phase === "shop" && s.gig === 3)) === 3
+        ? "Boost every word after a shake this gig. Scorched Earth in gig 3: shakes skip burnt tiles."
+        : "Each shake boosts every word you play from then on. The bonus resets next gig.",
       live ? badges("Now ×" + quakeFactors[3 - s.shakes]) : "",
     ],
   ];

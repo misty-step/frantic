@@ -1,3 +1,6 @@
+import { dailyBoard, replayDaily } from "../daily-replay.js";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
@@ -66,7 +69,8 @@ test("only a legal unique path within the server clock can score, including acro
   const { starts, ends } = send(a, start);
   const r = send(a, sync, starts);
   const [[word, path], [, other]] = [...solve(r.board)];
-  const play = { type: "word", day, path, points: 9999, word: "ANYTHING" };
+  const play = { type: "word", day, path, word: "ANYTHING" };
+  assert.throws(() => send(a, { ...play, points: 9999 }, starts), /Score does not match/);
   assert.throws(() => send(a, { ...play, path: [1, 1, 2] }, starts));
   assert.equal(send(a, play, starts).players[0].points, score(word));
   assert.throws(() => send(a, play, starts + 100));
@@ -235,5 +239,148 @@ test("a previously dealt classic Saturday stays classic after the upgrade", () =
   assert.deepEqual(send(a, { type: "today" }, at).settings, rules);
   const run = send(b, { type: "start", day }, at);
   assert.deepEqual(send(b, { type: "sync", day }, run.starts).board, board);
+  db.close();
+});
+
+test("Daily v1 and v2 golden replays use frozen paths, lexicon and scores", () => {
+  // Retain this lexicon for these versions when introducing a new one.
+  const dictionary = readFileSync(new URL("../public/words.js", import.meta.url));
+  assert.equal(
+    createHash("sha256").update(dictionary).digest("hex"),
+    "6af3fda50fd8dc439c279a552488212b7a0653990f925d79fffd41754e8dbe32",
+  );
+  const board = [..."EAGOHEWPCRFENSOI"];
+  const moves = [
+    { elapsed: 0, path: [6, 1, 2, 5, 9, 13] },
+    { elapsed: 119999, path: [8, 4, 1, 6, 5, 9, 13] },
+  ];
+  const legacy = replayDaily(JSON.stringify(board), moves, 1);
+  assert.deepEqual(
+    legacy.words.map((w) => w.word),
+    ["WAGERS", "CHAWERS"],
+  );
+  assert.equal(legacy.points, 8);
+  for (let i = 0; i < 10; i++) assert.deepEqual(replayDaily("4:1268", moves, 2), legacy);
+  assert.equal(
+    replayDaily("5:3456", [{ path: [15, 20, 16, 11, 7, 12, 17, 18], elapsed: 1 }], 2).points,
+    11,
+  );
+  assert.throws(() => replayDaily("4:1268", moves, 3), /Unsupported/);
+  assert.throws(() => replayDaily("4:1268", moves.toReversed(), 2), /move time/);
+  assert.throws(() => replayDaily("4:1268", [{ ...moves[0], elapsed: 120000 }], 2), /Time/);
+});
+
+test("stored puzzle and submission pin the rules across a Ledger restart", () => {
+  for (const version of [1, 2]) {
+    const db = new DatabaseSync(":memory:");
+    const send = ledger(db);
+    if (version === 1) {
+      db.prepare("INSERT INTO puzzles VALUES(?,?,?)").run(
+        day,
+        JSON.stringify(dailyBoard("4:1268", 2)),
+        JSON.stringify(send(a, { type: "today" }).settings),
+      );
+    }
+    const { starts, ends, settings } = send(a, start);
+    assert.equal(settings.seed, undefined);
+    const { board } = send(a, sync, starts);
+    const [[word, path]] = [...solve(board)];
+    send(a, { type: "word", path }, starts);
+    const resume = ledger(db);
+    const row = db.prepare("SELECT * FROM runs").get();
+    const puzzle = db.prepare("SELECT * FROM puzzles").get();
+    assert.equal(row.rulesetVersion, version);
+    const seed = JSON.parse(puzzle.rules).seed ?? puzzle.board;
+    const inputs = JSON.parse(row.detail).map(({ path, at }) => ({
+      path,
+      elapsed: at - row.starts,
+    }));
+    assert.equal(replayDaily(seed, inputs, row.rulesetVersion).points, score(word));
+    assert.throws(() => resume(a, { ...finish, rulesetVersion: 9 }, starts + 1), /Wrong Daily/);
+    assert.throws(() => resume(a, { ...finish, score: 10000 }, starts + 1), /Score/);
+    assert.equal(resume(a, { type: "leaders" }, ends - 1).total, 0);
+    assert.equal(resume(a, { type: "leaders" }, ends).leaders[0].points, score(word));
+    db.close();
+  }
+});
+
+test("Tear: Daily moves, spoof attempts and early finishes preserve exactly the accepted score", () => {
+  const commands = gen.array(gen.constantFrom("play", "spoof", "resume", "finish", "replay"), {
+    minLength: 1,
+    maxLength: 12,
+  });
+  const model = property(commands, (history) => {
+    const db = new DatabaseSync(":memory:");
+    try {
+      const send = ledger(db);
+      const board = dailyBoard("4:1268", 2);
+      const rules = { ...send(a, { type: "today" }).settings, seed: "4:1268", rulesetVersion: 2 };
+      db.prepare("INSERT INTO puzzles VALUES(?,?,?)").run(
+        day,
+        JSON.stringify(board),
+        JSON.stringify(rules),
+      );
+      const { starts, ends } = send(a, start);
+      const choices = [...solve(board)];
+      let count = 0,
+        points = 0,
+        done = false;
+      for (const [i, action] of history.entries()) {
+        const at = starts + i;
+        if (action === "spoof") {
+          assert.throws(() => send(a, { ...finish, points: points + 1 }, at), /Score/);
+        } else if (action === "finish") {
+          send(a, { ...finish, points }, at);
+          done = true;
+        } else if (action === "play" || action === "replay") {
+          const duplicate = action === "replay" && count > 0;
+          const [word, path] = choices[duplicate ? 0 : count];
+          const move = () => send(a, { type: "word", path }, at);
+          if (done || duplicate) assert.throws(move, /Time|Already/);
+          else {
+            move();
+            points += score(word);
+            count++;
+          }
+        }
+        const state = send(a, sync, at);
+        assert.equal(state.players[0].points, points);
+        assert.equal(state.words.length, count);
+        assert.equal(send(a, { type: "leaders" }, at).total, Number(done));
+      }
+      assert.equal(send(a, { type: "leaders" }, ends).leaders[0].points, points);
+    } finally {
+      db.close();
+    }
+  });
+  model.check({
+    name: "daily-ranked-replay",
+    seed: 20261220,
+    maxRuns: 100,
+    failureDir: "test-results/tear",
+  });
+});
+
+test("upgrading an active pre-version Daily preserves moves and never trusts cached totals", () => {
+  const db = new DatabaseSync(":memory:");
+  const send = ledger(db);
+  const settings = send(a, { type: "today" }).settings;
+  const board = dailyBoard("4:1268", 2);
+  db.prepare("INSERT INTO puzzles VALUES(?,?,?)").run(
+    day,
+    JSON.stringify(board),
+    JSON.stringify(settings),
+  );
+  const { starts } = send(a, start);
+  const path = [6, 1, 2, 5, 9, 13];
+  send(a, { type: "word", path }, starts);
+  // Recreate the pre-upgrade schema and a stale aggregate in an isolated fixture.
+  db.exec("ALTER TABLE runs DROP COLUMN rulesetVersion; UPDATE runs SET points=9999");
+  const resume = ledger(db);
+  const result = resume(a, finish, starts + 50);
+  assert.equal(result.rulesetVersion, 1);
+  assert.equal(result.words[0].word, "WAGERS");
+  assert.equal(result.players[0].points, 3);
+  assert.equal(resume(a, { type: "leaders" }, starts + 51).leaders[0].points, 3);
   db.close();
 });

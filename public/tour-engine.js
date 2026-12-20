@@ -275,11 +275,17 @@ function refresh(s, redraw = false) {
   }
 }
 // Any new word to trace, wilds included. A word a headliner cancels still takes a turn.
-export function playable(s) {
+export function playable(s, familiarOnly = false) {
   let ok = false;
-  paths(letters(s), 3, (_, path) => (ok = Boolean(preview(s, path))));
+  paths(letters(s), 3, (_, path) => {
+    const move = preview(s, path);
+    return (ok = Boolean(move && (!familiarOnly || common(move.word))));
+  });
   return ok;
 }
+// On Scorched Earth, even a legal but obscure-only board can feel stranded.
+// Check the actual resolved word: a wild can favor a less familiar spelling.
+const ready = (s) => playable(s, s.boss === 3);
 // Redraw the open slots. Try a few seeded rolls so a shake never deals a dead board.
 function redeal(s, slots, key) {
   const { board, reserve } = s;
@@ -296,13 +302,13 @@ function redeal(s, slots, key) {
       slots.includes(i) ? { ...draw(s, pool.shift()), cover: t.cover } : t,
     );
     s.reserve = shuffle(pool, roll);
-    if (playable(s)) return;
+    if (ready(s)) return;
   }
 }
 // A board with no word left would strand the gig, and saving shakes shouldn't make it worse.
 // The stage crew sweeps away the ash and reshuffles every tile, free.
 function sweep(s) {
-  if (s.phase !== "play" || playable(s)) return false;
+  if (s.phase !== "play" || ready(s)) return false;
   for (const t of s.board) delete t.burn;
   redeal(
     s,
@@ -312,12 +318,17 @@ function sweep(s) {
   s.last = null;
   s.pins = [];
   s.swept = s.words.length;
-  refresh(s, true);
-  // Practically unreachable. Ending the gig still beats a board nobody can play.
-  if (!playable(s)) {
-    finalizeTourStats(s);
-    s.phase = "over";
+  if (!ready(s)) {
+    // Even eight deals can fail with a hostile bag. At most four words have
+    // been played, so one of these five is fresh. Reprint only for this gig.
+    const word = ["BAND", "SONG", "STAR", "SHOW", "CATS"].find((w) => !s.words.includes(w));
+    for (let i = 0; i < word.length; i++) {
+      const t = s.board[i];
+      s.overlays[t.id] = { letter: word[i], mod: null };
+      s.board[i] = draw(s, t.id);
+    }
   }
+  refresh(s, true);
   return true;
 }
 function logAction(s, entry) {
@@ -416,6 +427,9 @@ function candidates(pattern) {
   return pools.get(pattern.length).filter((w) => re.test(w));
 }
 const cap = (n) => Math.min(999999999999, Math.round(n));
+// Limit the whole stack, not just the bounty step: later bandmates can
+// multiply it again. Keep room for early high rolls and scale into Encore.
+export const wordLimit = (s) => cap(Math.max(10000, 4 * s.goal));
 const nextPower = (mate) => Math.min(pyroCap, mate.power + 1);
 const value = (l) =>
   l === "ING" ? 14 : l.length === 2 ? 10 : /[KJXQZ]/.test(l) ? 12 : /[AEIOUNRTLS]/.test(l) ? 4 : 7;
@@ -541,10 +555,13 @@ function score(s, path, word) {
       }
       case 7:
         if (bounty) {
-          m *= 3.5;
-          cash += 4;
-          detail.xm = 3.5;
-          detail.dc = 4;
+          const copied = s.band[j].id === 8;
+          detail.xm = copied ? 1.5 : 3.5;
+          m *= detail.xm;
+          if (!copied) {
+            cash += 4;
+            detail.dc = 4;
+          }
         }
         break;
       case 9: {
@@ -576,6 +593,9 @@ function score(s, path, word) {
     m /= 2;
     add(bosses[s.boss].name, { kind: "boss", boss: s.boss, xm: 0.5 });
   }
+  const total = Math.min(cap(p * m), wordLimit(s));
+  if (Math.round(p * m) > total)
+    steps.push({ kind: "limit", label: "Gig limit", p: total, m: 1 });
   return {
     word,
     steps,
@@ -584,7 +604,7 @@ function score(s, path, word) {
     cash,
     power,
     pyro,
-    total: cap(p * m),
+    total,
   };
 }
 export function estimateTier(s, length, finishMod = "") {
@@ -643,7 +663,7 @@ export function estimateTier(s, length, finishMod = "") {
     tilePts: length * avgTile,
     estP: Math.round(p),
     estM: Math.round(m * 100) / 100,
-    estTotal: cap(p * m),
+    estTotal: Math.min(cap(p * m), wordLimit(s)),
     baseTotal: cap(base.p * base.m),
     notes,
   };

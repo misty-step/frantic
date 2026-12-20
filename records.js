@@ -1,7 +1,8 @@
 import { calendar } from "./calendar.js";
 import { initFriends, friends, signedIn, friendLink, inviter } from "./friends.js";
-import { check, defaults, submit } from "./public/round.js";
-import { makeBoard, solve } from "./public/rules.js";
+import { check, defaults } from "./public/round.js";
+import { dailyBoard, dailyVersion, replayDaily } from "./daily-replay.js";
+import { solve } from "./public/rules.js";
 import { validLook } from "./public/stickers.js";
 import { catNames } from "./public/capacity.js";
 import { parseCode, tourCode } from "./public/tour-code.js";
@@ -144,6 +145,8 @@ export function initialize(sql) {
       UNIQUE(owner,token,snapshot)
     );
   `);
+  if (![...sql.exec("PRAGMA table_info(runs)")].some((c) => c.name === "rulesetVersion"))
+    sql.exec("ALTER TABLE runs ADD COLUMN rulesetVersion INTEGER NOT NULL DEFAULT 1");
 }
 
 // All reads and writes for one command are synchronous in a storage transaction.
@@ -539,7 +542,12 @@ export function records(sql, owner, cmd, now) {
     };
   }
   let puzzle = one("SELECT * FROM puzzles WHERE day=?", day);
-  const settings = puzzle ? JSON.parse(puzzle.rules) : dailyRules(day);
+  // Do not expose the seed in preview or countdown settings.
+  let {
+    seed,
+    rulesetVersion = 1,
+    ...settings
+  } = puzzle ? JSON.parse(puzzle.rules) : dailyRules(day);
   if (type === "today") {
     check(day === today);
     return {
@@ -558,19 +566,22 @@ export function records(sql, owner, cmd, now) {
     check(cmd.day === today, "The day changed. Open today’s puzzle to start.");
     if (!puzzle) {
       // Freeze the board and rules together, including across deployments.
+      seed = settings.size + ":" + crypto.getRandomValues(new Uint32Array(1))[0];
+      rulesetVersion = dailyVersion;
       puzzle = {
-        board: JSON.stringify(makeBoard(settings.size, settings.min)),
-        rules: JSON.stringify(settings),
+        board: JSON.stringify(dailyBoard(seed, rulesetVersion)),
+        rules: JSON.stringify({ ...settings, seed, rulesetVersion }),
       };
       sql.exec("INSERT INTO puzzles VALUES(?,?,?)", day, puzzle.board, puzzle.rules);
     }
     const starts = now + 3000;
     sql.exec(
-      "INSERT INTO runs(owner,kind,token,starts,ends,detail) VALUES(?,'daily',?,?,?,'[]')",
+      "INSERT INTO runs(owner,kind,token,starts,ends,detail,rulesetVersion) VALUES(?,'daily',?,?,?,'[]',?)",
       owner,
       day,
       starts,
       starts + settings.seconds * 1000,
+      rulesetVersion,
     );
     run = attempt();
     if (one("SELECT 1 FROM peers WHERE player=? LIMIT 1", owner))
@@ -610,45 +621,61 @@ export function records(sql, owner, cmd, now) {
     return { id, ...(token ? { social: true } : {}) };
   }
   const board = JSON.parse(puzzle.board);
-  const words = JSON.parse(run.detail);
-  if (type === "word") {
-    const word = submit(
-      {
-        starts: run.starts,
-        ends: run.ends,
-        phase: "playing",
-        words,
-        board,
-        settings,
-        gold: -1,
-        bountyWord: "",
+  let words = JSON.parse(run.detail);
+  if (type === "word" || type === "finish") {
+    // Replay every prefix before writing it: expiry publishes the last prefix
+    // without requiring a final client message, alarm or leaderboard scan.
+    check(run.rulesetVersion === rulesetVersion, "Daily rules changed.");
+    check(
+      cmd.rulesetVersion === undefined || cmd.rulesetVersion === rulesetVersion,
+      "Wrong Daily rules.",
+    );
+    const inputs = words.map(({ path, at }) => ({ path, elapsed: at - run.starts }));
+    if (type === "word") {
+      check(!complete(), "Time’s up!");
+      check(now >= run.starts, "Wait for the start.");
+      inputs.push({ path: cmd.path, elapsed: now - run.starts });
+    }
+    const result = replayDaily(seed ?? puzzle.board, inputs, run.rulesetVersion);
+    check(JSON.stringify(result.board) === puzzle.board, "Daily board does not match.");
+    for (const key of ["score", "points", "total"])
+      check(
+        !Object.hasOwn(cmd, key) || cmd[key] === result.points,
+        "Score does not match your words.",
+      );
+    if (!complete()) {
+      check(now >= run.starts, "Wait for the start.");
+      words = result.words.map(({ elapsed, ...entry }) => ({
+        ...entry,
+        at: run.starts + elapsed,
+        seat: 0,
+        clash: false,
+        golden: false,
+        bounty: false,
         quaked: false,
-      },
-      0,
-      cmd.path,
-      now,
-    );
-    run.points += word.points;
-    run.count++;
-    const longest = Math.max(run.longest, word.word.length);
-    sql.exec(
-      "UPDATE runs SET points=?,count=?,longest=?,detail=? WHERE id=?",
-      run.points,
-      run.count,
-      longest,
-      JSON.stringify(words),
-      run.id,
-    );
-  } else if (type === "finish" && !complete()) {
-    check(now >= run.starts, "Wait for the start.");
-    run.ends = now;
-    sql.exec("UPDATE runs SET ends=? WHERE id=?", now, run.id);
-    sql.exec("UPDATE finishes SET due=? WHERE run=?", now, run.id);
-  } else check(["sync", "start", "finish"].includes(type), "Unknown puzzle command.");
+      }));
+      run.points = result.points;
+      run.count = words.length;
+      if (type === "finish") {
+        run.ends = now;
+        sql.exec("UPDATE finishes SET due=? WHERE run=?", now, run.id);
+      }
+      sql.exec(
+        "UPDATE runs SET points=?,count=?,longest=?,detail=?,ends=? WHERE id=?",
+        run.points,
+        run.count,
+        result.longest,
+        JSON.stringify(words),
+        run.ends,
+        run.id,
+      );
+    }
+  } else check(["sync", "start"].includes(type), "Unknown puzzle command.");
 
   const visible = now >= run.starts ? board : [];
   return {
     kind: "daily",
+    rulesetVersion: run.rulesetVersion,
     day,
     now,
     starts: run.starts,

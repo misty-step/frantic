@@ -128,18 +128,18 @@ export function quake(board) {
   return result;
 }
 
-function roll(size) {
+function roll(size, random) {
   // Draw without replacement so vowel counts stay balanced and the rarest
   // letters never double up. Q shares its tile with U.
   const vowels = [..."AAAAAAEEEEEEEEIIIIIOOOOOUU"];
   const consonants = [..."BBCCCDDDDFFGGGHHHJKLLLLMMNNNNNPPQRRRRRRSSSSSSTTTTTTVWWXYYZ"];
   const count = size * size;
-  const vowelCount = Math.floor(count * 0.4 + Math.random() * 2 - 0.5);
+  const vowelCount = Math.floor(count * 0.4 + random() * 2 - 0.5);
   const tiles = [];
   for (let i = 0; i < count; i++) {
     const bag = i < vowelCount ? vowels : consonants;
-    const [letter] = bag.splice(Math.floor(Math.random() * bag.length), 1);
-    const slot = Math.floor(Math.random() * (i + 1));
+    const [letter] = bag.splice(Math.floor(random() * bag.length), 1);
+    const slot = Math.floor(random() * (i + 1));
     tiles[i] = tiles[slot];
     tiles[slot] = letter === "Q" ? "QU" : letter;
   }
@@ -154,14 +154,14 @@ const targets = {
   6: [72, 72, 48, 24],
 };
 
-export function makeBoard(size = 4, min = 3) {
+export function makeBoard(size = 4, min = 3, random = Math.random) {
   const target = targets[size]?.[min - 3];
   if (!Number.isInteger(size) || !Number.isInteger(min) || !target)
     throw new RangeError("Choose a board size of 4–6 and a minimum of 3–6 letters.");
   let best,
     high = -1;
   for (let attempt = 0; attempt < 10; attempt++) {
-    const board = roll(size);
+    const board = roll(size, random);
     const familiar = new Set();
     let stretch = false;
     search(board, min, (word, path, tier) => {
@@ -181,9 +181,9 @@ export function makeBoard(size = 4, min = 3) {
   // Each of these two-row patches has at least six familiar long words
   // on its own. Vary the pattern and location on unusually barren rolls.
   const patches = ["CPSDARET", "LCEDNART", "DELPTNIS", "HRNSTODE", "PATSRLEE"];
-  const patch = patches[Math.floor(Math.random() * patches.length)];
+  const patch = patches[Math.floor(random() * patches.length)];
   const start =
-    Math.floor(Math.random() * (size - 1)) * size + Math.floor(Math.random() * (size - 3));
+    Math.floor(random() * (size - 1)) * size + Math.floor(random() * (size - 3));
   best.splice(start, 4, ...patch.slice(0, 4));
   best.splice(start + size, 4, ...patch.slice(4));
   return best;

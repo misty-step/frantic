@@ -4,6 +4,7 @@
 //   node scripts/tour-audit.mjs [--seeds 500] [--cities 8] [--shakes steady|early]
 //     [--vocab common|all] [--size 4] [--remix] [--json out.json]
 //     [--taste 8,7]   chase those cats first (8 Copycat, 7 Bounty Cat, 11 Quake Cat, 9 Pyro Cat)
+//   node scripts/tour-audit.mjs --policy greedy|synergy|burner|casual [--samples file.json]
 //   node scripts/tour-audit.mjs --lab [--seeds 200]   one band at a time on identical gigs
 // Exits 1 if any gig softlocks: no playable word, no shake and no Cutout that helps,
 // yet the gig neither continues nor ends.
@@ -20,6 +21,7 @@ import {
   move,
   next,
   play,
+  preview,
   reroll,
   run,
   sell,
@@ -31,10 +33,19 @@ import { moves } from "./tour-cli.mjs";
 const argv = process.argv.slice(2);
 const opt = (name, fallback) =>
   argv.includes("--" + name) ? argv[argv.indexOf("--" + name) + 1] : fallback;
+const policy = opt("policy", "audit");
+const priorities = {
+  greedy: [],
+  synergy: [7, 8, 6, 0, 11, 5],
+  burner: [11, 9, 8],
+  casual: [2, 1],
+  audit: opt("taste", "").split(",").filter(Boolean).map(Number),
+};
+if (!Object.hasOwn(priorities, policy)) throw Error("Unknown Tour policy");
 const N = +opt("seeds", 500),
   CITIES = +opt("cities", 8),
   SHAKES = opt("shakes", "steady"),
-  VOCAB = opt("vocab", "common"),
+  VOCAB = opt("vocab", ["greedy", "synergy"].includes(policy) ? "all" : "common"),
   setup = { size: +opt("size", 4), remix: argv.includes("--remix") };
 
 const hash = (text) => createHash("sha256").update(text).digest();
@@ -106,11 +117,15 @@ function shop(s, taste, lengths) {
         buy(s, i);
       if (item.type === "cut" && !item.sold && !s.pocket.length && s.cash - item.cost >= reserve)
         buy(s, i);
-      if (item.type === "pack" && !item.sold && s.cash - 4 >= reserve + 8) buy(s, i, 0);
+      if (item.type === "pack" && !item.sold && s.cash - 4 >= reserve + 8) {
+        const glass = item.choices.findIndex((t) => t.mod === "glass");
+        buy(s, i, policy === "synergy" && glass >= 0 ? glass : 0);
+      }
     });
     const wanted =
       s.band.length < 5 || taste.slice(0, 2).some((id) => !s.band.some((c) => c.id === id));
-    if (!wanted || s.cash - (4 + s.shop.rolls) < reserve + 6 || !reroll(s)) break;
+    if (policy === "casual" || !wanted || s.cash - (4 + s.shop.rolls) < reserve + 6 || !reroll(s))
+      break;
   }
   arrange(s);
 }
@@ -121,6 +136,8 @@ const softlocks = [],
   runs = [];
 function gig(s, line) {
   while (s.phase === "play") {
+    // Spend all three even if the opening board is excellent. No pins or take-backs.
+    if (policy === "burner" && s.shakes && shake(s)) continue;
     const list = options(s);
     if (!list.length) {
       if (s.shakes && shake(s)) {
@@ -134,10 +151,9 @@ function gig(s, line) {
         continue;
       }
       // Only the full lexicon proves nothing is playable. A common-word miss isn't a softlock.
-      if (VOCAB !== "all" && moves(s).length) {
-        play(s, moves(s)[0].path);
-        continue;
-      }
+      if (VOCAB !== "all") list.push(...moves(s));
+    }
+    if (!list.length) {
       softlocks.push({
         seed: s.seed,
         city: s.city,
@@ -151,16 +167,44 @@ function gig(s, line) {
       s.phase = "over";
       break;
     }
-    const best = list[0],
-      need = s.goal - s.score,
+    const need = s.goal - s.score,
       left = 5 - s.words.length;
+    let best = list[0];
+    if (policy === "synergy") {
+      // Cash a high-value mark before it can move; keep searching if behind pace.
+      const bounty = list.find((r) => r.bounty);
+      if (bounty && bounty.total >= best.total / 2) best = bounty;
+    } else if (policy === "casual") {
+      // Try short familiar words first, stretching to longer spellings if behind pace.
+      const short = list.filter((r) => r.word.length <= 5 && r.total);
+      if (short.length && (s.words.length < 2 || short[0].total >= need / left)) best = short[0];
+    }
     const early = SHAKES === "early" && s.shakes && !s.words.length;
-    if (best.total < need && s.shakes && (early || best.total < need / left)) {
+    if (
+      policy !== "casual" &&
+      best.total < need &&
+      s.shakes &&
+      (early || best.total < need / left)
+    ) {
       if (s.hunt) s.pins = [s.hunt.i];
       if (shake(s)) continue;
     }
     line.top = Math.max(line.top ?? 0, best.total);
-    play(s, best.path);
+    if (line.pair && best.bounty) {
+      // Marginal power on this identical board, word and path vs Bounty alone.
+      const solo = preview({ ...s, band: s.band.filter((cat) => cat.id !== 8) }, best.path);
+      line.hit = best.total;
+      line.lift = best.total / solo.total;
+    }
+    const result = play(s, best.path);
+    if (!result || result.total !== best.total)
+      throw Error("Preview disagrees with play: " + s.seed);
+    if (result.swept) line.rescues++;
+  }
+  // An engine ending a dead gig before turn five is not a successful rescue.
+  if (!line.softlock && s.phase === "over" && s.words.length < 5) {
+    line.softlock = true;
+    softlocks.push({ seed: s.seed, city: s.city, gig: s.gig, words: s.words.length });
   }
 }
 
@@ -243,7 +287,7 @@ for (const seed of seeds) {
     [taste[i], taste[j]] = [taste[j], taste[i]];
   }
   // --taste 8,7 chases a build: those cats first, in that order, then the seeded taste.
-  const chase = opt("taste", "").split(",").filter(Boolean).map(Number);
+  const chase = priorities[policy];
   taste.sort((a, b) => (chase.indexOf(a) + 1 || 99) - (chase.indexOf(b) + 1 || 99));
   const lengths = [0, 0, 0, 0, 0],
     owned = new Set(),
@@ -257,6 +301,8 @@ for (const seed of seeds) {
       goal: s.goal,
       band: s.band.map((c) => c.id),
       offered: [],
+      pair: s.band.some((cat, i) => cat.id === 8 && s.band[i + 1]?.id === 7),
+      rescues: 0,
     };
     gig(s, line);
     for (const w of s.words) lengths[Math.min(7, w.length) - 3]++;
@@ -289,6 +335,12 @@ for (const seed of seeds) {
     owned: [...owned],
   });
   runs.push(r);
+}
+
+if (argv.includes("--samples")) {
+  writeFileSync(opt("samples"), JSON.stringify(gigLog));
+  if (softlocks.length) console.error("Stranded gig:", softlocks[0]);
+  process.exit(softlocks.length ? 1 : 0);
 }
 
 // Reporting
@@ -388,9 +440,10 @@ const report = {
   setup: {
     seeds: seeds.length,
     cities: CITIES,
-    shakes: SHAKES,
+    policy,
+    shakes: policy === "burner" ? "burn all" : policy === "casual" ? "dry only" : SHAKES,
     vocab: VOCAB,
-    taste: opt("taste", "seeded"),
+    taste: priorities[policy].join(",") || "seeded",
     ...setup,
   },
   runs: {

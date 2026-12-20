@@ -5,6 +5,8 @@ import { initialize, records } from "../records.js";
 import { initIdentity } from "../identity.js";
 import { initReminders, reminder, deliver, schedule } from "../reminders.js";
 import { compareScores } from "../score-push.js";
+import { dailyBoard } from "../daily-replay.js";
+import { solve, score } from "../public/rules.js";
 import { calendar } from "../calendar.js";
 
 const a = "a123456789",
@@ -55,8 +57,19 @@ function setup() {
     return id;
   }
   const play = (player, points, end) => {
-    send(player, "start", { day });
-    sql.exec("UPDATE runs SET points=? WHERE owner=?", points, player);
+    // Build actual one-point moves. Finishing now replays the ledger, so
+    // directly setting points would test an invalid submission.
+    const board = dailyBoard("4:1268", 2);
+    sql.exec(
+      "INSERT OR IGNORE INTO puzzles VALUES(?,?,?)",
+      day,
+      JSON.stringify(board),
+      JSON.stringify(send(player, "today").settings),
+    );
+    const { starts } = send(player, "start", { day });
+    const moves = [...solve(board)].filter(([word]) => score(word) === 1);
+    assert.ok(moves.length >= points);
+    for (const [, path] of moves.slice(0, points)) send(player, "word", { day, path }, starts);
     if (end) send(player, "finish", { day }, now + end);
   };
   return { db, sql, send, link, rename, play };

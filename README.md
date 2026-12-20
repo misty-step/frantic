@@ -66,7 +66,15 @@ node scripts/friends.mjs http://localhost:8787
 node scripts/invites.mjs http://localhost:8787
 ```
 
+### Daily replay
+
+The ledger assigns one server-only seed and ruleset per date at the first start. The client sends tile paths, never a trusted total. Every accepted path triggers a full replay before the score can be stored, including the last move before a timeout. Early finish replays again. A mismatched score or version returns a conflict without consuming a move or ending the run.
+
+`replayDaily(seed, inputs, rulesetVersion)` in `daily-replay.js` takes ordered `{path, elapsed}` entries (milliseconds from the server start) and returns the board, verified words, longest length and points. Version 1 uses the stored board JSON as its seed. Version 2 uses the puzzle’s saved size and random draw seed. Keep prior deals, scoring and dictionary available when adding a ruleset. Historical scores and published cards are not rewritten.
+
 ### Tour balance
+
+Run `node scripts/tour-balance.mjs` to check all four bots, or add `--compare` with the v1.5.0 tag available to reproduce the [before/after report](docs/balance-report.md). The suite tests 250 Tours per strategy, including spending every shake before playing, and fails on stranded gigs or runaway copied bounties.
 
 `node scripts/tour-cli.mjs new [CODE]` starts a headless Tour in `tour-run.json`. Then run `words`, `play WORD`, `shake 0,5`, `buy 0`, `move 1 -1`, `next` or `bill`, or pipe one command per line after `-`. Each reply prints the board, band, Merch Table, exact word scores and upcoming headliners, so a person or a reasoning agent can play a whole tour from a terminal. `node scripts/tour-audit.mjs` plays 500 seeded tours, prints the target curve, headliner, cat and pairing tables and exits with an error on any stranded gig. Add `--lab` to measure each cat on identical gigs. The findings are in [the balance audit](docs/tour-balance-audit.md). Blind playtest personas for Overmind Simulacra live in `.overmind/personas`.
 

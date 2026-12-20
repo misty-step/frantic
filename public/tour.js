@@ -299,7 +299,7 @@ function help() {
     `<p>Swipe a word or tap letters and hit Play. Beat the target in five different words. Take all the time you need.</p>
  <p><b>Keyboard</b> · Move with the arrows, pick a tile with Space and play with Enter. Backspace retraces a step.</p>
  <p><b>Pin & shake</b> keeps up to four tiles and draws a new board. Three shakes per gig. Tap Bag to see what’s waiting.</p>
- <p><b>Build your band.</b> Start Opening Gig solo, then hire your first bandmate at the Merch Table. Longer words start stronger. Add tile points, then trigger cats from left to right. Drag cats into order, or tap any portrait to inspect, flip through cats, move, or sell.</p>
+ <p><b>Build your band.</b> Start Opening Gig solo, then hire your first bandmate at the Merch Table. Longer words start stronger. Add tile points, then trigger cats from left to right. Drag cats into order, or tap any portrait to inspect, move or sell. A word can earn up to four times the gig target or 10,000 points, whichever is higher.</p>
  ${tiersSummary()}
  <p><b>Headliners</b> · Gig 3 in each city has a special rule. Each of the eight headliners gets one show before anyone repeats. Watch for the gold ticket.</p>
  <p>Unused words pay $1 each. Save $5 to earn $1 interest, up to $5. Buy upgrades between gigs. Clear three gigs in each city to reach Brooklyn and unlock Encore.</p>
@@ -667,13 +667,14 @@ function wordCounter() {
 }
 function gig() {
   const boss = bosses[s.boss];
+  const fireAhead = !boss && headliner(s.seed, s.city) === 3;
   return `<div class="tour-gig">
  <div class="tour-desk">
  <div class="venue" style="--city:${cityInk(s.city)}"><div><small>${city(s)} · Gig ${s.gig}/3</small><h1>${place(s)}</h1></div>
  ${cityScene()}
  <div class="gig-total"><b>${num(s.score)}</b><small>of ${num(s.goal)} pts</small></div>
  <div class="gig-meter"><i style="width:${Math.min(100, (100 * s.score) / s.goal)}%"></i></div></div>
- ${boss ? liveTicket(boss) : ""}
+ ${boss ? liveTicket(boss) : fireAhead ? liveTicket(bosses[3], true) : ""}
  <div class="band-desk"><div class="tour-label">${s.band.length ? `Your band ${icon("arrow", 16)}` : "Empty band · Solo gig"} <div class="eq" aria-hidden="true">${"<i></i>".repeat(7)}</div> <b>$${s.cash}</b></div>${band()}</div>
  <div class="tour-wide"><h2>Set list</h2><div class="played-words">${s.words.map((w, i) => `<b>${i + 1} &nbsp; ${w}</b>`).join("") || "<p>Five words. Three shakes. No clock.</p>"}</div>
  ${route()}${codeButton(s)}</div></div>
@@ -755,7 +756,7 @@ function prompt() {
   if (mode === "pin") return status("Pin up to 4", s.pins.length + " / 4");
   if (mode === "cut")
     return status(cutouts[s.pocket[cutIndex]].name, "Pick tile " + (slots.length + 1));
-  if (s.swept === s.words.length) return status("Stage crew swept", "No words left · free");
+  if (s.swept === s.words.length) return status("Free reshuffle", s.boss === 3 ? "Ash cleared" : "Fresh tiles");
   if (s.last && !s.lastScore && bosses[s.boss])
     return status("<del>" + s.last + "</del>", bosses[s.boss].name + " · 0 pts");
   status(s.last || "Trace a word", s.last ? "+ " + num(s.lastScore) : "3+ letters");
@@ -1387,12 +1388,12 @@ function renderPlay() {
   arrangeBand();
   wire();
 }
-function liveTicket(boss) {
-  const label = s.boss === 4 ? `See ${s.marks.length} claims` : "Headliner";
+function liveTicket(boss, upcoming = false) {
+  const label = upcoming ? "Gig 3 ahead" : s.boss === 4 ? `See ${s.marks.length} claims` : "Headliner";
   return actionBtn(
     "boss",
-    badge(s.boss) +
-      `<span><span class="billing"><b>${boss.name}</b><small>${label} ${icon("chevron", 12)}</small></span>${boss.hint}</span>`,
+    badge(upcoming ? 3 : s.boss) +
+      `<span><span class="billing"><b>${boss.name}</b><small>${label} ${icon("chevron", 12)}</small></span>${upcoming ? "In gig 3, each word burns its first and last tiles." : boss.hint}</span>`,
     "gig-boss live",
   );
 }
@@ -1657,10 +1658,11 @@ export async function action(id, button, home) {
     return render();
   }
   if (a === "boss") {
-    const foe = bosses[s.boss];
+    const id = s.boss < 0 ? 3 : s.boss;
+    const foe = bosses[id];
     return popup(
-      foe.name,
-      `<div class="gig-boss">${badge(s.boss)}<div>${foe.desc}</div></div>` +
+      s.boss < 0 ? "Gig 3 · " + foe.name : foe.name,
+      `<div class="gig-boss">${badge(id)}<div>${foe.desc}</div></div>` +
         (s.marks.length
           ? `<div class="claims"><h3>Claimed words</h3>${s.marks.map((w) => `<del>${w}</del>`).join(" ")}</div>`
           : "") +

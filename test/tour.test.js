@@ -608,3 +608,79 @@ test("Chain Cat keeps accumulated stacks when a word breaks the chain and resets
   next(s);
   assert.equal(s.chain, 0);
 });
+
+test("Copycat boosts the marked word without copying Bounty Cat’s cash or repeating the claim", () => {
+  const s = stage(8, 7);
+  s.hunt = { length: 4, i: 5 };
+  const base = preview(stage(), loop).total;
+  const r = play(s, loop);
+  assert.equal(r.total, Math.round(base * 3.5 * 1.5));
+  assert.deepEqual(r.steps.slice(-2).map((step) => [step.xm, step.dc]), [
+    [1.5, undefined],
+    [3.5, 4],
+  ]);
+  assert.equal(s.cash, 10);
+  assert(s.claimed && !s.hunt);
+  assert.equal(play(s, [8, 9, 10, 11]).cash, 0);
+});
+
+test("The M3WJ5X Memphis INSERT stack clears the gig but cannot pay millions", () => {
+  // Recreate the position in docs/tour-balance-evidence/frontier-m3wj5x-replay.txt.
+  const s = stage(0, 9, 8, 7, 11);
+  s.seed = "M3WJ5X";
+  s.city = 5;
+  s.gig = 2;
+  s.goal = target(s.city, s.gig);
+  s.levels = [0, 3, 7, 10, 4];
+  s.shakes = 0;
+  s.band[1].power = 8;
+  s.hunt = { length: 6, i: 12 };
+  const tiles = "N U W A O L R G N TH H P I S ER T".split(" ");
+  s.board.forEach((t, i) => (t.letter = tiles[i]));
+  s.board[2].mod = "lead";
+  for (const i of [8, 9, 14, 15]) s.board[i].mod = "glass";
+  const path = [12, 8, 13, 14, 15];
+  const r = preview(s, path);
+  assert.equal(r.word, "INSERT");
+  assert(r.bounty && r.cash === 4);
+  assert.equal(r.total, 96000);
+  assert.equal(r.steps.at(-1).kind, "limit");
+  assert.equal(preview({ ...s, goal: 400 }, path).total, 10000);
+  assert.equal(play(s, path).total, r.total);
+  assert.equal(s.best, r.total);
+  assert.equal(s.total, r.total);
+  assert.equal(s.phase, "shop");
+});
+
+test("Scorched Earth saves the last turn even with Quake Cat, zero shakes and a barren bag", () => {
+  const s = stage(11);
+  s.boss = 3;
+  s.shakes = 0;
+  s.words = ["BAND", "SONG", "STAR"];
+  s.bag.forEach((t) => (t.letter = "X"));
+  s.board.forEach((t, i) => {
+    t.letter = "SHOWXXXXXXXXAAHX"[i];
+    t.burn = i >= 4 && (i < 12 || i === 15);
+  });
+  const stranded = structuredClone(s);
+  stranded.board[0].burn = stranded.board[3].burn = true;
+  assert(playable(stranded)); // AAH is legal but obscure.
+  assert(!playable(stranded, true));
+  const resumed = JSON.parse(JSON.stringify(s));
+  for (const state of [s, resumed]) {
+    const r = play(state, [0, 1, 2, 3]);
+    assert(r.swept);
+    assert.equal(state.phase, "play");
+    assert.equal(state.shakes, 0);
+    assert.equal(state.words.length, 4);
+    assert(!state.board.some((t) => t.burn));
+    assert(playable(state, true));
+    assert(state.bag.every((t) => t.letter === "X"));
+    conserved(state);
+    const last = play(state, [0, 1, 2, 3]);
+    assert.equal(last.word, "CATS");
+    assert.equal(last.steps.at(-1).xm, 1.6);
+    assert.equal(state.phase, "over");
+  }
+  assert.deepEqual(s, resumed);
+});

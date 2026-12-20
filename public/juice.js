@@ -49,7 +49,7 @@ export function classifyStepImpact(
   );
 
   // Tier 3: Jackpot synergies (e.g. Bounty Cat × Copycat, huge ×Mult procs)
-  if ((synergy && (xm >= 2 || dc > 0)) || xm >= 3) {
+  if ((synergy && (xm >= 2 || dc > 0 || (isCopycat && step.voice === BOUNTY_ID))) || xm >= 3) {
     const callout =
       isCopycat && step.voice === BOUNTY_ID
         ? "COPYCAT × BOUNTY!"

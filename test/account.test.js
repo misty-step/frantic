@@ -7,7 +7,10 @@ import { begin, finish, initIdentity, resolveOwner } from "../identity.js";
 function setup() {
   const db = new DatabaseSync(":memory:");
   const sql = {
-    exec: (query, ...values) => (values.length ? db.prepare(query).all(...values) : db.exec(query)),
+    exec: (query, ...values) =>
+      values.length || query.startsWith("PRAGMA")
+        ? db.prepare(query).all(...values)
+        : db.exec(query),
   };
   initialize(sql);
   initIdentity(sql);

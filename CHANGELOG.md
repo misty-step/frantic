@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.0 — 2026-12-20
+
+- Persist Daily ruleset versions, seed new puzzles server-side and replay timed paths before score writes and early finishes. Retain the original board for legacy attempts.
+- Reduce copied bounties to ×1.5 without duplicate cash and cap a word at the larger of 10,000 points and four gig targets. Keep the combo hitstop.
+- Preview Scorched Earth before the shop, explain the risk on Quake Cat, and guarantee a familiar move with a free reshuffle. Add paired four-policy Tour simulations and a [balance report](docs/balance-report.md).
+
 ## v1.5.0 — 2026-12-20
 
 - Upgrade Frantic's zero-file WebAudio synthesizer (`public/feel.js`, `public/tour-music.js`) with strict first-gesture initialization, remembered master volume control, adaptive combo-pitch escalation, and a toggleable subtle combo beat (`public/app.js`, `public/menu.js`, `public/style.css`).

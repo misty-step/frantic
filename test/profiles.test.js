@@ -22,7 +22,9 @@ function setup() {
   const db = new DatabaseSync(":memory:");
   const sql = {
     exec: (q, ...args) =>
-      args.length || q.startsWith("SELECT") ? db.prepare(q).all(...args) : db.exec(q),
+      args.length || q.startsWith("SELECT") || q.startsWith("PRAGMA")
+        ? db.prepare(q).all(...args)
+        : db.exec(q),
   };
   initialize(sql);
   initIdentity(sql);
