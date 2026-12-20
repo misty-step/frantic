@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseCode, parseTourPath, tourCode, tourPath } from "../public/tour-code.js";
+import {
+  parseCode,
+  parseTourTicketPath,
+  tourCode,
+  tourTicketPath,
+} from "../public/tour-code.js";
 
-test("each Tour setup has one code and a poster that replays it", () => {
-  const stats = { city: 2, best: 123, band: [{ id: 0 }, { id: 1 }, { id: 11 }] };
+test("each Tour setup has one canonical code and verified ticket paths use only 32-hex IDs", () => {
   for (const [size, remix, suffix] of [
     [4, false, ""],
     [4, true, "-4R"],
@@ -16,23 +20,11 @@ test("each Tour setup has one code and a poster that replays it", () => {
     const code = "M8TDFV" + suffix;
     assert.equal(tourCode(setup), code);
     assert.deepEqual(parseCode(code), setup);
-    const path = tourPath({ ...setup, ...stats, word: "SECRET", token: "private" });
-    assert.equal(path, "/tour/M8TDFV-2-123-abl" + suffix);
-    assert.deepEqual(parseTourPath(path), { ...setup, ...stats, isImage: false });
-    assert.deepEqual(parseTourPath(path + ".png"), { ...setup, ...stats, isImage: true });
   }
-});
-
-test("legacy Tour saves and links default to plain 4×4, including an empty band", () => {
-  const run = { seed: "ABCDEF", city: 1, best: 0, band: [] };
-  assert.equal(tourCode(run), run.seed);
-  assert.equal(tourPath(run), "/tour/ABCDEF-1-0-x");
-  assert.deepEqual(parseTourPath(tourPath(run)), {
-    ...run,
-    size: 4,
-    remix: false,
-    isImage: false,
-  });
+  const id = "0123456789abcdef0123456789abcdef";
+  assert.equal(tourTicketPath(id), `/tour/${id}`);
+  assert.deepEqual(parseTourTicketPath(`/tour/${id}`), { id, isImage: false });
+  assert.deepEqual(parseTourTicketPath(`/tour/${id}.png`), { id, isImage: true });
 });
 
 test("Tour codes reject ambiguous characters, unsupported setups and noncanonical forms", () => {
@@ -59,19 +51,18 @@ test("Tour codes reject ambiguous characters, unsupported setups and noncanonica
     assert.throws(() => tourCode({ seed: "ABCDEF", ...invalid }), TypeError);
 });
 
-test("Tour posters reject invalid codes, scores, cities and band lineups", () => {
+test("Tour ticket routes reject spoofable URL stat paths and malformed ticket IDs", () => {
   for (const tail of [
-    "ABIDEF-1-12-a",
-    "ABCDEF-1-12-a-7R",
-    "ABCDEF-1-12-a-4C",
-    "ABCDEF-1-12-a-5R.png.png",
-    "ABCDEF-0-12-a",
-    "ABCDEF-1-01-a",
-    "ABCDEF-1-1000000000000-a",
-    "ABCDEF-1-12-m",
-    "ABCDEF-1-12-abcdef",
-    "ABCDEF-1-12-xa",
-    "ABCDEF-1-12-a-5R/extra",
-  ])
-    assert.equal(parseTourPath("/tour/" + tail), null);
+    "ABCDEF-8-999999-abcde",
+    "ABCDEF-8-999999-abcde.png",
+    "M8TDFV-2-123-abl-5R.png",
+    "0123456789abcdef0123456789abcde", // 31 chars
+    "0123456789abcdef0123456789abcdef0", // 33 chars
+    "0123456789ABCDEF0123456789ABCDEF", // uppercase
+    "0123456789abcdef0123456789abcdef.png.png",
+    "0123456789abcdef0123456789abcdef/extra",
+  ]) {
+    assert.equal(parseTourTicketPath("/tour/" + tail), null);
+  }
+  assert.throws(() => tourTicketPath("ABCDEF-8-999999-abcde"), TypeError);
 });

@@ -4,7 +4,8 @@ import { check, defaults, submit } from "./public/round.js";
 import { makeBoard, solve } from "./public/rules.js";
 import { validLook } from "./public/stickers.js";
 import { catNames } from "./public/capacity.js";
-import { parseCode } from "./public/tour-code.js";
+import { parseCode, tourCode } from "./public/tour-code.js";
+import { verifyTourReplay } from "./public/tour-engine.js";
 import { aggregateStats, bucketForWords, normalizeRun } from "./public/stats.js";
 
 const puzzlePossibleCache = new Map();
@@ -137,6 +138,11 @@ export function initialize(sql) {
     CREATE INDEX IF NOT EXISTS history ON runs(owner,ends DESC,id DESC);
     CREATE TABLE IF NOT EXISTS tickets (run INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, card TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS podium ON runs(kind,token,points DESC,ends);
+    CREATE TABLE IF NOT EXISTS tour_tickets (
+      id TEXT PRIMARY KEY, owner TEXT NOT NULL, token TEXT NOT NULL,
+      snapshot TEXT NOT NULL, card TEXT NOT NULL, created INTEGER NOT NULL,
+      UNIQUE(owner,token,snapshot)
+    );
   `);
 }
 
@@ -194,12 +200,13 @@ export function records(sql, owner, cmd, now) {
         /^[A-Z]{0,26}$/.test(word) &&
         best >= 0 &&
         best <= points &&
-        points <= 999999999999,
+        points <= 999999999999 &&
+        (count > 0 || (points === 0 && best === 0)),
     );
     check(typeof won === "boolean" && (!won || city >= 8));
     const ended = Number.isSafeInteger(cmd.ended) && cmd.ended > 0 ? Math.min(now, cmd.ended) : now;
-    const band = cleanIds(cmd.band, 5, 11);
-    const bestBand = cleanIds(cmd.bestBand, 5, 11);
+    const band = [...new Set(cleanIds(cmd.band, 5, 11))];
+    const bestBand = [...new Set(cleanIds(cmd.bestBand, 5, 11))];
     const hired = cleanIds(cmd.hired, 60, 11);
     const longestWord = cleanWord(cmd.longestWord) || word;
     const lengths = cleanLengths(cmd.lengths);
@@ -227,6 +234,17 @@ export function records(sql, owner, cmd, now) {
       ...(cleanInt(cmd.interest, 1000000) ? { interest: cleanInt(cmd.interest, 1000000) } : {}),
       ...(cleanInt(cmd.shakes, 100000) ? { shakes: cleanInt(cmd.shakes, 100000) } : {}),
     };
+    const detailJson = JSON.stringify({
+      seed,
+      city,
+      gig,
+      word,
+      best,
+      won,
+      size: setup.size,
+      remix: setup.remix,
+      ...extra,
+    });
     sql.exec(
       `INSERT OR IGNORE INTO runs
       (owner,kind,token,starts,ends,points,count,longest,detail) VALUES(?,'tour',?,?,?,?,?,?,?)`,
@@ -237,9 +255,63 @@ export function records(sql, owner, cmd, now) {
       points,
       count,
       Math.max(word.length, longestWord.length),
-      JSON.stringify({ seed, city, gig, word, best, won, size: setup.size, remix: setup.remix, ...extra }),
+      detailJson,
     );
     return { saved: true };
+  }
+  if (type === "share" && cmd.kind === "tour") {
+    const token = cmd.token;
+    check(typeof token === "string" && /^[a-f0-9-]{36}$/.test(token), "Could not verify this tour.");
+    // Never mint a Tour share card from client-claimed scores or unverified record rows.
+    // Always replay the deterministic action log from the canonical seed on the server.
+    const verified = verifyTourReplay(cmd.seed, cmd.log);
+    check(verified, "Could not verify this tour.");
+    sql.exec("INSERT OR IGNORE INTO accounts VALUES (?)", owner);
+    const won =
+      verified.city > 8 ||
+      (verified.city === 8 && verified.gig === 3 && verified.score >= verified.goal);
+    const card = {
+      kind: "tour",
+      seed: tourCode(verified),
+      size: verified.size,
+      remix: verified.remix,
+      city: verified.city,
+      gig: verified.gig,
+      points: verified.total,
+      best: verified.best,
+      count: verified.count,
+      band: verified.band.map((c) => c.id),
+      won,
+      day: date(now),
+    };
+    const snapshot = [
+      card.seed,
+      card.city,
+      card.gig,
+      card.points,
+      card.best,
+      card.count,
+      card.band.join(","),
+      Number(card.won),
+    ].join("|");
+    const existing = one(
+      "SELECT id,card FROM tour_tickets WHERE owner=? AND token=? AND snapshot=?",
+      owner,
+      token,
+      snapshot,
+    );
+    if (existing) return { id: existing.id, card: JSON.parse(existing.card) };
+    const id = crypto.randomUUID().replaceAll("-", "");
+    sql.exec(
+      "INSERT INTO tour_tickets(id,owner,token,snapshot,card,created) VALUES(?,?,?,?,?,?)",
+      id,
+      owner,
+      token,
+      snapshot,
+      JSON.stringify(card),
+      now,
+    );
+    return { id, card };
   }
   if (type === "record") {
     const {

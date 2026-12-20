@@ -1,5 +1,5 @@
 import { common, pathWord, paths, quake, solve, valid } from "./rules.js";
-import { seedPattern } from "./tour-code.js";
+import { parseCode, seedPattern } from "./tour-code.js";
 import { cities, gigs, bands, bosses } from "./tour-meta.js";
 import dictionary from "./words.js";
 
@@ -173,6 +173,7 @@ export function run(seed = newSeed(), { size = 4, remix = false } = {}) {
     best: 0,
     word: "",
     count: 0,
+    log: [],
   };
   ensureStats(s);
   deal(s);
@@ -319,10 +320,14 @@ function sweep(s) {
   }
   return true;
 }
+function logAction(s, entry) {
+  if (Array.isArray(s.log)) s.log.push(entry);
+}
 export function shake(s) {
   if (s.phase !== "play" || !s.shakes || s.pins.length > 4) return false;
   const slots = s.board.map((_, i) => i).filter((i) => !s.pins.includes(i) && !s.board[i].burn);
   if (!slots.length) return false;
+  const pinned = s.pins.slice();
   redeal(s, slots, "shake" + s.shakes--);
   ensureStats(s).shakes++;
   s.last = null;
@@ -330,6 +335,7 @@ export function shake(s) {
   s.swept = -1;
   refresh(s, true);
   sweep(s);
+  logAction(s, ["k", pinned]);
   return true;
 }
 function replace(s, i, cut = false) {
@@ -381,6 +387,13 @@ export function use(s, index, path) {
   s.pins = [];
   refresh(s);
   sweep(s);
+  logAction(s, ["u", index, path.slice()]);
+  return true;
+}
+export function discard(s, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= s.pocket.length) return false;
+  s.pocket.splice(index, 1);
+  logAction(s, ["d", index]);
   return true;
 }
 
@@ -750,6 +763,7 @@ export function play(s, path) {
     s.phase = "over";
   }
   if (sweep(s)) r.swept = true;
+  logAction(s, ["p", path.slice()]);
   return r;
 }
 function stock(s, rolls = 0) {
@@ -799,6 +813,7 @@ export function reroll(s) {
   s.cash -= cost;
   ensureStats(s).cashSpent += cost;
   stock(s, s.shop.rolls + 1);
+  logAction(s, ["r"]);
   return true;
 }
 export function buy(s, i, pick) {
@@ -822,11 +837,13 @@ export function buy(s, i, pick) {
   st.cashSpent += item.cost;
   if (type === "cat") st.hired.push(id);
   item.sold = true;
+  logAction(s, pick === undefined ? ["b", i] : ["b", i, pick]);
   return true;
 }
 export function move(s, i, dir) {
   if (!s.band[i] || !Number.isInteger(dir) || !dir || !s.band[i + dir]) return false;
   s.band.splice(i + dir, 0, ...s.band.splice(i, 1));
+  logAction(s, ["m", i, dir]);
   return true;
 }
 export function sell(s, i) {
@@ -835,17 +852,76 @@ export function sell(s, i) {
   s.cash += refund;
   ensureStats(s).cashEarned += refund;
   if (!s.band.some((c) => c.id === 7)) s.hunt = null;
+  logAction(s, ["s", i]);
   return true;
 }
 export function next(s) {
   if (s.phase === "milestone") {
     s.phase = "shop";
-    return;
+    logAction(s, ["n"]);
+    return true;
   }
-  if (s.phase !== "shop") return;
+  if (s.phase !== "shop") return false;
   if (++s.gig > 3) {
     s.gig = 1;
     s.city++;
   }
   deal(s);
+  logAction(s, ["n"]);
+  return true;
+}
+// Deterministically replay a recorded Tour action log from its canonical seed code.
+// Returns the authoritative replayed state, or null if any input or move is illegal.
+export function verifyTourReplay(seedCode, log) {
+  const setup = parseCode(seedCode);
+  if (!setup || !Array.isArray(log) || log.length > 800) return null;
+  const s = run(setup.seed, setup);
+  for (const entry of log) {
+    if (!Array.isArray(entry) || typeof entry[0] !== "string") return null;
+    const [op, a, b] = entry;
+    if (op === "p") {
+      if (
+        !Array.isArray(a) ||
+        a.length < 2 ||
+        a.length > s.board.length ||
+        !a.every((n) => Number.isInteger(n) && n >= 0 && n < s.board.length)
+      )
+        return null;
+      if (!play(s, a)) return null;
+    } else if (op === "k") {
+      if (
+        !Array.isArray(a) ||
+        a.length > 4 ||
+        new Set(a).size !== a.length ||
+        !a.every((n) => Number.isInteger(n) && n >= 0 && n < s.board.length)
+      )
+        return null;
+      s.pins = a.slice();
+      if (!shake(s)) return null;
+    } else if (op === "u") {
+      if (
+        !Number.isInteger(a) ||
+        !Array.isArray(b) ||
+        !b.every((n) => Number.isInteger(n) && n >= 0 && n < s.board.length)
+      )
+        return null;
+      if (!use(s, a, b)) return null;
+    } else if (op === "d") {
+      if (!Number.isInteger(a) || !discard(s, a)) return null;
+    } else if (op === "r") {
+      if (!reroll(s)) return null;
+    } else if (op === "b") {
+      if (!Number.isInteger(a) || (b !== undefined && !Number.isInteger(b))) return null;
+      if (!buy(s, a, b)) return null;
+    } else if (op === "m") {
+      if (!Number.isInteger(a) || !Number.isInteger(b) || !move(s, a, b)) return null;
+    } else if (op === "s") {
+      if (!Number.isInteger(a) || !sell(s, a)) return null;
+    } else if (op === "n") {
+      if (!next(s)) return null;
+    } else {
+      return null;
+    }
+  }
+  return s;
 }

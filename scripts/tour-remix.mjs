@@ -168,10 +168,11 @@ try {
   await tap("tour-menu");
   await tap("tour-end");
   await tap("tour-bow");
+  await p.locator(".tour-poster").waitFor();
   await p.locator(".tour-poster").evaluate((img) => img.decode());
   await shot("poster");
   const link = await p.locator(".tour-poster").getAttribute("src");
-  assert(link.endsWith("-6R.png"));
+  assert.match(link, /^\/tour\/[0-9a-f]{32}\.png$/);
   await p.goto(base + link.slice(0, -4), { waitUntil: "networkidle" });
   await tap("tour-new");
   await p.locator(".gig-board").waitFor();

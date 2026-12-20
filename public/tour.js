@@ -3,12 +3,20 @@ import { art } from "./tour-art.js";
 import { skyline, cityInk } from "./tour-cities.js";
 import { badge } from "./tour-badges.js";
 import { portrait, card, feature, cutCard, packChoice } from "./tour-cards.js";
-import { tourCode, parseCode, tourPath as link, parseTourPath } from "./tour-code.js";
+import { tourCode, parseCode, tourTicketPath } from "./tour-code.js";
 import { wireBand } from "./tour-band.js";
 import { wireBoard } from "./board.js";
-import { cue } from "./feel.js";
-import { enqueue } from "./account.js";
+import { cue, stopPulse, setComboHeat } from "./feel.js";
+import { enqueue, request } from "./account.js";
+import { copy } from "./scorecard.js";
 import { riff } from "./tour-music.js";
+import {
+  classifyStepImpact,
+  classifyWordLanding,
+  classifyActionImpact,
+  triggerImpactFrame,
+  spawnStepPopup,
+} from "./juice.js";
 import {
   cities,
   gigs,
@@ -28,6 +36,7 @@ import {
   play,
   shake,
   use,
+  discard,
   buy,
   reroll,
   sell,
@@ -46,8 +55,93 @@ const actionBtn = (a, label, cls = "", value = "", disabled = false) =>
 const codeButton = (s) =>
   actionBtn("copy", icon("copy", 16) + tourCode(s), "btn secondary tour-copy", tourCode(s));
 const format = (s) => `${s.size}×${s.size}${s.remix ? " · Remix" : ""}`;
-const tourPoster = (s) =>
-  `<img class="tour-poster" src="${link(s)}.png" width="1200" height="630" alt="Frantic Tour · ${city(s)} · ${num(s.best)} points for one word">`;
+const posterAlt = (c) =>
+  `Frantic Tour · ${c.seed || tourCode(c)} · City ${c.city} · ${num(c.points ?? c.total ?? 0)} points · ${c.count || 0} words · Best word ${num(c.best || 0)}`;
+const verifiedPosterImg = (id, card) =>
+  `<img class="tour-poster" src="${tourTicketPath(id)}.png" width="1200" height="630" alt="${esc(posterAlt(card))}">`;
+const ticketCache = new Map();
+
+function snapshotKey(state) {
+  const band = (state.band || []).map((c) => c.id).join(",");
+  const won = state.city > 8 || (state.city === 8 && state.gig === 3 && state.score >= state.goal);
+  return [
+    state.token,
+    tourCode(state),
+    state.city,
+    state.gig,
+    state.total,
+    state.best,
+    state.count,
+    band,
+    Number(won),
+    state.phase === "over" ? "final" : "live",
+  ].join("|");
+}
+
+function tourPayload(state, finalize = false) {
+  const st = finalize ? finalizeTourStats(state) : state.stats || {};
+  const { token, city, gig, word, best, count, total } = state;
+  const band = (state.band || []).map((c) => c.id);
+  return {
+    kind: "tour",
+    token,
+    ended: Date.now(),
+    seed: tourCode(state),
+    city,
+    gig,
+    word: word || "",
+    best: best || 0,
+    count: count || 0,
+    points: total || 0,
+    won: city > 8 || (city === 8 && gig === 3 && state.score >= state.goal),
+    band,
+    bestBand: st.bestBand?.length ? st.bestBand : band,
+    bestGig: st.bestGig || 0,
+    bestGigCity: st.bestGigCity || city,
+    bestGigNum: st.bestGigNum || gig,
+    longestWord: st.longestWord || word || "",
+    lengths: st.lengths,
+    gigsPlayed: st.gigsPlayed || 0,
+    gigsCleared: st.gigsCleared || 0,
+    cities: st.cities || {},
+    bosses: st.bosses || {},
+    hired: st.hired || [],
+    cashEarned: st.cashEarned || 0,
+    cashSpent: st.cashSpent || 0,
+    interest: st.interest || 0,
+    shakes: st.shakes || 0,
+  };
+}
+
+async function ensureTourTicket(state) {
+  const key = snapshotKey(state);
+  if (ticketCache.has(key)) return ticketCache.get(key);
+  const ticket = await request("share", {
+    kind: "tour",
+    token: state.token,
+    seed: tourCode(state),
+    log: Array.isArray(state.log) ? state.log : [],
+  });
+  ticketCache.set(key, ticket);
+  return ticket;
+}
+
+function loadPosterSlot(state) {
+  const slot = $("#final-poster", main);
+  if (!slot) return;
+  const token = state.token;
+  const key = snapshotKey(state);
+  ensureTourTicket(state)
+    .then(({ id, card }) => {
+      if (!slot.isConnected || !s || s.token !== token || snapshotKey(s) !== key) return;
+      slot.innerHTML = verifiedPosterImg(id, card);
+    })
+    .catch(() => {
+      if (slot.isConnected) {
+        slot.innerHTML = `<span class="poster-status">${esc(posterAlt(state))}</span>`;
+      }
+    });
+}
 
 let s,
   board,
@@ -78,48 +172,35 @@ function persist() {
     toast("Device storage unavailable. Keep this tab open.");
 }
 function record() {
-  const st = finalizeTourStats(s);
-  const { token, city, gig, word, best, count, total } = s;
-  const band = (s.band || []).map((c) => c.id);
-  enqueue({
-    kind: "tour",
-    token,
-    ended: Date.now(),
-    seed: tourCode(s),
-    city,
-    gig,
-    word,
-    best,
-    count,
-    points: total,
-    won: city > 8 || (city === 8 && gig === 3 && s.score >= s.goal),
-    band,
-    bestBand: st.bestBand?.length ? st.bestBand : band,
-    bestGig: st.bestGig || 0,
-    bestGigCity: st.bestGigCity || city,
-    bestGigNum: st.bestGigNum || gig,
-    longestWord: st.longestWord || word || "",
-    lengths: st.lengths,
-    gigsPlayed: st.gigsPlayed || 0,
-    gigsCleared: st.gigsCleared || 0,
-    cities: st.cities || {},
-    bosses: st.bosses || {},
-    hired: st.hired || [],
-    cashEarned: st.cashEarned || 0,
-    cashSpent: st.cashSpent || 0,
-    interest: st.interest || 0,
-    shakes: st.shakes || 0,
-  });
+  enqueue(tourPayload(s, true));
 }
 function invite(button) {
-  const other = !button && parseTourPath(location.pathname);
-  const setup =
-    other || parseCode(button?.dataset.seed || new URL(location.href).searchParams.get("tour"));
+  const meta = !button && $('meta[name="frantic-tour"]');
+  const verified = meta
+    ? {
+        id: meta.content,
+        seed: meta.dataset.seed,
+        city: Number(meta.dataset.city) || 1,
+        points: Number(meta.dataset.points) || 0,
+        best: Number(meta.dataset.best) || 0,
+        count: Number(meta.dataset.count) || 0,
+      }
+    : null;
+  const setup = parseCode(
+    verified?.seed || button?.dataset.seed || new URL(location.href).searchParams.get("tour"),
+  );
   if (!setup) return enterCode();
+  const card = verified
+    ? `<div class="tour-poster-slot">${verifiedPosterImg(verified.id, verified)}</div>`
+    : "";
+  const verifiedLine = verified
+    ? `<p><b>${num(verified.points)} pts · ${verified.count} ${verified.count === 1 ? "word" : "words"} · City ${verified.city}</b><br>Same bag, shops and headliners. Your choices change the show.</p>`
+    : `<p><b>Seattle · ${format(setup)}</b><br>Same bag, shops and headliners. Your choices change the show.</p>`;
   popup(
     "Tour challenge",
-    (other ? tourPoster(other) : "") +
-      `<p><b>Seattle · ${format(setup)}</b><br>Same bag, shops and headliners. Your choices change the show.</p>${codeButton(setup)}` +
+    card +
+      verifiedLine +
+      codeButton(setup) +
       actionBtn("new", "Play this tour", "btn primary", tourCode(setup)),
     "tour-sheet",
   );
@@ -719,20 +800,23 @@ function marks(path) {
 function animatePin(tile, locked) {
   if (!tile || reduce.matches) return;
   if (locked) {
+    const impact = classifyActionImpact("pin", { reducedMotion: false });
     pop(
       tile,
       [
-        { transform: "scale(.84) translateY(3px)" },
-        { transform: "scale(1.08) translateY(-2px)", offset: 0.45 },
-        { transform: "scale(.97) translateY(1px)", offset: 0.74 },
+        { transform: "scale(.82) translateY(3px)" },
+        { transform: "scale(.82) translateY(3px)", offset: 0.14 },
+        { transform: "scale(1.1) translateY(-2px)", offset: 0.48 },
+        { transform: "scale(.97) translateY(1px)", offset: 0.76 },
         { transform: "none" },
       ],
-      280,
+      280 + impact.hitstopMs,
     );
     const ring = document.createElement("i");
     ring.className = "pin-ring";
     tile.append(ring);
     ring.onanimationend = () => ring.remove();
+    floatTag(tile, "PIN", "cash");
   } else {
     pop(
       tile,
@@ -809,7 +893,7 @@ function wire() {
           locked = true;
         } else return toast("Pin up to four tiles.");
         persist();
-        riff("pin");
+        riff(locked ? "pin" : "unpin");
         marks([]);
         prompt();
         animatePin(tile, locked);
@@ -932,6 +1016,10 @@ function stopShow() {
   const { done, pending, counter } = sequence;
   $(".word-counter").outerHTML = counter;
   $(".old-stage")?.remove();
+  document
+    .querySelectorAll(".synergy-link")
+    .forEach((el) => el.classList.remove("synergy-link"));
+  $(".tour-amp")?.classList.remove("impact-flash", "impact-tier-2", "impact-tier-3");
   if (!done) {
     $(".gig-total b").textContent = num(s.score);
     $(".gig-meter i").style.width = Math.min(100, (100 * s.score) / s.goal) + "%";
@@ -963,14 +1051,16 @@ function formatCatBadge(step) {
   return tags;
 }
 function show(r) {
-  // Commit before the first beat. A quick swipe skips the visuals, never the result.
+  // Commit before the first beat. Visual hitstop and popups are strictly
+  // presentation-only: skipping or reducing motion never alters s.score or r.total.
   board.destroy();
   board = null;
   const done = s.phase !== "play";
   const old = $(".gig-board").cloneNode(true);
   renderPlay();
   const live = $(".gig-board"),
-    box = $(".console");
+    box = $(".console"),
+    amp = $(".tour-amp");
   live.before(old);
   old.classList.add("old-stage");
   old.inert = true;
@@ -987,7 +1077,9 @@ function show(r) {
     $(".tour-controls").innerHTML = actionBtn("skip", "Skip count", "btn secondary");
   }
   const steps = reduce.matches || r.cancel ? [] : r.steps.slice();
-  let beat = 0;
+  let beat = 0,
+    catProcs = 0,
+    multHits = 0;
   const score = $(".gig-total b");
   const cashNode = $(".band-desk .tour-label b");
   const before = s.score - r.total;
@@ -1006,9 +1098,17 @@ function show(r) {
     const step = steps.shift();
     if (step) {
       meter(beat);
+      if (step.cat !== undefined) catProcs++;
       const subtotal = steps.length ? Math.round(step.p * step.m) : r.total;
       const chipHit = beat === 0 || (step.dp || 0) > 0;
       const multHit = beat === 0 || (step.dm || 0) > 0 || (step.xm && step.xm !== 1);
+      if (multHit && beat > 0) multHits++;
+      const impact = classifyStepImpact(step, {
+        speed,
+        catProcs,
+        band: s.band,
+        reducedMotion: reduce.matches,
+      });
       const beatLabel =
         step.kind === "base" && step.level ? `${step.label} · Lv ${step.level}` : step.label;
       box.innerHTML = `<div class="balatro-beat">
@@ -1033,17 +1133,31 @@ function show(r) {
       if (multHit)
         pop(
           multEl,
-          [{ transform: "scale(.82)" }, { transform: "scale(1.22)", offset: 0.45 }, { transform: "none" }],
+          [{ transform: "scale(.82)" }, { transform: `scale(${impact.tier >= 3 ? 1.34 : 1.22})`, offset: 0.45 }, { transform: "none" }],
           200 / Math.sqrt(speed),
         );
       pop(totEl, [{ transform: "translateY(5px) scale(.94)" }, { transform: "none" }], 130);
 
+      const bandCats = document.querySelectorAll(".band-cat");
       const source =
         step.cat !== undefined
-          ? document.querySelectorAll(".band-cat")[step.cat]
+          ? bandCats[step.cat]
           : step.boss !== undefined
             ? $(".gig-boss")
             : old.querySelector('[data-i="' + step.i + '"]');
+
+      if (impact.tier >= 2) {
+        triggerImpactFrame(amp, impact, { reducedMotion: reduce.matches });
+        setComboHeat(Math.min(8, multHits + impact.tier));
+      }
+      if (impact.callout) {
+        spawnStepPopup(
+          box,
+          impact.callout,
+          impact.synergy ? "synergy" : step.xm && step.xm > 1 ? "xmult" : "mult",
+          { big: impact.tier >= 3, reducedMotion: reduce.matches },
+        );
+      }
 
       if (step.cat !== undefined && source) {
         pop(
@@ -1051,7 +1165,7 @@ function show(r) {
           [
             { transform: "translateY(0) scale(.92)" },
             {
-              transform: "translateY(-10px) scale(1.16)",
+              transform: `translateY(${impact.tier >= 3 ? -13 : -10}px) scale(${impact.tier >= 3 ? 1.22 : 1.16})`,
               boxShadow: "0 7px var(--night), 0 0 0 3px var(--lime)",
               offset: 0.42,
             },
@@ -1059,6 +1173,26 @@ function show(r) {
           ],
           320 / Math.sqrt(speed),
         );
+        if (impact.synergy && impact.partnerSlot >= 0) {
+          const partner = bandCats[impact.partnerSlot];
+          if (partner) {
+            source.classList.add("synergy-link");
+            partner.classList.add("synergy-link");
+            pop(
+              partner,
+              [
+                { transform: "scale(.95)" },
+                { transform: "translateY(-8px) scale(1.14)", offset: 0.45 },
+                { transform: "none" },
+              ],
+              320 / Math.sqrt(speed),
+            );
+            setTimeout(() => {
+              source.classList.remove("synergy-link");
+              partner.classList.remove("synergy-link");
+            }, Math.max(240, 360 / Math.sqrt(speed)));
+          }
+        }
         const badges = formatCatBadge(step);
         badges.forEach((b, idx) => {
           setTimeout(() => floatTag(source, b.text, b.kind), idx * 90);
@@ -1092,23 +1226,51 @@ function show(r) {
         if (step.xm && step.xm !== 1) floatTag(source, `×${step.xm}`, "xmult");
       }
 
-      riff(step.voice ?? (step.repeat ? "repeat" : "note"), beat++, speed);
-      frame.pending = setTimeout(
-        advance,
+      const soundEvent =
+        impact.synergy && step.cat === undefined
+          ? "synergy"
+          : step.voice ?? (step.xm && step.xm > 1 ? "xmult" : step.repeat ? "repeat" : "note");
+      riff(soundEvent, beat++, speed, {
+        escalation: multHits,
+        xm: step.xm,
+        synergy: impact.synergy,
+      });
+      const baseDelay =
         (step.cat !== undefined || step.boss !== undefined
           ? 410
           : beat === 1
             ? 320
             : step.repeat
               ? 145
-              : 205) / speed,
-      );
+              : 205) / speed;
+      frame.pending = setTimeout(advance, baseDelay + impact.hitstopMs);
     } else {
       old.remove();
       if (r.cancel) status("<del>" + r.word + "</del>", r.cancel + " · 0 pts");
       else status(r.word, "+" + num(r.total) + " pts");
+      const landImpact = classifyWordLanding({
+        total: r.total,
+        goal: s.goal,
+        length: r.word.length,
+        catProcs,
+        cleared: done && s.phase !== "over",
+        bounty: r.bounty,
+        speed,
+        reducedMotion: reduce.matches,
+      });
       if (!r.total) cue("clash");
-      else riff(done && s.phase !== "over" ? "win" : "land");
+      else riff(done && s.phase !== "over" ? "win" : "land", catProcs, speed, { tier: landImpact.tier });
+      if (landImpact.tier >= 2) {
+        triggerImpactFrame(amp, landImpact, { reducedMotion: reduce.matches });
+        if (landImpact.callout && !(done && s.phase !== "over")) {
+          spawnStepPopup(
+            box,
+            `${landImpact.callout} +${num(r.total)}`,
+            landImpact.tier >= 3 ? "synergy" : "cash",
+            { big: landImpact.tier >= 3, reducedMotion: reduce.matches },
+          );
+        }
+      }
       if (done && s.phase !== "over") {
         live.insertAdjacentHTML("beforeend", `<strong class="gig-stamp">Gig cleared!</strong>`);
         confetti(live);
@@ -1122,7 +1284,11 @@ function show(r) {
       $(".gig-meter i").style.width = Math.min(100, (100 * s.score) / s.goal) + "%";
       pop(
         score,
-        [{ transform: "scale(.88)" }, { transform: "scale(1.4)", offset: 0.42 }, { transform: "scale(1)" }],
+        [
+          { transform: "scale(.88)" },
+          { transform: `scale(${landImpact.tier >= 3 ? 1.5 : 1.4})`, offset: 0.42 },
+          { transform: "scale(1)" },
+        ],
         380,
       );
       pop(
@@ -1132,7 +1298,7 @@ function show(r) {
       );
       frame.pending = setTimeout(
         stopShow,
-        reduce.matches ? 320 : (done ? 1150 : 720) / Math.sqrt(speed),
+        reduce.matches ? 320 : (done ? 1150 : 720) / Math.sqrt(speed) + landImpact.hitstopMs,
       );
     }
   }
@@ -1142,20 +1308,22 @@ function show(r) {
 }
 function shakeBoard(pinned = []) {
   if (reduce.matches) return;
+  const impact = classifyActionImpact("shake", { count: pinned.length, reducedMotion: false });
+  const amp = $(".tour-amp");
   const grid = $(".gig-board");
+  if (amp) triggerImpactFrame(amp, impact, { reducedMotion: false });
   if (grid) {
-    pop(
-      grid,
+    grid.animate(
       [
-        { transform: "translate(0, 0)" },
-        { transform: "translate(-7px, 2px)", offset: 0.14 },
-        { transform: "translate(7px, -2px)", offset: 0.28 },
-        { transform: "translate(-5px, -2px)", offset: 0.44 },
-        { transform: "translate(5px, 2px)", offset: 0.6 },
-        { transform: "translate(-2px, 1px)", offset: 0.78 },
+        { transform: "scale(.965)" },
+        { transform: "translate(-7px, 2px) scale(1.015)", offset: 0.16 },
+        { transform: "translate(7px, -2px)", offset: 0.32 },
+        { transform: "translate(-5px, -2px)", offset: 0.48 },
+        { transform: "translate(5px, 2px)", offset: 0.64 },
+        { transform: "translate(-2px, 1px)", offset: 0.8 },
         { transform: "none" },
       ],
-      300,
+      { duration: 300, delay: impact.hitstopMs, easing: "cubic-bezier(.2,.8,.3,1)" },
     );
   }
   document.querySelectorAll(".gig-tile").forEach((t, i) => {
@@ -1164,7 +1332,7 @@ function shakeBoard(pinned = []) {
         t,
         [
           { transform: "scale(1)" },
-          { transform: "scale(1.06)", boxShadow: "0 0 0 3px var(--lime), 0 2px var(--cut)", offset: 0.45 },
+          { transform: "scale(1.07)", boxShadow: "0 0 0 3px var(--lime), 0 2px var(--cut)", offset: 0.45 },
           { transform: "none" },
         ],
         280,
@@ -1178,7 +1346,12 @@ function shakeBoard(pinned = []) {
         { transform: "translateY(4px) scale(1.05)", opacity: 1, offset: 0.72 },
         { transform: "none", opacity: 1 },
       ],
-      { duration: 240, delay: 45 + wave, easing: "cubic-bezier(.2,.85,.3,1)", fill: "backwards" },
+      {
+        duration: 240,
+        delay: impact.hitstopMs + 35 + wave,
+        easing: "cubic-bezier(.2,.85,.3,1)",
+        fill: "backwards",
+      },
     );
   });
 }
@@ -1328,7 +1501,7 @@ function offer(j) {
 function finalScreen() {
   const win = s.phase === "milestone";
   return `<div class="tour-final"><small>${city(s)} · ${place(s)} · ${gigs[s.gig - 1]}</small><h1>${win ? (s.city === 8 ? "Sold out!" : "Halfway there!") : s.city > 8 ? "What an encore!" : "Last call!"}</h1>
- ${tourPoster(s)}
+ <div id="final-poster" class="tour-poster-slot" role="status"><span class="poster-status">Printing tour poster…</span></div>
  <div class="tour-stats"><span><small>Total points</small>${num(s.total)}</span><span><small>Words</small>${s.count}</span>${s.word ? `<span><small>Best word</small>${s.word}</span>` : ""}</div>
  ${actionBtn(win ? "next" : "new", win ? (s.city === 8 ? "Play Encore" : "Keep touring") : "New tour", "btn primary")}
  <div class="row final-actions">${actionBtn("share", icon("share", 18) + "Share poster", "btn secondary")}${codeButton(s)}</div>
@@ -1342,16 +1515,20 @@ function render() {
   persist();
   if (s.phase === "play") renderPlay();
   else if (s.phase === "shop") {
+    stopPulse();
     main.innerHTML = shop();
     arrangeBand();
   } else {
+    stopPulse();
     main.innerHTML = finalScreen();
+    loadPosterSlot(s);
     if (s.phase === "milestone") confetti($(".tour-final"));
     riff(s.phase === "milestone" ? "win" : "loss");
   }
   window.scrollTo(0, 0);
 }
 function leave() {
+  stopPulse();
   board?.destroy();
   board = null;
   inspector = null;
@@ -1359,10 +1536,63 @@ function leave() {
   quit();
 }
 async function share() {
-  const url = new URL(link(s), location.origin).href;
-  if (navigator.share) return navigator.share({ url });
-  await navigator.clipboard.writeText(url);
-  toast("Tour link copied");
+  const activeState = s;
+  popup(
+    "Share tour",
+    '<div id="tour-card" class="tour-poster-slot" role="status"><span class="poster-status">Making your poster…</span></div>',
+    "tour-sheet tour-share-sheet",
+  );
+  const slot = $("#tour-card", modal);
+  let ticket;
+  try {
+    ticket = await ensureTourTicket(activeState);
+  } catch {
+    if (slot.isConnected) {
+      slot.innerHTML = '<span class="poster-status">Couldn’t save your tour card. Try again.</span>';
+      slot.insertAdjacentHTML("afterend", actionBtn("share", "Try again", "btn primary"));
+    }
+    return;
+  }
+  if (!slot.isConnected || !modal.open) return;
+  const path = tourTicketPath(ticket.id);
+  const url = new URL(path, location.origin).href;
+  const pngUrl = url + ".png";
+  const img = document.createElement("img");
+  img.className = "tour-poster";
+  img.width = 1200;
+  img.height = 630;
+  img.alt = posterAlt(ticket.card);
+  img.onload = () => {
+    const dl = $("#tour-download", modal);
+    if (dl) dl.hidden = false;
+  };
+  img.onerror = () => {
+    slot.innerHTML = `<span class="poster-status">${esc(img.alt)}</span>`;
+  };
+  img.src = pngUrl;
+  slot.replaceChildren(img);
+  const native = navigator.share && (!navigator.canShare || navigator.canShare({ url }));
+  slot.insertAdjacentHTML(
+    "afterend",
+    `<small>Friends see your score card and can replay tour <b>${esc(ticket.card.seed)}</b>.</small>` +
+      (native
+        ? btn("tour-send", icon("share") + "Share poster", "btn primary")
+        : btn("tour-copy-link", icon("copy") + "Copy tour link", "btn primary")) +
+      '<div class="daily-links">' +
+      (native ? btn("tour-copy-link", icon("copy", 18) + "Copy link", "text") : "") +
+      `<a id="tour-download" class="text" download="frantic-tour-${esc(ticket.card.seed)}.png" href="${pngUrl}" hidden>${icon("download", 18)}Save image</a></div>`,
+  );
+  const copyLink = () => copy(url, "Tour link copied");
+  $("[data-action=tour-copy-link]", modal).onclick = copyLink;
+  if (native) {
+    $("[data-action=tour-send]", modal).onclick = async () => {
+      try {
+        await navigator.share({ url });
+      } catch (e) {
+        if (e.name !== "AbortError") await copyLink();
+      }
+    };
+  }
 }
 export async function action(id, button, home) {
   quit = home;
@@ -1411,6 +1641,7 @@ export async function action(id, button, home) {
   if (a === "cat-next") return stepInspector(1);
   if (a === "leave") return leave();
   if (a === "share") return share();
+  if (a === "send" || a === "copy-link") return;
   if (a === "end")
     return popup(
       "End this tour?",
@@ -1495,7 +1726,7 @@ export async function action(id, button, home) {
       "tour-sheet cut-sheet",
     );
   }
-  if (a === "discard") s.pocket.splice(i, 1);
+  if (a === "discard") discard(s, i);
   if (a === "submit") return board.submit();
   if (a === "clear") return board.reset();
   if (a === "pin" || a === "use") {

@@ -127,6 +127,13 @@ export class Ledger extends DurableObject {
     return row ? JSON.parse(row.card) : null;
   }
 
+  tourCard(id) {
+    const row = [
+      ...this.ctx.storage.sql.exec("SELECT card FROM tour_tickets WHERE id=?", id),
+    ][0];
+    return row ? JSON.parse(row.card) : null;
+  }
+
   async auth(origin, proof, flow, session, cmd) {
     const db = this.ctx.storage;
     try {
@@ -337,7 +344,7 @@ const game = {
     if (!(await env.TRAFFIC.limit({ key })).success) {
       return reply({ error: "Too many requests. Try again shortly." }, 429);
     }
-    const cmd = await command(request.body, auth ? 16384 : 2048);
+    const cmd = await command(request.body, account ? 32768 : auth ? 16384 : 2048);
     if (
       typeof cmd?.key !== "string" ||
       (!account && !auth && !guestKey.test(cmd.key)) ||

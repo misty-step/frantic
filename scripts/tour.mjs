@@ -223,9 +223,21 @@ async function check(phone, theme) {
     await click("close");
     await t("menu");
     await t("share");
+    await p.locator(".tour-share-sheet .tour-poster").waitFor();
+    await p.locator(".tour-share-sheet .tour-poster").evaluate((img) => img.decode());
+    await shot("share-card");
+    await click("tour-send");
     await p.waitForFunction(() => !!window.shared);
     const url = await p.evaluate(() => window.shared);
-    assert(url.includes("/tour/" + initial.seed + "-1-" + gig2.best + "-"));
+    assert.match(url, /\/tour\/[0-9a-f]{32}$/);
+    const ogRes = await p.request.get(url + ".png?points=999999&score=999999");
+    assert.equal(ogRes.status(), 200);
+    assert.equal(ogRes.headers()["content-type"], "image/png");
+    assert((await ogRes.body()).length > 20000);
+    const badOgRes = await p.request.get(base + "/tour/ABCDEF-8-999999-abcde.png");
+    assert.equal(badOgRes.status(), 404);
+    await click("close");
+    await t("menu");
     await t("leave");
     await click("solo");
     await t("start");
@@ -244,6 +256,8 @@ async function check(phone, theme) {
     await t("menu");
     await t("end");
     await t("bow");
+    await p.locator(".tour-final .tour-poster").waitFor();
+    await p.locator(".tour-final .tour-poster").evaluate((img) => img.decode());
     await shot("final");
     await t("leave");
     if (new URL(base).hostname === "localhost") {

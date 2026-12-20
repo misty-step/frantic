@@ -729,7 +729,7 @@ dialog small.center {
 .field {
   margin: 12px 0;
 }
-input:not([type="checkbox"]) {
+input:not([type="checkbox"]):not([type="range"]) {
   border-radius: 10px;
   color: var(--ink);
   background: var(--sheet);
@@ -793,6 +793,78 @@ input.code-input {
 }
 .toggle:has(input:disabled) {
   opacity: 0.65;
+}
+.volume-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.volume-row.muted {
+  opacity: 0.72;
+}
+.volume-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.volume-val {
+  font: 600 13px/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  min-width: 44px;
+  text-align: right;
+}
+.volume-row input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.volume-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--violet) 0%,
+    var(--violet) var(--vol, 75%),
+    var(--hair) var(--vol, 75%),
+    var(--hair) 100%
+  );
+  border: 1.5px solid var(--ink);
+}
+.volume-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8.5px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 2.5px solid var(--night);
+  box-shadow: 0 2px var(--cut);
+}
+.volume-row input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--hair);
+  border: 1.5px solid var(--ink);
+}
+.volume-row input[type="range"]::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--violet);
+}
+.volume-row input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 2.5px solid var(--night);
+  box-shadow: 0 2px var(--cut);
 }
 .fine {
   margin-top: 22px;
@@ -1963,4 +2035,40 @@ li strong {
 .btn.secondary:active {
   box-shadow: 0 1px var(--cut);
   transform: translateY(2px);
+}
+#points,
+#clock {
+  font-variant-numeric: tabular-nums;
+}
+.tray.impact-flash {
+  border-radius: 16px;
+}
+.tray.impact-tier-2 {
+  box-shadow: 0 0 0 3px var(--lime), 0 0 22px #4541df66;
+}
+.tray.impact-tier-3 {
+  box-shadow: 0 0 0 4px var(--lime), 0 0 34px #d0fb3799;
+  filter: contrast(1.12) saturate(1.12);
+}
+.float.big {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--night);
+  color: var(--lime);
+  border: 2px solid var(--lime);
+  box-shadow: 0 3px var(--cut);
+  font-size: 20px;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tray.impact-flash,
+  .tray.impact-tier-2,
+  .tray.impact-tier-3 {
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  .float,
+  .float.big {
+    display: none !important;
+  }
 }

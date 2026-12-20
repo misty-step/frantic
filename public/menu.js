@@ -218,7 +218,9 @@ function settingLink(action, art, title, detail) {
   );
 }
 
-export function openSettings(theme, sound, haptic, full) {
+export function openSettings(theme, sound, volume, pulse, haptic, full) {
+  const shownVol = sound ? volume : 0;
+  const volText = sound ? volume + "%" : "Muted";
   const deviceControls =
     choices(
       "theme",
@@ -231,6 +233,11 @@ export function openSettings(theme, sound, haptic, full) {
       theme,
     ) +
     toggle("sound", "Sound", "Play tile notes and game cues.", sound) +
+    `<label class="volume-row${sound ? "" : " muted"}">
+      <span class="volume-head"><b>Volume</b><output class="volume-val">${volText}</output></span>
+      <input type="range" name="volume" min="0" max="100" step="5" value="${shownVol}" style="--vol:${shownVol}%" aria-label="Sound volume" aria-valuetext="${volText}">
+    </label>` +
+    `<label class="toggle"><span><b>Combo beat</b><small>Gentle rising beat during word combos.</small></span><input type="checkbox" name="pulse" ${pulse ? "checked" : ""} ${sound ? "" : "disabled"}></label>` +
     toggle("haptic", "Haptics", "Vibrate on supported phones.", haptic);
   const doneButton = btn("close", "Done", "btn primary");
   // Never interrupt a running game or wait for the account service to change device settings.

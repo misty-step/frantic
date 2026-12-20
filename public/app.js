@@ -6,7 +6,7 @@ import { chooseCat } from "./picker.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
 import { $, icon, btn, ib, modal, popup, get, save, toast, person } from "./ui.js";
-import { unlock, cue, setSound, setHaptics } from "./feel.js";
+import { unlock, cue, setSound, setVolume, setPulse, setHaptics, resetCombo } from "./feel.js";
 import {
   home,
   entry as showEntry,
@@ -36,9 +36,18 @@ let r = null,
   pollTimer,
   polling = false,
   previous = "";
+const savedVol = Number(get("volume", "75"));
 let enabled = get("sound", "on") === "on",
+  volume = Number.isFinite(savedVol) ? Math.max(0, Math.min(100, Math.round(savedVol))) : 75,
+  lastVolume = volume > 0 ? volume : 75,
+  pulseOn = get("pulse", "on") !== "off",
   vibrate = get("haptics", "on") === "on";
-if (!enabled) setSound(false);
+setVolume(volume);
+setPulse(pulseOn);
+if (!enabled || volume === 0) {
+  enabled = false;
+  setSound(false);
+}
 setHaptics(vibrate);
 for (const event of ["pointerdown", "keydown"])
   document.addEventListener(event, unlock, { passive: true });
@@ -84,6 +93,7 @@ function chrome() {
     ib("sound", soundIcon(), soundLabel()) +
     ib("prefs", "settings", "Settings") +
     "</nav>";
+  $('[data-action="sound"]', header)?.setAttribute("aria-pressed", String(!enabled));
 }
 function quit() {
   activeSession++;
@@ -91,6 +101,7 @@ function quit() {
   polling = false;
   match?.stopPlay();
   recap?.stopResults();
+  resetCombo();
   r = null;
   offset = 0;
   previous = "";
@@ -378,7 +389,7 @@ setInterval(() => {
   render();
 }, 90);
 function preferences(full = true) {
-  openSettings(theme.preference, enabled, vibrate, full);
+  openSettings(theme.preference, enabled, volume, pulseOn, vibrate, full);
 }
 async function action(id, button) {
   if (id === "sheet-back") return button.goBack();
@@ -511,19 +522,78 @@ async function action(id, button) {
   if (r.phase === "playing") match.controls(id);
   if (r.phase === "reveal") recap.resultAction(r, id);
 }
-function sound(on) {
-  enabled = on;
-  setSound(on);
-  save("sound", on ? "on" : "off");
+function syncSoundControls() {
   // Keep the dialog opener mounted so closing Settings restores keyboard focus.
   const speaker = $('[data-action="sound"]', header);
-  speaker.innerHTML = icon(soundIcon());
-  speaker.setAttribute("aria-label", soundLabel());
-  speaker.title = soundLabel();
-  if (on) cue("join");
+  if (speaker) {
+    speaker.innerHTML = icon(soundIcon());
+    speaker.setAttribute("aria-label", soundLabel());
+    speaker.setAttribute("aria-pressed", String(!enabled));
+    speaker.title = soundLabel();
+  }
+  const box = $('[name="sound"]', modal);
+  if (box) box.checked = enabled;
+  const slider = $('[name="volume"]', modal);
+  if (slider) {
+    const shown = enabled ? volume : 0;
+    slider.value = String(shown);
+    slider.style.setProperty("--vol", shown + "%");
+    slider.setAttribute("aria-valuetext", enabled ? volume + "%" : "Muted");
+    const row = slider.closest(".volume-row");
+    row?.classList.toggle("muted", !enabled);
+    const out = row?.querySelector(".volume-val");
+    if (out) out.textContent = enabled ? volume + "%" : "Muted";
+  }
+  const pulseInput = $('[name="pulse"]', modal);
+  if (pulseInput) {
+    pulseInput.disabled = !enabled;
+  }
 }
+function sound(on, { silent = false } = {}) {
+  enabled = !!on;
+  if (enabled && volume <= 0) {
+    volume = lastVolume || 75;
+    setVolume(volume);
+    save("volume", String(volume));
+  }
+  setSound(enabled);
+  if (enabled && volume > 0) unlock();
+  save("sound", enabled ? "on" : "off");
+  syncSoundControls();
+  if (enabled && !silent) cue("join");
+}
+function adjustVolume(raw, { commit = false } = {}) {
+  const next = Math.max(0, Math.min(100, Math.round(Number(raw) || 0)));
+  if (next > 0) lastVolume = next;
+  volume = next;
+  setVolume(next);
+  save("volume", String(next));
+  if (next === 0 && enabled) {
+    enabled = false;
+    setSound(false);
+    save("sound", "off");
+  } else if (next > 0 && !enabled) {
+    enabled = true;
+    setSound(true);
+    save("sound", "on");
+  }
+  if (enabled && volume > 0) unlock();
+  syncSoundControls();
+  if (commit && enabled) cue("tap");
+}
+document.addEventListener("input", (e) => {
+  if (e.target?.name === "volume") {
+    unlock();
+    adjustVolume(e.target.value, { commit: false });
+  }
+});
 document.addEventListener("change", (e) => {
   const { name, checked } = e.target;
+  if (name === "volume") {
+    unlock();
+    adjustVolume(e.target.value, { commit: true });
+    return;
+  }
   if (name === "tour-size" || name === "tour-remix") {
     const size = $("[name=tour-size]:checked").value,
       mode = $("[name=tour-remix]").checked ? "Remix" : "Plain";
@@ -540,7 +610,12 @@ document.addEventListener("change", (e) => {
   }
   if (e.target.type !== "checkbox") return;
   if (name === "sound") sound(checked);
-  else if (name === "haptic") {
+  else if (name === "pulse") {
+    pulseOn = checked;
+    setPulse(checked);
+    save("pulse", checked ? "on" : "off");
+    cue("tap");
+  } else if (name === "haptic") {
     vibrate = checked;
     setHaptics(checked);
     save("haptics", checked ? "on" : "off");
