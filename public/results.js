@@ -14,7 +14,7 @@ import {
   update,
   icon,
 } from "./ui.js";
-import { dailyResult } from "./daily.js";
+import { dailyMetrics, dailyResult } from "./daily.js";
 import { avatar } from "./avatars.js";
 import { cue } from "./feel.js";
 import { solve, rarity } from "./rules.js";
@@ -48,6 +48,71 @@ function stageCats(r, a) {
     (cats[1] || "") +
     "</div>"
   );
+}
+
+export function dailyHighlights(r, counts) {
+  const finds = r.words || [];
+  if (!finds.length) return [];
+  const best = (values, weight) => values.slice().sort((a, b) => weight(b) - weight(a))[0];
+  const entries = [];
+
+  // Highlight 1: Standout word (longest, breaking ties by highest points)
+  const prize = best(finds, (w) => w.word.length * 1000 + (w.points || 0));
+  if (prize) {
+    entries.push({
+      title: "Galaxy Brain",
+      kind: "galaxy",
+      seats: [prize.seat],
+      text: prize.word,
+      sub: `${prize.word.length} letters · +${prize.points} ${prize.points === 1 ? "pt" : "pts"}`,
+      word: prize,
+    });
+  }
+
+  // Highlight 2: Rarest distinct word if earned, otherwise signature Daily persona title
+  const rare = best(
+    finds.filter((w) => w !== prize),
+    (w) => rarity(w.word),
+  );
+  if (rare && rarity(rare.word) > 50) {
+    entries.push({
+      title: "Lexicon Goblin",
+      kind: "goblin",
+      seats: [rare.seat],
+      text: rare.word,
+      sub: `Rarest find · +${rare.points} ${rare.points === 1 ? "pt" : "pts"}`,
+      word: rare,
+    });
+  } else {
+    const found = counts?.found ?? finds.length;
+    const total = counts?.possible ?? found;
+    const pct = total > 0 ? Math.round((found * 100) / total) : 0;
+    const seconds = Math.max(1, r.settings?.seconds || 120);
+    const wpm = ((found * 60) / seconds).toFixed(1).replace(/\.0$/, "");
+    let persona = "Word Hunter";
+    let sub = `${found} of ${total} words (${pct}%)`;
+    if (pct >= 35) {
+      persona = "Board Sweeper";
+      sub = `${pct}% of all board words`;
+    } else if (prize && prize.word.length >= 7) {
+      persona = "Word Architect";
+      sub = `${prize.word.length}-letter centerpiece`;
+    } else if (found >= 15) {
+      persona = "Speed Scribe";
+      sub = `${wpm} words per minute`;
+    } else if (pct >= 12) {
+      persona = "Sharp Eye";
+      sub = `${pct}% of ${total} possible words`;
+    }
+    entries.push({
+      title: "Daily Persona",
+      kind: "speed",
+      seats: [0],
+      text: persona,
+      sub,
+    });
+  }
+  return entries.slice(0, 2);
 }
 
 export function highlights(r) {
@@ -300,41 +365,76 @@ export function results(r, show) {
           ? esc(winners[0].name) + " wins!"
           : "It’s a tie!"
         : "Round " + r.round + " results";
-    $("main").innerHTML =
-      '<section class="panel results"><div id="spot"></div><div class="score-title">' +
-      seal("trophy") +
-      '<div><div class="label">' +
-      (daily
-        ? (r.settings.size === 5 ? "5×5 Daily · " : "Daily · ") + r.day
-        : solo
+    if (daily) {
+      const totalPossible = found + missed;
+      const pct = totalPossible > 0 ? Math.round((found * 100) / totalPossible) : 0;
+      const fillPct = found > 0 ? Math.max(3, pct) : 0;
+      $("main").innerHTML =
+        '<section class="panel results results-daily"><div id="spot"></div>' +
+        '<div class="score-title daily-score-title">' +
+        seal("trophy") +
+        '<div><div class="label">' +
+        (r.settings.size === 5 ? "5×5 Daily · " : "Daily · ") +
+        r.day +
+        "</div><h1>" +
+        title +
+        '</h1><div class="daily-player-chip">' +
+        nameTag(players[0]) +
+        "</div></div></div>" +
+        '<div class="daily-summary">' +
+        '<div class="daily-tally-row">' +
+        '<div class="word-tally"><strong>' +
+        found +
+        " found</strong> · " +
+        missed +
+        " missed</div>" +
+        '<span class="daily-tally-pct">' +
+        pct +
+        "% of " +
+        totalPossible +
+        "</span></div>" +
+        '<div class="daily-tally-bar" aria-hidden="true"><span style="width:' +
+        fillPct +
+        '%"></span></div>' +
+        '<div id="daily-metrics"></div>' +
+        "</div>" +
+        '<div id="awards" class="daily-highlights"></div>' +
+        '<div id="again"></div><div id="bonus"></div><div id="archive"></div></section>';
+    } else {
+      $("main").innerHTML =
+        '<section class="panel results"><div id="spot"></div><div class="score-title">' +
+        seal("trophy") +
+        '<div><div class="label">' +
+        (solo
           ? "Practice"
           : final
             ? "Final scores"
             : "Standings · Round " + r.round + "/" + r.settings.rounds) +
-      "</div><h1>" +
-      title +
-      '</h1><div class="word-tally">' +
-      (solo ? "" : "This round · ") +
-      "<strong>" +
-      found +
-      " found</strong> · " +
-      missed +
-      " missed</div></div></div>" +
-      '<ul class="scores">' +
-      players
-        .map(
-          (p) =>
-            (winners.includes(p) && !solo && winners.length === 1
-              ? '<li class="leader">'
-              : "<li>") +
-            nameTag(p) +
-            (solo ? "" : "<small>" + p.count + " word" + (p.count === 1 ? "" : "s") + "</small>") +
-            (solo ? "" : "<span>+" + p.points + "</span><b>" + p.total + "</b>") +
-            "</li>",
-        )
-        .join("") +
-      "</ul>" +
-      '<div id="again"></div><div id="bonus"></div><div id="archive"></div><div id="awards"></div></section>';
+        "</div><h1>" +
+        title +
+        '</h1><div class="word-tally">' +
+        (solo ? "" : "This round · ") +
+        "<strong>" +
+        found +
+        " found</strong> · " +
+        missed +
+        " missed</div></div></div>" +
+        '<ul class="scores">' +
+        players
+          .map(
+            (p) =>
+              (winners.includes(p) && !solo && winners.length === 1
+                ? '<li class="leader">'
+                : "<li>") +
+              nameTag(p) +
+              (solo ? "" : "<small>" + p.count + " word" + (p.count === 1 ? "" : "s") + "</small>") +
+              (solo ? "" : "<span>+" + p.points + "</span><b>" + p.total + "</b>") +
+              "</li>",
+          )
+          .join("") +
+        "</ul>" +
+        '<div id="again"></div><div id="bonus"></div><div id="archive"></div><div id="awards"></div></section>';
+    }
     words(r);
     if (r.bountyWord)
       $("#bonus").innerHTML = btn(
@@ -342,26 +442,53 @@ export function results(r, show) {
         icon("bolt") + " Bounty · " + r.bountyWord,
         "text",
       );
-    entries = highlights(r);
-    $("#awards").innerHTML = entries.length
-      ? '<div class="label">' +
-        icon("bolt", 17) +
-        "Highlights</div>" +
-        entries
-          .map(
-            (a) =>
-              '<div class="award">' +
-              seal(a.kind) +
-              "<strong>" +
-              a.title +
-              "</strong><b>" +
-              esc(a.text) +
-              "</b><small>" +
-              esc(a.sub) +
-              "</small></div>",
-          )
-          .join("")
-      : "";
+    entries = daily ? dailyHighlights(r, lastCounts) : highlights(r);
+    if (daily) {
+      $("#awards").innerHTML = entries.length
+        ? '<div class="daily-hi-grid">' +
+          entries
+            .map((a) => {
+              const wordIdx = a.word ? wordSet.findIndex((w) => w.word === a.word.word) : -1;
+              const inner =
+                seal(a.kind) +
+                '<span class="daily-hi-copy">' +
+                '<strong class="daily-hi-title">' +
+                esc(a.title) +
+                "</strong>" +
+                "<b>" +
+                esc(a.text) +
+                "</b>" +
+                "<small>" +
+                esc(a.sub) +
+                "</small></span>";
+              return wordIdx >= 0
+                ? `<button type="button" class="daily-hi-card is-word" data-action="inspect-${wordIdx}">${inner}</button>`
+                : `<div class="daily-hi-card">${inner}</div>`;
+            })
+            .join("") +
+          "</div>"
+        : "";
+    } else {
+      $("#awards").innerHTML = entries.length
+        ? '<div class="label">' +
+          icon("bolt", 17) +
+          "Highlights</div>" +
+          entries
+            .map(
+              (a) =>
+                '<div class="award">' +
+                seal(a.kind) +
+                "<strong>" +
+                a.title +
+                "</strong><b>" +
+                esc(a.text) +
+                "</b><small>" +
+                esc(a.sub) +
+                "</small></div>",
+            )
+            .join("")
+        : "";
+    }
     if (show && entries.length && !reduce.matches && !solo) {
       elapsed = 0;
       spotlight(r);
@@ -369,6 +496,7 @@ export function results(r, show) {
     if (show) cue("bell");
   }
   if (daily) {
+    update($("#daily-metrics"), dailyMetrics(r));
     update($("#again"), dailyResult(r));
     return lastCounts;
   }

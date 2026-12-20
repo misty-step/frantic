@@ -241,6 +241,19 @@ time {
 .end .feed {
   font-size: 15px;
 }
+.end-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.end-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+}
 .pressroom :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 5px;

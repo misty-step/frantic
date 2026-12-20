@@ -219,7 +219,7 @@ function settingLink(action, art, title, detail) {
 }
 
 export function openSettings(theme, sound, haptic, full) {
-  const controls =
+  const deviceControls =
     choices(
       "theme",
       "Appearance",
@@ -231,10 +231,10 @@ export function openSettings(theme, sound, haptic, full) {
       theme,
     ) +
     toggle("sound", "Sound", "Play tile notes and game cues.", sound) +
-    toggle("haptic", "Haptics", "Vibrate on supported phones.", haptic) +
-    btn("close", "Done", "btn primary");
+    toggle("haptic", "Haptics", "Vibrate on supported phones.", haptic);
+  const doneButton = btn("close", "Done", "btn primary");
   // Never interrupt a running game or wait for the account service to change device settings.
-  if (!full) return popup("Settings", controls);
+  if (!full) return popup("Settings", deviceControls + doneButton);
   const player = isMember()
     ? settingLink("daily-edit", "pencil", "Edit profile", "Name, handle and cat") +
       settingLink("daily-reminder", "bell", "Notifications", "Daily and friend alerts") +
@@ -245,7 +245,21 @@ export function openSettings(theme, sound, haptic, full) {
         "Create account or sign in",
         "Save games, add friends and get alerts",
       );
-  playerPanel("preferences", player + controls);
+  playerPanel(
+    "preferences",
+    `<div class="prefs-body">
+      <div class="prefs-grid">
+        <section class="prefs-group" aria-label="Account and alerts">
+          <div class="label prefs-heading">Account</div>
+          ${player}
+        </section>
+        <section class="prefs-group" aria-label="Device controls">
+          ${deviceControls}
+        </section>
+      </div>
+      <div class="prefs-foot">${doneButton}</div>
+    </div>`,
+  );
 }
 export function how() {
   popup(

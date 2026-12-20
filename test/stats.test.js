@@ -15,7 +15,13 @@ import {
   preview,
   finalizeTourStats,
 } from "../public/tour-engine.js";
-import { aggregateStats, filterHistory, mergeRuns, normalizeRun } from "../public/stats.js";
+import {
+  aggregateStats,
+  filterHistory,
+  formatMoneyballShare,
+  mergeRuns,
+  normalizeRun,
+} from "../public/stats.js";
 
 function ledger() {
   const db = new DatabaseSync(":memory:");
@@ -743,4 +749,90 @@ test("mergeRuns + aggregateStats is idempotent across server-grouped multi-round
     clientDash.history[0].roundPoints.map((r) => r.points),
     [24, 31, 21],
   );
+});
+
+test("formatMoneyballShare builds crisp, spoiler-free share summaries across every Moneyball view", () => {
+  const base = 1_700_000_000_000;
+  const dash = aggregateStats(
+    [
+      {
+        kind: "tour",
+        token: "t-win-1",
+        ended: base,
+        seed: "ABCDEF-4S",
+        city: 8,
+        gig: 3,
+        word: "QUARTZ",
+        best: 1420,
+        bestGig: 3840,
+        bestGigCity: 8,
+        bestGigNum: 3,
+        points: 18500,
+        count: 35,
+        won: true,
+        band: [0, 1],
+        hired: [0, 1],
+      },
+      {
+        kind: "daily",
+        day: "2026-12-19",
+        ended: base + 1000,
+        points: 42,
+        count: 18,
+        longest: 7,
+        longestWord: "STRINGS",
+      },
+      {
+        kind: "party",
+        token: "ABCD-1000",
+        ended: base + 2000,
+        round: 1,
+        rounds: 1,
+        players: 3,
+        place: 1,
+        points: 51,
+        total: 51,
+        count: 20,
+        outcome: "win",
+        longest: 6,
+        longestWord: "CHORDS",
+      },
+      {
+        kind: "solo",
+        token: "SOLO-1000",
+        ended: base + 3000,
+        points: 34,
+        count: 14,
+        longest: 6,
+        longestWord: "RHYTHM",
+        possible: 40,
+        size: 4,
+      },
+    ],
+    { dailyStreak: 4 },
+  );
+  const who = { name: "Cleo", handle: "cleo" };
+  const over = formatMoneyballShare("overview", dash, who);
+  assert.match(over.text, /Frantic Stats · @cleo/);
+  assert.match(over.text, /4 games/);
+  assert.match(over.text, /STRINGS/);
+  assert.match(over.text, /https:\/\/frantic\.mistystep\.io/);
+
+  const tourShare = formatMoneyballShare("tour", dash, who);
+  assert.match(tourShare.text, /1 Brooklyn clear/);
+  assert.match(tourShare.text, /QUARTZ \(1,420 pts\)/);
+
+  const recShare = formatMoneyballShare("tour", dash, who, { recordOnly: true });
+  assert.match(recShare.text, /Frantic Tour Record/);
+  assert.match(recShare.text, /Best gig: 3,840 pts/);
+
+  const dailyShare = formatMoneyballShare("daily", dash, who);
+  assert.match(dailyShare.text, /4d streak/);
+  assert.match(dailyShare.text, /\?daily=1/);
+
+  const partyShare = formatMoneyballShare("party", dash, who);
+  assert.match(partyShare.text, /1W–0L/);
+
+  const soloShare = formatMoneyballShare("solo", dash, who);
+  assert.match(soloShare.text, /35% discovery/);
 });

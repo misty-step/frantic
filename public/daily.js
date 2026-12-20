@@ -276,13 +276,16 @@ export function leaders(day, circle = false) {
   );
 }
 
+export function dailyMetrics(r) {
+  return stats(
+    stat("#" + r.place, "Of " + r.participants),
+    stat(Math.max(0, ...r.words.map((w) => w.word.length)), "Longest"),
+    stat(r.streak, "Day streak"),
+  );
+}
+
 export function dailyResult(r) {
   return (
-    stats(
-      stat("#" + r.place, "Of " + r.participants),
-      stat(Math.max(0, ...r.words.map((w) => w.word.length)), "Longest"),
-      stat(r.streak, "Day streak"),
-    ) +
     btn("daily-share", icon("share") + "Share score", "btn primary") +
     pair(rankButton(r.day), link("home", "back", "Home"))
   );

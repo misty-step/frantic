@@ -26,6 +26,16 @@ export function initReminders(sql) {
       run INTEGER NOT NULL, device TEXT NOT NULL REFERENCES score_devices(device) ON DELETE CASCADE,
       friendship TEXT NOT NULL, due INTEGER NOT NULL,retries INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(run,device)
     );
+    CREATE TABLE IF NOT EXISTS reminder_daily_stats(
+      day TEXT PRIMARY KEY,
+      due INTEGER NOT NULL DEFAULT 0,
+      delivered INTEGER NOT NULL DEFAULT 0,
+      skipped_played INTEGER NOT NULL DEFAULT 0,
+      skipped_other INTEGER NOT NULL DEFAULT 0,
+      retried INTEGER NOT NULL DEFAULT 0,
+      expired INTEGER NOT NULL DEFAULT 0,
+      failed INTEGER NOT NULL DEFAULT 0
+    );
     CREATE INDEX IF NOT EXISTS score_clock ON score_alerts(due);
     CREATE INDEX IF NOT EXISTS due_reminders ON reminders(due);
     CREATE INDEX IF NOT EXISTS player_devices ON reminders(owner);
@@ -190,6 +200,10 @@ async function testPush({ sql, kv }, owner, { device, endpoint, keys, testId }, 
   }
   const auth = await authorization(kv, new URL(endpoint).origin, now);
   check(registered(), reconnect);
+  // Fill in missing Daily encryption keys on a verified test without overwriting newer keys.
+  if (!first(sql, "SELECT 1 FROM score_devices WHERE device=?", device)) {
+    sql.exec("INSERT OR IGNORE INTO daily_keys(device,p256dh,auth) VALUES(?,?,?)", device, keys.p256dh, keys.auth);
+  }
   const status = await post(send, endpoint, auth, body, 60, "high");
   check(status !== 404 && status !== 410, reconnect);
   check(
@@ -208,8 +222,8 @@ export async function reminder(db, proof, cmd, send = fetch) {
   if (cmd.type === "testPush") return testPush(db, owner, cmd, send);
   if (cmd.type === "reminder") {
     const publicKey = (await signingKeys(kv)).public;
-    // A returning browser can fill in missing keys, never recreate a disabled
-    // subscription or overwrite a newer endpoint, schedule or score preference.
+    // A returning browser can fill in missing keys for its matching active
+    // subscription, never recreate a disabled subscription or overwrite newer keys.
     if (cmd.keys && pushUrl(endpoint)) {
       checkKeys(cmd.keys);
       sql.exec(
@@ -226,10 +240,12 @@ export async function reminder(db, proof, cmd, send = fetch) {
     }
     const current = first(
       sql,
-      `SELECT time,zone,due FROM reminders WHERE device=? AND owner=?`,
+      `SELECT time,zone,due,endpoint FROM reminders WHERE device=? AND owner=?`,
       device,
       owner,
     );
+    const hasKeys = !!current && !!dailyKeys(sql, device);
+    const endpointDrift = !!current && !!endpoint && current.endpoint !== endpoint;
     return {
       publicKey,
       enabled: !!current,
@@ -237,6 +253,7 @@ export async function reminder(db, proof, cmd, send = fetch) {
       zone: current?.zone,
       daily: !!current && current.due !== NO_TIMER,
       scores: !!current && !!first(sql, "SELECT 1 FROM score_devices WHERE device=?", device),
+      needsReconnect: !!current && (endpointDrift || !hasKeys),
     };
   }
   if (cmd.type === "disableReminder") {
@@ -279,7 +296,7 @@ export async function reminder(db, proof, cmd, send = fetch) {
       sql.exec(
         `INSERT INTO reminders(device,owner,session,endpoint,zone,time,due) VALUES(?,?,?,?,?,?,?)
         ON CONFLICT(device) DO UPDATE SET session=excluded.session, endpoint=excluded.endpoint,
-        zone=excluded.zone, time=excluded.time, due=excluded.due, retries=0`,
+        zone=excluded.zone, time=excluded.time, due=excluded.due, last=NULL, retries=0`,
         device,
         owner,
         proof.session,
@@ -345,6 +362,11 @@ async function rejection(response, endpoint) {
 }
 
 async function post(send, endpoint, auth, body, ttl, urgency = "normal") {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new DOMException("The operation timed out.", "TimeoutError")),
+    6000,
+  );
   try {
     const result = await send(endpoint, {
       method: "POST",
@@ -358,7 +380,7 @@ async function post(send, endpoint, auth, body, ttl, urgency = "normal") {
           : {}),
       },
       body,
-      signal: AbortSignal.timeout(6000),
+      signal: controller.signal,
     });
     if (result.status < 200 || result.status >= 300) await rejection(result, endpoint);
     else await result.body?.cancel();
@@ -366,12 +388,98 @@ async function post(send, endpoint, auth, body, ttl, urgency = "normal") {
   } catch (e) {
     console.warn("Push connection failed", e.name);
     return 503;
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+function recordDailyHealth(db, summary, now) {
+  const { sql, kv } = db;
+  const iso = new Date(now).toISOString();
+  const utcDay = iso.slice(0, 10);
+  const prev = kv.get("reminder-health") || {};
+  const next = {
+    lastAlarmAt: iso,
+    lastDailyRun: summary.due > 0 ? { at: iso, ...summary } : prev.lastDailyRun || null,
+  };
+  kv.put("reminder-health", next);
+  if (summary.due > 0) {
+    sql.exec(
+      `INSERT INTO reminder_daily_stats(day,due,delivered,skipped_played,skipped_other,retried,expired,failed)
+       VALUES(?,?,?,?,?,?,?,?)
+       ON CONFLICT(day) DO UPDATE SET
+         due=due+excluded.due,
+         delivered=delivered+excluded.delivered,
+         skipped_played=skipped_played+excluded.skipped_played,
+         skipped_other=skipped_other+excluded.skipped_other,
+         retried=retried+excluded.retried,
+         expired=expired+excluded.expired,
+         failed=failed+excluded.failed`,
+      utcDay,
+      summary.due,
+      summary.delivered,
+      summary.skippedPlayed,
+      summary.skippedOther,
+      summary.retried,
+      summary.expired,
+      summary.failed,
+    );
+    const cutoff = new Date(now - 30 * DAY).toISOString().slice(0, 10);
+    sql.exec("DELETE FROM reminder_daily_stats WHERE day<?", cutoff);
+  }
+}
+
+export function reminderHealth(db, now = Date.now()) {
+  const { sql, kv } = db;
+  const activeDailyDevices =
+    first(sql, "SELECT count(*) AS n FROM reminders WHERE due<?", NO_TIMER)?.n || 0;
+  const missingKeysDevices =
+    first(
+      sql,
+      `SELECT count(*) AS n FROM reminders r
+       WHERE r.due<?
+       AND NOT EXISTS (SELECT 1 FROM daily_keys d WHERE d.device=r.device)
+       AND NOT EXISTS (SELECT 1 FROM score_devices s WHERE s.device=r.device)`,
+      NO_TIMER,
+    )?.n || 0;
+  const nextDue = first(
+    sql,
+    `SELECT min(next) AS due FROM (
+      SELECT min(due) next FROM reminders UNION ALL SELECT min(due) FROM finishes UNION ALL SELECT min(due) FROM score_alerts
+    )`,
+  )?.due;
+  const saved = kv.get("reminder-health") || {};
+  const recentDays = [
+    ...sql.exec(
+      `SELECT day,due,delivered,skipped_played AS skippedPlayed,skipped_other AS skippedOther,
+              retried,expired,failed
+       FROM reminder_daily_stats ORDER BY day DESC LIMIT 7`,
+    ),
+  ];
+  return {
+    activeDailyDevices,
+    missingKeysDevices,
+    nextAlarmAt: nextDue && nextDue < NO_TIMER ? new Date(nextDue).toISOString() : null,
+    lastAlarmAt: saved.lastAlarmAt || null,
+    lastDailyRun: saved.lastDailyRun || null,
+    recentDays,
+    checkedAt: new Date(now).toISOString(),
+  };
 }
 
 export async function deliver(db, send = fetch, clock = Date.now) {
   const { sql, kv } = db;
   const due = [...sql.exec("SELECT * FROM reminders WHERE due<=? ORDER BY due LIMIT 24", clock())];
+  const stats = {
+    due: due.length,
+    delivered: 0,
+    skippedPlayed: 0,
+    skippedOther: 0,
+    retried: 0,
+    expired: 0,
+    failed: 0,
+    lastStatus: null,
+  };
   try {
     compareScores(db, clock());
     await sendScores(
@@ -397,12 +505,26 @@ export async function deliver(db, send = fetch, clock = Date.now) {
           body = null;
         }
         const current = dailyKeys(sql, row.device);
-        if (current?.auth !== keys.auth || current.p256dh !== keys.p256dh) continue;
+        if (current?.auth !== keys.auth || current.p256dh !== keys.p256dh) {
+          stats.skippedOther++;
+          continue;
+        }
       }
       const { date, midnight } = calendar(row.zone);
       const now = clock(),
         day = date(now);
       const next = nextTime(now, row.time, row.zone);
+      const alreadyPlayed = !!first(
+        sql,
+        "SELECT 1 FROM runs WHERE owner=? AND kind='daily' AND token=?",
+        row.owner,
+        day,
+      );
+      const staleOrBroken = !body || date(row.due) !== day || now - row.due > 3600000;
+      const skip = row.last === day || staleOrBroken || alreadyPlayed;
+      // Preserve row.last on stale/midnight-rollover or invalid-key skips so
+      // today's upcoming scheduled reminder is never poisoned.
+      const nextLast = staleOrBroken ? row.last : day;
       // Claim before the network await. Re-read after crypto in case the user
       // disabled, changed the time or began today's puzzle in the meantime.
       const claimed = first(
@@ -410,21 +532,17 @@ export async function deliver(db, send = fetch, clock = Date.now) {
         `UPDATE reminders SET due=?, last=?, retries=0
         WHERE device=? AND due=? AND endpoint=? AND owner=? RETURNING device`,
         next,
-        day,
+        nextLast,
         row.device,
         row.due,
         row.endpoint,
         row.owner,
       );
-      if (
-        !claimed ||
-        !body ||
-        row.last === day ||
-        date(row.due) !== day ||
-        now - row.due > 3600000 ||
-        first(sql, "SELECT 1 FROM runs WHERE owner=? AND kind='daily' AND token=?", row.owner, day)
-      )
+      if (!claimed || skip) {
+        if (claimed && alreadyPlayed && !staleOrBroken && row.last !== day) stats.skippedPlayed++;
+        else stats.skippedOther++;
         continue;
+      }
       const status = await post(
         send,
         row.endpoint,
@@ -433,20 +551,33 @@ export async function deliver(db, send = fetch, clock = Date.now) {
         Math.min(3600, Math.ceil((midnight(now) - now) / 1000)),
         "high",
       );
+      stats.lastStatus = status;
       const match = [row.device, row.endpoint, next];
-      if (status === 404 || status === 410)
+      if (status >= 200 && status < 300) {
+        stats.delivered++;
+      } else if (status === 404 || status === 410) {
+        stats.expired++;
         sql.exec("DELETE FROM reminders WHERE device=? AND endpoint=? AND due=?", ...match);
-      else if ((status === 429 || status >= 500) && row.retries < 2) {
+      } else if ((status === 429 || status >= 500) && row.retries < 2) {
         const retry = now + (row.retries + 1) * 300000;
-        if (date(retry) === day && retry < next)
+        if (date(retry) === day && retry < next) {
+          stats.retried++;
           sql.exec(
             "UPDATE reminders SET due=?, retries=?, last=NULL WHERE device=? AND endpoint=? AND due=?",
             retry,
             row.retries + 1,
             ...match,
           );
+        } else {
+          stats.failed++;
+        }
+      } else {
+        stats.failed++;
       }
     }
+    recordDailyHealth(db, stats, clock());
+    if (stats.due > 0) console.info("Daily reminder alarm", JSON.stringify(stats));
+    return stats;
   } finally {
     await schedule(db);
   }

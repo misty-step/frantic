@@ -290,7 +290,7 @@ function page(item) {
  <header><a href="/" class="mark"><img alt="Frantic" src="/wordmark.webp"></a>
  <nav><a href="/releases.xml" class="feed" aria-label="RSS feed">${rss}<span>RSS</span></a><a class="play-link" href="/">Play Frantic ${arrow}</a></nav></header>
  <main>${item ? `<a class="return" href="/releases">${arrow} All release notes</a>${article(item, true)}` : `<h1 class="mast">Release notes</h1>${releases.map((r) => article(r, false)).join("")}`}</main>
- <div class="end"><a href="https://mistystep.io" target="_blank" rel="noopener noreferrer" class="studio"><img src="/manaburn/src/mark-dark.svg" alt="">Misty Step</a><a class="feed" href="/releases.xml">${rss} Follow via RSS</a></div>
+ <div class="end"><a href="https://mistystep.io" target="_blank" rel="noopener noreferrer" class="studio"><img src="/manaburn/src/mark-dark.svg" alt="">Misty Step</a><div class="end-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a class="feed" href="/releases.xml">${rss} Follow via RSS</a></div></div>
  <dialog id="modal"></dialog><div id="notice" role="status"></div></body></html>`;
 }
 

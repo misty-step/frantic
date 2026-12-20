@@ -75,6 +75,132 @@
 .word-tally strong {
   color: var(--accent);
 }
+/* Consolidated Daily wrap-up: words found/missed + key metrics + above-the-fold highlights */
+.daily-score-title {
+  padding-bottom: 12px;
+}
+.daily-player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--detail);
+}
+.daily-player-chip .avatar {
+  width: 24px;
+  height: 24px;
+}
+.daily-player-chip strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.daily-summary {
+  margin-top: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: light-dark(#f6f3e8, #1c1b20);
+  overflow: hidden;
+}
+.daily-tally-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 11px 14px 7px;
+}
+.daily-summary .word-tally {
+  margin-top: 0;
+  font-variant-numeric: tabular-nums;
+}
+.daily-tally-pct {
+  font: 600 12px/1 var(--mb-mono);
+  color: var(--detail);
+  font-variant-numeric: tabular-nums;
+}
+.daily-tally-bar {
+  height: 6px;
+  margin: 0 14px 10px;
+  border-radius: 3px;
+  background: var(--hair);
+  overflow: hidden;
+}
+.daily-tally-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: light-dark(var(--violet), var(--lime));
+}
+.daily-summary .numbers {
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 0;
+  background: var(--sheet);
+}
+.daily-highlights:not(:empty) {
+  margin-top: 12px;
+}
+#awards.daily-highlights > .daily-hi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  border-top: 0;
+  padding: 0;
+}
+.daily-hi-card {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 68px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--sheet);
+  box-shadow: 0 3px var(--cut);
+  text-align: left;
+  font-weight: 400;
+}
+.daily-hi-card.is-word:hover {
+  background: light-dark(#f4f1e6, #2d2c33);
+}
+.daily-hi-card .seal {
+  width: 36px;
+}
+.daily-hi-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.daily-hi-title {
+  font: 600 10.5px/1.15 var(--mb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--detail);
+}
+#awards.daily-highlights .daily-hi-copy b {
+  text-align: left;
+  font: 22px/1.02 var(--display);
+  text-transform: uppercase;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+#awards.daily-highlights .daily-hi-copy small {
+  grid-column: auto;
+  font: 500 11.5px/1.25 var(--mb-mono);
+  color: var(--detail);
+}
+.results-daily #again .btn {
+  margin: 14px 0 8px;
+}
+@media (max-width: 365px) {
+  .daily-hi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .results .scores li {
   gap: 8px;
   border-bottom: 0;

@@ -64,6 +64,26 @@ body:before {
     radial-gradient(ellipse 38% 55% at left top, #0009, transparent),
     radial-gradient(ellipse 45% 45% at right bottom, #0009, transparent);
 }
+/* Subtle warm paper depth and fine print grain on the cover without softening ink contrast. */
+body.front {
+  background:
+    radial-gradient(
+      ellipse 78% 68% at 28% 42%,
+      light-dark(#f8ffbe88, #2b272366) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 72% 62% at 84% 82%,
+      light-dark(#b7dd2438, #28243652) 0%,
+      transparent 68%
+    ),
+    repeating-radial-gradient(
+      circle at 0 0,
+      light-dark(#11110f06, #fffef905) 0 1px,
+      transparent 1px 5px
+    ),
+    var(--ground);
+}
 body.playing:before {
   opacity: 0.22;
 }
@@ -223,6 +243,9 @@ main > * {
   user-select: none;
   transform-origin: 50% 75%;
   animation: pounce 520ms var(--mb-ease-out);
+  transition:
+    transform 200ms var(--mb-ease-out),
+    filter 200ms var(--mb-ease-out);
 }
 @keyframes pounce {
   0% {
@@ -330,12 +353,40 @@ footer {
   color: var(--cream);
 }
 .credits {
-  padding: 36px 5% calc(40px + env(safe-area-inset-bottom));
+  padding: 36px 5% 24px;
   max-width: 1220px;
   margin: auto;
   display: flex;
   align-items: center;
   gap: 10px 24px;
+}
+.legal-bar {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 12px 5% calc(28px + env(safe-area-inset-bottom));
+  border-top: 1px dashed #fff3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: #cccac2;
+}
+.legal-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+}
+.legal-bar a:hover,
+.legal-bar a:focus-visible {
+  color: var(--lime);
+  text-decoration: underline;
+}
+.legal-bar a:focus-visible {
+  outline-color: var(--lime);
 }
 .credits .studio {
   margin-right: auto;
@@ -385,7 +436,10 @@ footer {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0;
-    padding: 22px 7% calc(30px + env(safe-area-inset-bottom));
+    padding: 22px 7% 14px;
+  }
+  .legal-bar {
+    padding: 10px 7% calc(24px + env(safe-area-inset-bottom));
   }
   .credits .studio {
     margin: 0 0 12px;
@@ -412,17 +466,13 @@ body:not(.front) footer {
   .studio:hover {
     color: var(--accent);
   }
-  .cover img:hover {
-    animation: perk 280ms ease-out;
+  .cover:hover img {
+    transform: translateY(-3px) scale(1.015);
+    filter: drop-shadow(0 8px 14px light-dark(#11110f1a, #00000048));
   }
   .opt:not([aria-pressed="true"]):hover,
   .chip:hover {
     background: var(--hair);
-  }
-}
-@keyframes perk {
-  40% {
-    transform: translateY(-5%) scale(1.05);
   }
 }
 @keyframes rise {
@@ -1930,4 +1980,12 @@ li strong {
 .btn.secondary:active {
   box-shadow: 0 1px var(--cut);
   transform: translateY(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover img,
+  .cover:hover img {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
 }
