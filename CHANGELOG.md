@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.0 — 2026-12-20
+
+- Upgrade Frantic's zero-file WebAudio synthesizer (`public/feel.js`, `public/tour-music.js`) with strict first-gesture initialization, remembered master volume control, adaptive combo-pitch escalation, and a toggleable subtle combo beat (`public/app.js`, `public/menu.js`, `public/style.css`).
+- Add presentation-only Balatro-grade micro-hitstop, compositor impact frames, Copycat synergy dual-portrait highlights, and animated score-step popups across Tour and timed play (`public/juice.js`, `public/tour.js`, `public/tour.css`, `public/play.js`), fully disabled under `prefers-reduced-motion: reduce` with zero impact on deterministic scoring.
+- Replace spoofable Tour URL-stat posters with server-verified `og:image` share cards backed by deterministic Tour replay (`verifyTourReplay` in `public/tour-engine.js`, `records.js`, `worker.js`, `ticket-core.js`, `ticket.js`, `public/tour-code.js`), rejecting unverified IDs and forged records and ignoring untrusted query parameters on both Daily and Tour cards.
+- Add automated unit and integration coverage in `test/juice-audio-og.test.js` and refresh the vendored Manaburn pin to latest `master` (imported files unchanged).
+
 ## v1.4.1 — 2026-12-20
 
 - Replace the competing cover entrance and zoom with one 3px lift on a fixed hover target. Disable it for touch and reduced motion. Replace the radial rings with a fine halftone and a responsive light behind the cat.

@@ -2,6 +2,30 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "tactile-juice",
+    date: "2026-12-20",
+    title: "Punchier combos, custom volume, and verified share cards",
+    summary:
+      "Big words and bandmate combos now land with sharper timing and rising sound, Settings adds a volume slider, and Tour posters are verified by the server.",
+    source: "9f67240f90a256808055e3b0919c0650a3a507cb",
+    version: "v1.5.0",
+    play: { href: "/?tour=FRANTC", label: "Play Tour" },
+    notes: [
+      [
+        "Fine-tune your sound",
+        "Open Settings to set your volume or toggle the gentle Combo beat that climbs during word streaks. Frantic remembers your mute and volume settings and stays silent until you tap.",
+      ],
+      [
+        "Feel the biggest combos land",
+        "High-scoring words, multiplier procs, Pin and Shake, and Copycat synergies hit with crisp impact frames and animated popups. Turn on Reduce Motion anytime to keep everything still.",
+      ],
+      [
+        "Share authentic Tour posters",
+        "Share tour now builds a 1200×630 poster directly from your verified run—complete with total score, word count, best word score, band cats, seed code, and date—so friends can trust the score and replay the same tour.",
+      ],
+    ],
+  },
+  {
     slug: "paper-cat",
     date: "2026-12-20",
     title: "A gentler lift for the cover cat",
