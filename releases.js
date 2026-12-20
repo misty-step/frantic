@@ -2,6 +2,30 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "fair-play",
+    date: "2026-12-20",
+    title: "A second chance on Scorched Earth",
+    summary:
+      "See the fire coming before you hire a cat. Get a fresh board if the ashes leave no familiar words, even with zero shakes left.",
+    source: "49f5fea219832b2e38bcb1b2adec435d383cf7ad",
+    version: "v1.6.0",
+    play: { href: "/?tour=9XGQ2C", label: "Try Scorched Earth in Seattle" },
+    notes: [
+      [
+        "Look for the gold ticket",
+        "Tap Scorched Earth to see the rule before gig three. Each word burns its first and last tiles. Shakes skip those spaces, but a free reshuffle clears the ash without costing a turn.",
+      ],
+      [
+        "Stack the cats",
+        "Put Copycat just left of Bounty Cat. Hitting the mark now gives ×5.25 and one $4 payout. A word can score up to four times the gig target or 10,000 points, whichever is higher.",
+      ],
+      [
+        "Count on the Daily standings",
+        "Frantic replays your moves on the day’s board before ranking your score. You can still reload while the clock runs, and earlier results keep their original rules.",
+      ],
+    ],
+  },
+  {
     slug: "tactile-juice",
     date: "2026-12-20",
     title: "Punchier combos, custom volume, and verified share cards",
