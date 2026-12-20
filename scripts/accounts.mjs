@@ -109,7 +109,9 @@ try {
   assert.equal(await history(q), guest);
   await snap(q, "welcome");
   assert.equal(await q.locator(".game-row").count(), 1);
-  await q.locator("dialog [data-action=daily]").click();
+  await q.locator(".game-row[data-action=daily-open]").waitFor();
+  await tap(q, "close");
+  await tap(q, "daily");
   await q.locator("[data-action=daily-open]").waitFor();
   assert.equal(await q.locator("[data-action=daily-start]").count(), 0);
   await snap(q, "played");
