@@ -2195,7 +2195,7 @@ dialog.cat-inspector {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 118px;
+  max-width: 185px;
 }
 .beat-tag.cat {
   background: var(--lime);
