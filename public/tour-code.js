@@ -1,5 +1,6 @@
 // Plain 4×4 keeps the original six-character code. Every other setup has one suffix.
 export const seedPattern = /^[2-9A-HJ-NP-Z]{6}$/;
+export const tourTicketPattern = /^[0-9a-f]{32}$/;
 
 export function tourCode({ seed, size = 4, remix = false }) {
   if (
@@ -20,23 +21,17 @@ export function parseCode(code) {
   return { seed, size: suffix ? Number(suffix[1]) : 4, remix: suffix[2] === "R" };
 }
 
-// A poster adds public stats between the seed and its optional setup suffix.
-export function tourPath(s) {
-  const code = tourCode(s);
-  const lineup = s.band.map(({ id }) => String.fromCharCode(97 + id)).join("") || "x";
-  return `/tour/${s.seed}-${s.city}-${s.best}-${lineup}${code.slice(6)}`;
+// Verified Tour share URLs carry only a server-minted 32-hex ticket ID — never
+// spoofable score, word count, city or band parameters in the path or query string.
+export function tourTicketPath(id) {
+  if (typeof id !== "string" || !tourTicketPattern.test(id))
+    throw TypeError("Invalid tour ticket ID.");
+  return `/tour/${id}`;
 }
 
-export function parseTourPath(pathname) {
+export function parseTourTicketPath(pathname) {
   if (typeof pathname !== "string") return null;
-  const match =
-    /^\/tour\/([A-Z2-9]{6})-([1-9]\d{0,5})-(0|[1-9]\d{0,11})-([a-l]{1,5}|x)(-\d[A-Z])?(\.png)?$/.exec(
-      pathname,
-    );
+  const match = /^\/tour\/([0-9a-f]{32})(\.png)?$/.exec(pathname);
   if (!match) return null;
-  const [, seed, city, best, lineup, suffix = "", image] = match;
-  const setup = parseCode(seed + suffix);
-  if (!setup) return null;
-  const band = lineup === "x" ? [] : [...lineup].map((c) => ({ id: c.charCodeAt(0) - 97 }));
-  return { ...setup, city: Number(city), best: Number(best), band, isImage: !!image };
+  return { id: match[1], isImage: !!match[2] };
 }

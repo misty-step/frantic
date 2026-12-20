@@ -14,7 +14,8 @@ import {
   icon,
   reduce,
 } from "./ui.js";
-import { cue } from "./feel.js";
+import { cue, setComboHeat, resetCombo } from "./feel.js";
+import { classifyWordLanding, triggerImpactFrame } from "./juice.js";
 import { wireBoard } from "./board.js";
 import { valid } from "./rules.js";
 
@@ -26,7 +27,9 @@ let handler,
   sayTimer,
   lastTime,
   lastKey = "",
-  lastClaim;
+  lastClaim,
+  comboCount = 0,
+  lastHitAt = 0;
 export function stopPlay() {
   clearTimeout(sayTimer);
   handler?.destroy();
@@ -37,6 +40,9 @@ export function stopPlay() {
   orientation = 0;
   seen = 0;
   path = [];
+  comboCount = 0;
+  lastHitAt = 0;
+  resetCombo();
 }
 function say(text, kind, word = "") {
   const el = $("#phrase");
@@ -51,26 +57,44 @@ function say(text, kind, word = "") {
 }
 function celebrate(r, w) {
   if (!w || r.phase !== "playing") return;
-  cue(w.bounty || w.golden ? "bonus" : "success", w.word.length);
-  say((w.bounty ? "Bounty! " : "") + "+" + w.points, "hit", w.word);
+  const now = performance.now();
+  comboCount = now - lastHitAt <= 6000 ? Math.min(8, comboCount + 1) : 1;
+  lastHitAt = now;
+  setComboHeat(comboCount);
+  const impact = classifyWordLanding({
+    total: w.points,
+    length: w.word.length,
+    bounty: w.bounty,
+    golden: w.golden,
+    combo: comboCount,
+    reducedMotion: reduce.matches,
+  });
+  if (impact.tier >= 2) cue("impact", impact.tier);
+  else cue(w.bounty || w.golden ? "bonus" : "success", w.word.length);
+  const badge =
+    w.bounty ? "Bounty! " : w.golden ? "Gold ×2! " : comboCount >= 3 ? `Combo ×${comboCount} · ` : "";
+  say(badge + "+" + w.points, "hit", w.word);
   pop($("#points"));
   const board = $(".live");
-  if (reduce.matches || !board || path.length) return;
-  const last = board.querySelector('[data-i="' + w.path.at(-1) + '"]').getBoundingClientRect();
+  if (reduce.matches || !board) return;
+  if (impact.tier >= 1) triggerImpactFrame($(".tray"), impact, { reducedMotion: false });
+  if (path.length) return;
+  const last = board.querySelector('[data-i="' + w.path.at(-1) + '"]')?.getBoundingClientRect();
+  if (!last) return;
   const reward = document.createElement("div");
-  reward.className = "float";
-  reward.textContent = "+" + w.points;
+  reward.className = "float" + (impact.tier >= 2 ? " big" : "");
+  reward.textContent = impact.callout ? `+${w.points} · ${impact.callout}` : "+" + w.points;
   reward.style.left = last.left + last.width / 2 + "px";
   reward.style.top = last.top + "px";
   document.body.append(reward);
   reward.animate(
     [
       { opacity: 0, transform: "translate(-50%,0) scale(.65)" },
-      { opacity: 1, offset: 0.25, transform: "translate(-50%,-19px) scale(1.1)" },
+      { opacity: 1, offset: 0.25, transform: `translate(-50%,-19px) scale(${impact.tier >= 2 ? 1.2 : 1.1})` },
       { opacity: 1, offset: 0.72, transform: "translate(-50%,-41px) scale(1)" },
       { opacity: 0, transform: "translate(-50%,-55px) scale(.93)" },
     ],
-    { duration: 610 },
+    { duration: impact.tier >= 2 ? 740 : 610, delay: impact.hitstopMs },
   ).onfinish = () => reward.remove();
   w.path.forEach((v, i) => {
     const tile = board.querySelector('[data-i="' + v + '"]');
@@ -79,7 +103,7 @@ function celebrate(r, w) {
         { color: "#4541df", transform: "translateY(-8%)" },
         { color: "#11110f", transform: "translateY(0)" },
       ],
-      { duration: 260, delay: i * 16 },
+      { duration: 260, delay: impact.hitstopMs + i * 16 },
     );
   });
 }
@@ -187,6 +211,10 @@ export function play(r, now, submit) {
             const word = wordOf(r.board, p);
             function reject(reason, dup = false) {
               if (!grid.isConnected) return;
+              if (!dup) {
+                comboCount = 0;
+                lastHitAt = 0;
+              }
               say(reason, "bad", word);
               cue(dup ? "duplicate" : "miss");
               if (!reduce.matches)

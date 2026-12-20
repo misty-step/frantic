@@ -137,6 +137,16 @@ export function initialize(sql) {
     CREATE INDEX IF NOT EXISTS history ON runs(owner,ends DESC,id DESC);
     CREATE TABLE IF NOT EXISTS tickets (run INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, card TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS podium ON runs(kind,token,points DESC,ends);
+    CREATE TABLE IF NOT EXISTS tour_checkpoints (
+      owner TEXT NOT NULL, token TEXT NOT NULL, updated INTEGER NOT NULL,
+      points INTEGER DEFAULT 0, count INTEGER DEFAULT 0, detail TEXT NOT NULL,
+      PRIMARY KEY(owner,token)
+    );
+    CREATE TABLE IF NOT EXISTS tour_tickets (
+      id TEXT PRIMARY KEY, owner TEXT NOT NULL, token TEXT NOT NULL,
+      snapshot TEXT NOT NULL, card TEXT NOT NULL, created INTEGER NOT NULL,
+      UNIQUE(owner,token,snapshot)
+    );
   `);
 }
 
@@ -194,12 +204,13 @@ export function records(sql, owner, cmd, now) {
         /^[A-Z]{0,26}$/.test(word) &&
         best >= 0 &&
         best <= points &&
-        points <= 999999999999,
+        points <= 999999999999 &&
+        (count > 0 || (points === 0 && best === 0)),
     );
     check(typeof won === "boolean" && (!won || city >= 8));
     const ended = Number.isSafeInteger(cmd.ended) && cmd.ended > 0 ? Math.min(now, cmd.ended) : now;
-    const band = cleanIds(cmd.band, 5, 11);
-    const bestBand = cleanIds(cmd.bestBand, 5, 11);
+    const band = [...new Set(cleanIds(cmd.band, 5, 11))];
+    const bestBand = [...new Set(cleanIds(cmd.bestBand, 5, 11))];
     const hired = cleanIds(cmd.hired, 60, 11);
     const longestWord = cleanWord(cmd.longestWord) || word;
     const lengths = cleanLengths(cmd.lengths);
@@ -227,6 +238,31 @@ export function records(sql, owner, cmd, now) {
       ...(cleanInt(cmd.interest, 1000000) ? { interest: cleanInt(cmd.interest, 1000000) } : {}),
       ...(cleanInt(cmd.shakes, 100000) ? { shakes: cleanInt(cmd.shakes, 100000) } : {}),
     };
+    const detailJson = JSON.stringify({
+      seed,
+      city,
+      gig,
+      word,
+      best,
+      won,
+      size: setup.size,
+      remix: setup.remix,
+      ...extra,
+    });
+    if (cmd.active === true) {
+      sql.exec(
+        `INSERT INTO tour_checkpoints(owner,token,updated,points,count,detail) VALUES(?,?,?,?,?,?)
+        ON CONFLICT(owner,token) DO UPDATE SET updated=excluded.updated,points=excluded.points,
+        count=excluded.count,detail=excluded.detail`,
+        owner,
+        token,
+        ended,
+        points,
+        count,
+        detailJson,
+      );
+      return { saved: true, active: true };
+    }
     sql.exec(
       `INSERT OR IGNORE INTO runs
       (owner,kind,token,starts,ends,points,count,longest,detail) VALUES(?,'tour',?,?,?,?,?,?,?)`,
@@ -237,9 +273,74 @@ export function records(sql, owner, cmd, now) {
       points,
       count,
       Math.max(word.length, longestWord.length),
-      JSON.stringify({ seed, city, gig, word, best, won, size: setup.size, remix: setup.remix, ...extra }),
+      detailJson,
     );
+    sql.exec("DELETE FROM tour_checkpoints WHERE owner=? AND token=?", owner, token);
     return { saved: true };
+  }
+  if (type === "share" && cmd.kind === "tour") {
+    const token = cmd.token;
+    check(typeof token === "string" && /^[a-f0-9-]{36}$/.test(token), "Save this tour before sharing.");
+    const finished = one(
+      "SELECT ends,points,count,detail FROM runs WHERE owner=? AND kind='tour' AND token=?",
+      owner,
+      token,
+    );
+    const stored =
+      finished ||
+      one(
+        "SELECT updated AS ends,points,count,detail FROM tour_checkpoints WHERE owner=? AND token=?",
+        owner,
+        token,
+      );
+    check(stored, "Save this tour before sharing.");
+    const info = JSON.parse(stored.detail || "{}");
+    const setup = parseCode(info.seed);
+    check(setup, "Tour setup unavailable.");
+    const band = [...new Set(cleanIds(info.band, 5, 11))];
+    // Render strictly from the server-stored run snapshot. Never trust share request score params.
+    const card = {
+      kind: "tour",
+      seed: info.seed,
+      size: setup.size,
+      remix: setup.remix,
+      city: info.city,
+      gig: info.gig,
+      points: stored.points,
+      best: info.best || 0,
+      count: stored.count,
+      band,
+      won: Boolean(info.won),
+      day: date(stored.ends || now),
+    };
+    const snapshot = [
+      card.seed,
+      card.city,
+      card.gig,
+      card.points,
+      card.best,
+      card.count,
+      card.band.join(","),
+      Number(card.won),
+    ].join("|");
+    const existing = one(
+      "SELECT id FROM tour_tickets WHERE owner=? AND token=? AND snapshot=?",
+      owner,
+      token,
+      snapshot,
+    );
+    if (existing) return { id: existing.id, card };
+    const id = crypto.randomUUID().replaceAll("-", "");
+    sql.exec(
+      "INSERT INTO tour_tickets(id,owner,token,snapshot,card,created) VALUES(?,?,?,?,?,?)",
+      id,
+      owner,
+      token,
+      snapshot,
+      JSON.stringify(card),
+      now,
+    );
+    return { id, card };
   }
   if (type === "record") {
     const {

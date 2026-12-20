@@ -127,6 +127,13 @@ export class Ledger extends DurableObject {
     return row ? JSON.parse(row.card) : null;
   }
 
+  tourCard(id) {
+    const row = [
+      ...this.ctx.storage.sql.exec("SELECT card FROM tour_tickets WHERE id=?", id),
+    ][0];
+    return row ? JSON.parse(row.card) : null;
+  }
+
   async auth(origin, proof, flow, session, cmd) {
     const db = this.ctx.storage;
     try {
