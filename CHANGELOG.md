@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.1 — 2026-12-20
+
+- Replace the competing cover entrance and zoom with one 3px lift on a fixed hover target. Disable it for touch and reduced motion. Replace the radial rings with a fine halftone and a responsive light behind the cat.
+- Update the vendored Parlor reference; the imported core is unchanged.
+
 ## v1.4.0 — 2026-12-20
 
 - Add one-tap **Share stats** across all Moneyball views (Overview, Tour, Puzzles, Multiplayer, Solo) and **Share record** on Tour's Record Single Word stamp, using native Web Share where supported with instant clipboard fallback and inline confirmation (`public/stats.js`, `public/moneyball.js`, `public/moneyball-shared.js`, `public/moneyball.css`).

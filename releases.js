@@ -2,6 +2,20 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "paper-cat",
+    date: "2026-12-20",
+    title: "A gentler lift for the cover cat",
+    summary: "The cat rises just a little when you hover, even if you arrive before the page finishes loading.",
+    source: "586e4e9f317468ae30eadcceae20345e4b6014e2",
+    version: "v1.4.1",
+    notes: [
+      [
+        "Same cat, softer spotlight",
+        "Look for a warm glow on the lime paper or a violet glow in dark mode. If you prefer a still cover, turn on Reduce Motion on your device.",
+      ],
+    ],
+  },
+  {
     slug: "big-board",
     date: "2026-12-18",
     title: "Saturdays get nine more tiles",
