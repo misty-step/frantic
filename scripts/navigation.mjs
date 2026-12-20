@@ -32,6 +32,23 @@ try {
       await page.screenshot({ path: out + "/" + format + "-" + name + ".png" });
     };
     await page.goto(origin, { waitUntil: "networkidle" });
+    // Hover right at the lower edge: the cutout must not move its own hit target.
+    const cover = page.locator(".cover");
+    const cat = cover.locator("img");
+    const rest = await cat.boundingBox();
+    await page.mouse.move(rest.x + rest.width / 2, rest.y + rest.height - 1);
+    await cat.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const raised = await cat.boundingBox();
+    assert.deepEqual(await cover.boundingBox(), rest);
+    assert.equal(raised.width, rest.width);
+    if (mobile) assert.deepEqual(raised, rest);
+    else {
+      assert(rest.y > raised.y && rest.y - raised.y <= 4);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      assert.deepEqual(await cat.boundingBox(), rest);
+      await page.mouse.move(0, 0);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+    }
     await page.getByRole("button", { name: "My games" }).click();
     await dialog.locator(".guest-label").waitFor();
     await shot("games");

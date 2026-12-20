@@ -45,6 +45,8 @@ body {
   min-height: 100svh;
 }
 .front .stage {
+  --spot: 540px 380px at 30% 52%;
+  background: radial-gradient(ellipse var(--spot), light-dark(#fffec4b3, #75619b52), transparent);
   min-height: 100vh;
   min-height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
@@ -64,24 +66,11 @@ body:before {
     radial-gradient(ellipse 38% 55% at left top, #0009, transparent),
     radial-gradient(ellipse 45% 45% at right bottom, #0009, transparent);
 }
-/* Subtle warm paper depth and fine print grain on the cover without softening ink contrast. */
+/* A fine screen between the larger dots, with deeper ink at the far edge. */
 body.front {
   background:
-    radial-gradient(
-      ellipse 78% 68% at 28% 42%,
-      light-dark(#f8ffbe88, #2b272366) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 72% 62% at 84% 82%,
-      light-dark(#b7dd2438, #28243652) 0%,
-      transparent 68%
-    ),
-    repeating-radial-gradient(
-      circle at 0 0,
-      light-dark(#11110f06, #fffef905) 0 1px,
-      transparent 1px 5px
-    ),
+    radial-gradient(light-dark(#11110f0c, #fffef90a) 0.6px, transparent 1px) 0 0 / 4px 4px,
+    radial-gradient(ellipse 75% 65% at 95% 80%, light-dark(#91c30059, #4541df29), transparent),
     var(--ground);
 }
 body.playing:before {
@@ -234,18 +223,23 @@ main > * {
   position: relative;
   align-self: center;
   isolation: isolate;
-  animation: enter 0.5s var(--mb-ease-out);
 }
+
+/* The heading stays still under the pointer as the cutout lifts. */
 .cover img {
   display: block;
   width: 100%;
   height: auto;
   user-select: none;
-  transform-origin: 50% 75%;
-  animation: pounce 520ms var(--mb-ease-out);
-  transition:
-    transform 200ms var(--mb-ease-out),
-    filter 200ms var(--mb-ease-out);
+  pointer-events: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cover img {
+    transition: transform 160ms var(--mb-ease-out);
+  }
+  .cover:hover img {
+    transform: translateY(-3px);
+  }
 }
 @keyframes pounce {
   0% {
@@ -466,10 +460,6 @@ body:not(.front) footer {
   .studio:hover {
     color: var(--accent);
   }
-  .cover:hover img {
-    transform: translateY(-3px) scale(1.015);
-    filter: drop-shadow(0 8px 14px light-dark(#11110f1a, #00000048));
-  }
   .opt:not([aria-pressed="true"]):hover,
   .chip:hover {
     background: var(--hair);
@@ -479,16 +469,6 @@ body:not(.front) footer {
   from {
     opacity: 0;
     translate: 0 10px;
-  }
-  to {
-    opacity: 1;
-    translate: none;
-  }
-}
-@keyframes enter {
-  from {
-    opacity: 0;
-    translate: 0 6px;
   }
   to {
     opacity: 1;
@@ -1405,6 +1385,9 @@ li strong {
   }
 }
 @media (max-width: 810px) {
+  .front .stage {
+    --spot: 85% 38% at 50% 33%;
+  }
   header {
     padding: 16px 20px 6px;
   }
@@ -1980,12 +1963,4 @@ li strong {
 .btn.secondary:active {
   box-shadow: 0 1px var(--cut);
   transform: translateY(2px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .cover img,
-  .cover:hover img {
-    animation: none;
-    transition: none;
-    transform: none;
-  }
 }
