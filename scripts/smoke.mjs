@@ -237,7 +237,7 @@ try {
     await action(page, "games").tap();
     const rows = page.locator(".past-game summary");
     await rows.first().waitFor();
-    assert.equal(await rows.count(), rounds);
+    assert.equal(await rows.count(), 1);
     await rows.first().tap();
     assert.match(
       await page.locator(".past-game[open]").innerText(),

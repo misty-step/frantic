@@ -33,6 +33,7 @@ import {
   sell,
   move,
   next,
+  finalizeTourStats,
 } from "./tour-engine.js";
 
 const main = $("main"),
@@ -77,7 +78,9 @@ function persist() {
     toast("Device storage unavailable. Keep this tab open.");
 }
 function record() {
+  const st = finalizeTourStats(s);
   const { token, city, gig, word, best, count, total } = s;
+  const band = (s.band || []).map((c) => c.id);
   enqueue({
     kind: "tour",
     token,
@@ -90,6 +93,22 @@ function record() {
     count,
     points: total,
     won: city > 8 || (city === 8 && gig === 3 && s.score >= s.goal),
+    band,
+    bestBand: st.bestBand?.length ? st.bestBand : band,
+    bestGig: st.bestGig || 0,
+    bestGigCity: st.bestGigCity || city,
+    bestGigNum: st.bestGigNum || gig,
+    longestWord: st.longestWord || word || "",
+    lengths: st.lengths,
+    gigsPlayed: st.gigsPlayed || 0,
+    gigsCleared: st.gigsCleared || 0,
+    cities: st.cities || {},
+    bosses: st.bosses || {},
+    hired: st.hired || [],
+    cashEarned: st.cashEarned || 0,
+    cashSpent: st.cashSpent || 0,
+    interest: st.interest || 0,
+    shakes: st.shakes || 0,
   });
 }
 function invite(button) {
@@ -1401,9 +1420,9 @@ export async function action(id, button, home) {
       "tour-sheet",
     );
   if (a === "bow") {
+    record();
     s.phase = "over";
     modal.close();
-    record();
     return render();
   }
   if (a === "boss") {

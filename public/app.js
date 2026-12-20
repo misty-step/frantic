@@ -134,8 +134,8 @@ function render() {
   if (r.phase === "lobby") lobby(r);
   if (r.phase === "playing") match.play(r, now(), playWord);
   if (r.phase === "reveal") {
-    if (change) remember(r);
-    recap.results(r, change && finished);
+    const counts = recap.results(r, change && finished);
+    if (change) remember(r, counts);
   }
 }
 function receive(room, start) {
@@ -387,7 +387,7 @@ async function action(id, button) {
     modal.close();
     return;
   }
-  if (id === "daily" || id === "games" || id.startsWith("daily-"))
+  if (id === "daily" || id === "games" || id.startsWith("daily-") || id.startsWith("mb-"))
     return dailyAction(id, button, r, enterDaily, preferences);
   if (id === "help") return how();
   if (id === "trailer") return openTrailer(enabled);

@@ -7,7 +7,9 @@ import { share, copy } from "./scorecard.js";
 import { authenticate, supported } from "./passkeys.js";
 import { $, btn, clock, esc, icon, modal, nameTag, playerPanel, popup, save, toast } from "./ui.js";
 import { avatar } from "./avatars.js";
-import { request, accountKey, flush, isMember } from "./account.js";
+import { request, accountKey, flush, isMember, readLocalRuns, readActiveTour } from "./account.js";
+import { aggregateStats, mergeRuns, normalizeActiveTour } from "./stats.js";
+import { renderMoneyball, moneyballAction } from "./moneyball.js";
 
 const stamp = (day, options = { month: "short", day: "numeric", year: "numeric" }) =>
   new Date(day).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
@@ -286,71 +288,6 @@ export function dailyResult(r) {
   );
 }
 
-function gameRow(g) {
-  const daily = g.kind === "daily";
-  const mode =
-    g.kind === "tour"
-      ? "Tour · City " + g.city
-      : daily
-        ? "Daily puzzle"
-        : g.kind === "party"
-          ? "Party · " + g.place + "/" + g.players
-          : "Practice";
-  const day = daily
-    ? stamp(g.day)
-    : new Date(g.ends).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-  const title =
-    "<span><strong>" +
-    mode +
-    "</strong><small>" +
-    day +
-    (g.rounds > 1 ? " · Rd " + g.round + "/" + g.rounds : "") +
-    "</small></span>";
-  const score =
-    "<span><b>" + g.points + " pts</b><small>" + qty(g.count, "word") + "</small></span>";
-  if (daily)
-    return btn(
-      "daily-open",
-      icon("calendar") + title + score + icon("chevron", 16),
-      "game-row",
-      dayCode(g.day),
-    );
-  if (g.kind === "tour") {
-    const { size = 4, remix = false } = g;
-    return `<details class="past-game"><summary class="game-row">${icon("bolt")}${title}${score}${icon("chevron", 16)}</summary>
-    <small>${g.won ? "Tour complete · " : ""}Gig ${g.gig} · ${size}×${size} · ${remix ? "Remix" : "Plain"}<br>
-    Best word ${esc(g.word || "—")} · ${g.best} pts</small>
-    ${btn("tour-link", "Replay " + esc(g.seed), "text", `data-seed="${esc(g.seed)}"`)}</details>`;
-  }
-  const settings =
-    (g.mode === "dibs" ? "First Dibs" : "Classic") +
-    " · " +
-    g.size +
-    "×" +
-    g.size +
-    " · " +
-    g.min +
-    "+ letters · " +
-    clock(g.seconds);
-  return (
-    '<details class="past-game"><summary class="game-row">' +
-    icon(g.kind === "party" ? "group" : "solo") +
-    title +
-    score +
-    icon("chevron", 16) +
-    "</summary><small>" +
-    settings +
-    "<br>Longest word · " +
-    qty(g.longest, "letter") +
-    (g.kind === "party" ? " · Match total · " + g.total + " pts" : "") +
-    "</small></details>"
-  );
-}
-
 export function games(page = 0) {
   return sheet(
     "My games",
@@ -358,71 +295,50 @@ export function games(page = 0) {
       const saved = await flush();
       return { ...(await request("history", { page })), saved };
     },
-    ({ who, items, active, streak, games, words, best, farthest, saved, requests }) => {
+    (data) => {
+      const { who, active, streak, games: totalGames, saved, requests } = data;
       currentProfile = who;
-      playerPanel(
-        "games",
-        '<div class="profile">' +
-          (isMember()
-            ? btn(
-                "daily-edit",
-                avatar(who.cat, who.look) +
-                  "<span><strong>" +
-                  esc(who.name) +
-                  "</strong><small>" +
-                  (who.handle ? "@" + esc(who.handle) : "Edit profile") +
-                  "</small></span>" +
-                  icon("pencil", 16),
-                "edit-identity",
-                'aria-label="Edit profile"',
-              )
-            : nameTag(who)) +
-          (isMember()
-            ? btn(
-                "daily-friends",
-                icon("group", 19) +
-                  "Friends" +
-                  (requests
-                    ? '<b aria-label="' + qty(requests, "request") + '">' + requests + "</b>"
-                    : ""),
-                "friends-entry",
-              )
-            : '<small class="guest-label">Guest</small>') +
-          "</div>" +
-          (!isMember()
-            ? btn(
-                "daily-key",
-                icon("key", 18) + "Create account or sign in" + icon("arrow", 18),
-                "save-games",
-              )
-            : "") +
-          stats(
-            stat(games, games === 1 ? "Round" : "Rounds"),
-            stat(words, words === 1 ? "Word" : "Words"),
-            stat(streak, "Day streak"),
-          ) +
-          '<div class="daily-caption">Daily best · ' +
-          best +
-          " pts" +
-          (farthest ? "<br>Tour best · City " + farthest : "") +
-          "</div>" +
-          (!saved ? "<p>Some rounds are waiting to sync.</p>" : "") +
-          active
-            .map(({ day }) =>
-              btn("daily-open", icon("clock", 18) + "Resume · " + stamp(day), "text", dayCode(day)),
-            )
-            .join("") +
-          (items.length
-            ? items.map(gameRow).join("")
-            : "<p>Your daily, practice and party results will appear here.</p>") +
-          (games > 15
-            ? pair(
-                page ? link("daily-page-" + (page - 1), "back", "Newer") : "",
-                games > (page + 1) * 15 ? link("daily-page-" + (page + 1), "arrow", "Older") : "",
-              )
-            : "") +
-          link("daily", "calendar", "Today’s puzzle"),
-      );
+      const activeTour = normalizeActiveTour(readActiveTour());
+      const serverDash = data.dashboard;
+      const localRuns = readLocalRuns();
+      let dashboard;
+      if (serverDash) {
+        const serverIds = new Set();
+        for (const r of serverDash.history || []) {
+          if (r.id) serverIds.add(r.id);
+          for (const rid of r.roundIds || []) serverIds.add(rid);
+        }
+        const hasExtraLocal = localRuns.some((raw) => {
+          const id =
+            raw.kind === "daily" && raw.day
+              ? `daily:${raw.day}`
+              : raw.token
+                ? `${raw.kind}:${raw.token}`
+                : "";
+          return !id || !serverIds.has(id);
+        });
+        if (hasExtraLocal) {
+          const merged = mergeRuns(serverDash.history || [], localRuns);
+          dashboard = aggregateStats(merged, { dailyStreak: streak, activeTour });
+        } else {
+          dashboard = {
+            ...serverDash,
+            tour: { ...serverDash.tour, activeTour },
+          };
+        }
+      } else {
+        const merged = mergeRuns(data.items || [], localRuns);
+        dashboard = aggregateStats(merged, { dailyStreak: streak, activeTour });
+      }
+      renderMoneyball({
+        who,
+        requests,
+        active,
+        saved,
+        dashboard,
+        page,
+        totalGames,
+      });
     },
   );
 }
@@ -517,6 +433,7 @@ async function restore() {
 }
 
 export function dailyAction(id, button, r, enter, preferences) {
+  if (id.startsWith("mb-")) return moneyballAction(id, button);
   if (id === "daily") return preview();
   if (id === "games") return games();
   if (id.startsWith("daily-page-")) return games(Number(id.slice(11)));

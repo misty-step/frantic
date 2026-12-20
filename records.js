@@ -1,10 +1,45 @@
 import { calendar } from "./calendar.js";
 import { initFriends, friends, signedIn, friendLink, inviter } from "./friends.js";
 import { check, defaults, submit } from "./public/round.js";
-import { makeBoard } from "./public/rules.js";
+import { makeBoard, solve } from "./public/rules.js";
 import { validLook } from "./public/stickers.js";
 import { catNames } from "./public/capacity.js";
 import { parseCode } from "./public/tour-code.js";
+import { aggregateStats, bucketForWords, normalizeRun } from "./public/stats.js";
+
+const puzzlePossibleCache = new Map();
+function puzzlePossibleCount(boardJson, min = 3) {
+  const key = boardJson + "|" + min;
+  if (puzzlePossibleCache.has(key)) return puzzlePossibleCache.get(key);
+  const count = solve(JSON.parse(boardJson), min).size;
+  if (puzzlePossibleCache.size > 400) puzzlePossibleCache.clear();
+  puzzlePossibleCache.set(key, count);
+  return count;
+}
+
+const cleanWord = (v) => (typeof v === "string" && /^[A-Z]{0,26}$/.test(v) ? v : "");
+const cleanInt = (v, max = 999999999999) =>
+  Number.isSafeInteger(v) && v >= 0 && v <= max ? v : 0;
+const cleanIds = (arr, limit, maxId) =>
+  Array.isArray(arr)
+    ? arr.filter((n) => Number.isInteger(n) && n >= 0 && n <= maxId).slice(0, limit)
+    : [];
+const cleanLengths = (arr) =>
+  Array.isArray(arr) && arr.length === 5 && arr.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 100000)
+    ? arr
+    : undefined;
+const cleanRateMap = (obj, minKey, maxKey) => {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const id = Number(k);
+    if (!Number.isInteger(id) || id < minKey || id > maxKey) continue;
+    const faced = cleanInt(v?.faced, 1000);
+    const cleared = Math.min(faced, cleanInt(v?.cleared, 1000));
+    if (faced > 0) out[String(id)] = { faced, cleared };
+  }
+  return Object.keys(out).length ? out : undefined;
+};
 
 // Use the weekday of the puzzle date, not the current instant or the Worker's zone.
 function dailyRules(day) {
@@ -163,6 +198,35 @@ export function records(sql, owner, cmd, now) {
     );
     check(typeof won === "boolean" && (!won || city >= 8));
     const ended = Number.isSafeInteger(cmd.ended) && cmd.ended > 0 ? Math.min(now, cmd.ended) : now;
+    const band = cleanIds(cmd.band, 5, 11);
+    const bestBand = cleanIds(cmd.bestBand, 5, 11);
+    const hired = cleanIds(cmd.hired, 60, 11);
+    const longestWord = cleanWord(cmd.longestWord) || word;
+    const lengths = cleanLengths(cmd.lengths);
+    const citiesMap = cleanRateMap(cmd.cities, 1, 8);
+    const bossesMap = cleanRateMap(cmd.bosses, 0, 7);
+    const extra = {
+      ...(band.length ? { band } : {}),
+      ...(bestBand.length ? { bestBand } : {}),
+      ...(cleanInt(cmd.bestGig, points) ? { bestGig: cleanInt(cmd.bestGig, points) } : {}),
+      ...(Number.isSafeInteger(cmd.bestGigCity) && cmd.bestGigCity >= 1 && cmd.bestGigCity <= 1000000
+        ? { bestGigCity: cmd.bestGigCity }
+        : {}),
+      ...(Number.isSafeInteger(cmd.bestGigNum) && cmd.bestGigNum >= 1 && cmd.bestGigNum <= 3
+        ? { bestGigNum: cmd.bestGigNum }
+        : {}),
+      ...(longestWord ? { longestWord } : {}),
+      ...(lengths ? { lengths } : {}),
+      ...(cleanInt(cmd.gigsPlayed, 100000) ? { gigsPlayed: cleanInt(cmd.gigsPlayed, 100000) } : {}),
+      ...(cleanInt(cmd.gigsCleared, 100000) ? { gigsCleared: cleanInt(cmd.gigsCleared, 100000) } : {}),
+      ...(citiesMap ? { cities: citiesMap } : {}),
+      ...(bossesMap ? { bosses: bossesMap } : {}),
+      ...(hired.length ? { hired } : {}),
+      ...(cleanInt(cmd.cashEarned, 1000000) ? { cashEarned: cleanInt(cmd.cashEarned, 1000000) } : {}),
+      ...(cleanInt(cmd.cashSpent, 1000000) ? { cashSpent: cleanInt(cmd.cashSpent, 1000000) } : {}),
+      ...(cleanInt(cmd.interest, 1000000) ? { interest: cleanInt(cmd.interest, 1000000) } : {}),
+      ...(cleanInt(cmd.shakes, 100000) ? { shakes: cleanInt(cmd.shakes, 100000) } : {}),
+    };
     sql.exec(
       `INSERT OR IGNORE INTO runs
       (owner,kind,token,starts,ends,points,count,longest,detail) VALUES(?,'tour',?,?,?,?,?,?,?)`,
@@ -172,8 +236,8 @@ export function records(sql, owner, cmd, now) {
       ended,
       points,
       count,
-      word.length,
-      JSON.stringify({ seed, city, gig, word, best, won, size: setup.size, remix: setup.remix }),
+      Math.max(word.length, longestWord.length),
+      JSON.stringify({ seed, city, gig, word, best, won, size: setup.size, remix: setup.remix, ...extra }),
     );
     return { saved: true };
   }
@@ -214,6 +278,31 @@ export function records(sql, owner, cmd, now) {
     );
     check(Number.isSafeInteger(total) && total >= points && total <= 500000);
     const ended = Number.isSafeInteger(cmd.ended) && cmd.ended > 0 ? Math.min(now, cmd.ended) : now;
+    const bestWord = cleanWord(cmd.bestWord);
+    const longestWord = cleanWord(cmd.longestWord);
+    const topWords = Array.isArray(cmd.topWords)
+      ? cmd.topWords.map(cleanWord).filter(Boolean).slice(0, 5)
+      : [];
+    const lengths = cleanLengths(cmd.lengths);
+    const extra = {
+      ...(bestWord ? { bestWord } : {}),
+      ...(cleanInt(cmd.bestPoints, 100000) ? { bestPoints: cleanInt(cmd.bestPoints, 100000) } : {}),
+      ...(longestWord ? { longestWord } : {}),
+      ...(topWords.length ? { topWords } : {}),
+      ...(lengths ? { lengths } : {}),
+      ...(cleanInt(cmd.possible, 50000) ? { possible: cleanInt(cmd.possible, 50000) } : {}),
+      ...(Number.isSafeInteger(cmd.uniqueCount) && cmd.uniqueCount >= 0 && cmd.uniqueCount <= 10000
+        ? { uniqueCount: cmd.uniqueCount }
+        : {}),
+      ...(Number.isSafeInteger(cmd.clashCount) && cmd.clashCount >= 0 && cmd.clashCount <= 10000
+        ? { clashCount: cmd.clashCount }
+        : {}),
+      ...(["win", "loss", "draw"].includes(cmd.outcome) ? { outcome: cmd.outcome } : {}),
+      ...(["win", "loss", "draw"].includes(cmd.matchOutcome) ? { matchOutcome: cmd.matchOutcome } : {}),
+      ...(Number.isSafeInteger(cmd.matchPlace) && cmd.matchPlace >= 1 && cmd.matchPlace <= 24
+        ? { matchPlace: cmd.matchPlace }
+        : {}),
+    };
     sql.exec(
       `INSERT OR IGNORE INTO runs
       (owner,kind,token,starts,ends,points,count,longest,detail) VALUES(?,?,?,?,?,?,?,?,?)`,
@@ -224,8 +313,8 @@ export function records(sql, owner, cmd, now) {
       ended,
       points,
       count,
-      longest,
-      JSON.stringify({ size, place, players, round, rounds, min, seconds, mode, total }),
+      Math.max(longest, longestWord.length),
+      JSON.stringify({ size, place, players, round, rounds, min, seconds, mode, total, ...extra }),
     );
     return { saved: true };
   }
@@ -248,6 +337,66 @@ export function records(sql, owner, cmd, now) {
       now,
       page * 15,
     );
+    const currentStreak = streak();
+    const allRows = rows(
+      `SELECT kind,token,ends,points,count,longest,detail
+      FROM runs WHERE owner=? AND ends<=? ORDER BY ends DESC,id DESC`,
+      owner,
+      now,
+    );
+    const normalized = allRows.map((row) => {
+      if (row.kind === "daily") {
+        let words = [];
+        try {
+          words = JSON.parse(row.detail || "[]");
+        } catch {}
+        const longestEntry = words
+          .slice()
+          .sort((a, b) => b.word.length - a.word.length || (b.points || 0) - (a.points || 0))[0];
+        const bestEntry = words
+          .slice()
+          .sort((a, b) => (b.points || 0) - (a.points || 0) || b.word.length - a.word.length)[0];
+        const topWords = words
+          .slice()
+          .sort((a, b) => (b.points || 0) - (a.points || 0) || b.word.length - a.word.length)
+          .map((w) => w.word)
+          .slice(0, 5);
+        const p = one("SELECT board,rules FROM puzzles WHERE day=?", row.token);
+        const rules = p ? JSON.parse(p.rules) : dailyRules(row.token);
+        const possible = p ? puzzlePossibleCount(p.board, rules.min) : 0;
+        return normalizeRun({
+          kind: "daily",
+          day: row.token,
+          ended: row.ends,
+          points: row.points,
+          count: row.count,
+          longest: row.longest,
+          longestWord: longestEntry?.word || "",
+          bestWord: bestEntry?.word || "",
+          bestPoints: bestEntry?.points || 0,
+          topWords,
+          lengths: bucketForWords(words),
+          size: rules.size,
+          min: rules.min,
+          seconds: rules.seconds,
+          possible,
+        });
+      }
+      let info = {};
+      try {
+        info = JSON.parse(row.detail || "{}");
+      } catch {}
+      return normalizeRun({
+        kind: row.kind,
+        token: row.token,
+        ended: row.ends,
+        points: row.points,
+        count: row.count,
+        longest: row.longest,
+        ...info,
+      });
+    });
+    const fullDashboard = aggregateStats(normalized, { dailyStreak: currentStreak });
     return {
       who,
       ...stats,
@@ -260,9 +409,13 @@ export function records(sql, owner, cmd, now) {
         owner,
         now,
       ),
-      streak: streak(),
+      streak: currentStreak,
       page,
       items: games.map(({ info, ...g }) => ({ ...g, ...JSON.parse(info) })),
+      dashboard: {
+        ...fullDashboard,
+        history: fullDashboard.history.slice(0, 150),
+      },
     };
   }
 

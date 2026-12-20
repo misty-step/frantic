@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0 — 2026-12-20
+
+- Replace the bare-bones `My Games` modal with the **"Moneyball" Full Stats Dashboard** (Box-Score Press Sheet edition) covering **Overview**, **Tour**, **Puzzles**, **Multiplayer**, and **Solo** across Light and Dark themes and desktop (`1280px`) + phone (`390px`) viewports.
+- Persist deep Tour Mode telemetry deterministically in `public/tour-engine.js`, `records.js`, and account-scoped local storage without changing RNG or scoring math: tours played, Brooklyn clears, win rate, current/best win streaks, farthest city, per-city (Cities 1–8) and per-headliner (all 8 headliners) clear rates, highest Tour total, highest single gig, highest single word with band lineup, average words per gig, longest word, word-length distribution (`3 / 4 / 5 / 6 / 7+`), most-hired cats, highest win-rate cats & pairings, cash earned/spent, interest earned, and shakes used.
+- Add Puzzles (4×4 vs Saturday 5×5 split, streaks, completion rate, board discovery), Multiplayer (grouped multi-round match W–L–D records, uncontested word rate, best match & best round scores, peak room size), and Solo (favorite grid size, board discovery, word records) analytics with a searchable, filterable recent match ledger (`public/stats.js`, `public/moneyball.js`, `public/moneyball-shared.js`, `public/moneyball.css`).
+- Split lightweight Tour metadata into `public/tour-meta.js` so opening `My Games` never downloads the full dictionary bundle, and add `test/stats.test.js` covering Tour stats persistence, multi-round Multiplayer grouping idempotency, and cross-mode aggregation.
+
 ## v1.2.1 — 2026-12-19
 
 - Label the Tour animation speed toggle with a fast-forward icon, explicit `Speed` label, and dynamic tooltip/aria-label (`1×` / `2×` / `4×`) so it is never mistaken for a score multiplier.

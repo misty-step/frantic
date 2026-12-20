@@ -280,6 +280,7 @@ function words(r) {
     "</small>" +
     results.join("");
 }
+let lastCounts = null;
 export function results(r, show) {
   const daily = r.kind === "daily",
     solo = daily || r.kind === "solo",
@@ -289,6 +290,7 @@ export function results(r, show) {
     shown = r.roundId;
     tab = "all";
     const { found, missed } = group(r);
+    lastCounts = { found, missed, possible: found + missed };
     const players = r.players.filter((a) => a.playing).sort((a, b) => b.total - a.total);
     const winners = players.filter((p) => p.total === players[0]?.total);
     const title = solo
@@ -366,7 +368,10 @@ export function results(r, show) {
     } else $("#spot").remove();
     if (show) cue("bell");
   }
-  if (daily) return update($("#again"), dailyResult(r));
+  if (daily) {
+    update($("#again"), dailyResult(r));
+    return lastCounts;
+  }
   update(
     $("#again"),
     (solo
@@ -380,6 +385,7 @@ export function results(r, show) {
           )
         : "<p>Waiting for the host…</p>") + btn("home", icon("back", 17) + " Leave game", "text"),
   );
+  return lastCounts;
 }
 export function resultAction(r, id) {
   if (id === "skip") {
