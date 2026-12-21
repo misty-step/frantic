@@ -51,6 +51,7 @@
 .return,
 .play-link,
 .read,
+.doc-link,
 .screen span,
 .share-note {
   display: inline-flex;
@@ -94,6 +95,29 @@
   background: var(--lime);
   color: var(--night);
   white-space: nowrap;
+}
+.pressroom .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.doc-link {
+  color: var(--ink);
+  background: light-dark(#fffef9, #25232b);
+  padding: 6px 14px;
+  border: 2px solid light-dark(var(--night), #696478);
+  border-radius: 7px;
+  box-shadow: 0 3px light-dark(var(--cut), #09080c);
+  transition: transform 0.16s, box-shadow 0.16s;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.doc-link:active,
+.read:active,
+.play-link:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px var(--cut);
 }
 .return svg {
   rotate: 180deg;
@@ -279,7 +303,8 @@ time {
     transform: translateY(-4px) scale(1.015);
   }
   .read:hover,
-  .play-link:hover {
+  .play-link:hover,
+  .doc-link:hover {
     transform: translateY(-2px);
   }
   .source:hover,

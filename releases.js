@@ -2,6 +2,38 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "balatro-polish-and-balance",
+    date: "2026-12-21",
+    title: "Fiery Pyro Cat, step-by-step score tally, and tested late-game balance",
+    summary:
+      "Pyro Cat gets custom flame-goggle art with full Light and Dark theme polish, cat modals add Previous/Next roster browsing, words tally step by step with a live score calculator, and 500+ identical-seed simulations tighten Glass repeat combos while keeping Scorched Earth lockout-free.",
+    source: "10a55026ad8abe94aedae98434f06d2ef727de1b",
+    version: "v1.8.0",
+    play: { href: "/?tour=FRANTC", label: "Play Tour" },
+    links: [
+      { href: "/docs/simulacra-balance-proof.md", label: "Balance proof" },
+      { href: "/SKILL.md", label: "Project SKILL.md" },
+    ],
+    notes: [
+      [
+        "A fierier Pyro Cat across Light and Dark",
+        "Pyro Cat now wears flame-lit welding goggles, a clenched lit torch, and a volcanic ember sunburst that reads unmistakably from thumbnail to full modal. Cat sleeves, badges, and controls follow your system Light and Dark theme live.",
+      ],
+      [
+        "Browse all 12 cats without closing, with tactile buttons everywhere",
+        "Step through every bandmate using Previous and Next buttons, Left and Right arrow keys, or swipe, and jump straight into the full 12-cat roster from any band or shop modal. Plain-text controls like Go home, Leave game, and Copy link are now real tactile buttons with hover, press, focus, and disabled states.",
+      ],
+      [
+        "Pin and shake juice, Balatro tally steps, and an accessible score calculator",
+        "Pinned tiles, shakes, and rejected words react with crisp reduced-motion-safe animations. Every submitted word steps through base score, tile bonuses, cat multipliers, and cash with per-step deltas, and Run Info’s Score Table updates live in place with keyboard and screen-reader support.",
+      ],
+      [
+        "Identical-seed Simulacra balance proof (before vs. after)",
+        "Capping Glass ×2 doubling to once per tile per word cut Bounty Cat × Copycat 3× gig spikes 74% (617 → 158), cut cap slams 87% (395 → 52), and brought p95/p99 word scores from 160,745 / 270,000 down to 107,415 / 199,773 across 200 Plain + 60 Remix identical seeds. Glass-Repeater cap slams dropped 97% (597 → 18) and gig p90 ratio fell from 4.00× to 1.95× (matching healthy synergy at 1.89×), while Scorched Earth + reroll-burn recorded 0/420 softlocks and 0/420 obscure-only boards (down from 46/420 in v1.5.0) with 98.0%–99.5% expert win rates preserved.",
+      ],
+    ],
+  },
+  {
     slug: "clean-copycat-mark",
     date: "2026-12-21",
     title: "A sharper Copycat across every tab and icon",
@@ -349,6 +381,7 @@ function article(r, detail) {
    .join("")}</ul>
  <div class="row">
  ${detail ? `<a class="read" href="${esc(play.href)}">${esc(play.label)} ${arrow}</a>` : `<a class="read" href="${path(r)}" aria-label="Full notes for ${title}">Full notes ${arrow}</a>`}
+ ${(r.links || []).map((link) => `<a class="doc-link" href="${esc(link.href)}">${esc(link.label)}</a>`).join("")}
  <button class="share-note" data-link="${path(r)}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11v9h14v-9M12 3v12M7 8l5-5 5 5"/></svg>Share</button>
  </div></div></article>`;
 }
@@ -376,7 +409,7 @@ function page(item) {
  <header><a href="/" class="mark brand-lockup"><img class="brand-mark" src="/copycat-mark.webp" width="48" height="48" alt="" aria-hidden="true"><img alt="Frantic" src="/wordmark.webp"></a>
  <nav><a href="/releases.xml" class="feed" aria-label="RSS feed">${rss}<span>RSS</span></a><a class="play-link" href="/">Play Frantic ${arrow}</a></nav></header>
  <main>${item ? `<a class="return" href="/releases">${arrow} All release notes</a>${article(item, true)}` : `<h1 class="mast">Release notes</h1>${releases.map((r) => article(r, false)).join("")}`}</main>
- <div class="end"><a href="https://mistystep.io" target="_blank" rel="noopener noreferrer" class="studio"><img src="/manaburn/src/mark-dark.svg" alt="">Misty Step</a><div class="end-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a class="feed" href="/releases.xml">${rss} Follow via RSS</a></div></div>
+ <div class="end"><a href="https://mistystep.io" target="_blank" rel="noopener noreferrer" class="studio"><img src="/manaburn/src/mark-dark.svg" alt="">Misty Step</a><div class="end-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/SKILL.md">SKILL.md</a><a class="feed" href="/releases.xml">${rss} Follow via RSS</a></div></div>
  <dialog id="modal"></dialog><div id="notice" role="status"></div></body></html>`;
 }
 

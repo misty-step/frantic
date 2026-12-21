@@ -48,6 +48,22 @@ test("the Tour film opens its playable board and keeps subsecond timing out of t
   assert(friends.includes('href="/?daily=1">Play Daily'));
 });
 
+test("public SKILL.md and Simulacra balance proof stay in exact parity with repo docs and link from releases", async () => {
+  assert.equal(readFileSync("public/SKILL.md", "utf8"), readFileSync("SKILL.md", "utf8"));
+  assert.equal(
+    readFileSync("public/docs/simulacra-balance-proof.md", "utf8"),
+    readFileSync("docs/simulacra-balance-proof.md", "utf8"),
+  );
+  const index = await releaseResponse(request("/releases")).text();
+  assert(index.includes('href="/SKILL.md"'));
+  assert(index.includes('href="/docs/simulacra-balance-proof.md"'));
+  const detail = await releaseResponse(request("/releases/balatro-polish-and-balance")).text();
+  assert(detail.includes('href="/SKILL.md"'));
+  assert(detail.includes('href="/docs/simulacra-balance-proof.md"'));
+  assert(detail.includes("160,745 / 270,000"));
+  assert(detail.includes("0/420 softlocks"));
+});
+
 test("no public route can look up a private or unpublished object", async () => {
   for (const file of [
     "friends/source.zip",

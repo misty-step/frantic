@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.8.0 — 2026-12-21
+
+- Rework Pyro Cat (`public/tour-cats/9.webp`, `public/tour-cats/band-64b8d115d4.webp`, `public/tickets/tour-9.png`) with flame-reflecting welding goggles, a clenched lit torch, roaring flame aura, and volcanic ember card stock (`#361319`), and fix Light/Dark OS theme parity (`prefers-color-scheme`) across cat sleeves, badges, and modals (`public/tour.css`, `public/tour.js`, `public/tour-cards.js`, `scripts/tour-cats.mjs`).
+- Upgrade cat inspector navigation with labeled tactile `← Prev` / `Next →` buttons, Left/Right arrow keyboard focus preservation, and direct `"Browse all 12 cats"` access from Band and Merch Table modals, and convert stray plain-text navigation controls (`Go home`, `Leave game`, `Play solo`, `My games`, `Copy link`, `Save image`, and confirmation actions) into tactile buttons with hover, active-press, focus-visible, and disabled states (`public/style.css`, `public/daily.css`, `public/results.css`, `public/app.js`, `public/results.js`, `public/tour.js`, `public/tour.css`).
+- Add crisp `prefers-reduced-motion`-safe rejected-word tile shake and high-contrast corner pin markers, per-step `.beat-delta` badges in the Balatro-style tally console with screen-reader score announcements, and an in-place accessible Score Table calculator (`tablist`/`tabpanel`, `aria-live`, 44px instant-snap finish chips, situational band hints, pinned footer on mobile) (`public/tour.js`, `public/tour-engine.js`, `public/tour.css`, `public/play.js`).
+- Run a paired power-player Simulacra harness across identical frozen seeds (200 Plain + 60 Remix + 420 Scorched Earth torture gigs) and cap Glass `×2` doubling to once per tile per word (`public/tour-engine.js`, `test/tour.test.js`), cutting `bounty-copycat` 3× spikes by 74% (`617 → 158`) and cap slams by 87% (`395 → 52`), cutting `glass-repeater` cap slams by 97% (`597 → 18`) while keeping `0/420` Scorched Earth softlocks/obscure-only boards and `98.0%–99.5%` expert clear rates; publish before/after proof in `docs/simulacra-balance-proof.md` and `docs/balance-report.md`.
+- Add canonical root `SKILL.md` (and serve `/SKILL.md` + `/docs/simulacra-balance-proof.md` linked from `/releases` with test-enforced parity) and refresh the vendored Manaburn pin to latest `master`.
+
 ## v1.7.0 — 2026-12-21
 
 - Replace the legacy cat icon with a deterministic clean, bold Copycat cutout generator (`scripts/mark.mjs`, wired into `scripts/art.mjs` and `scripts/tickets.mjs`) built directly from `public/copy-cats.webp` with zero glasses, crown, or letter monograms.
