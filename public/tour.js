@@ -316,15 +316,26 @@ function tiersSummary() {
     })
     .join("")}</div>`;
 }
+function scoreRowAriaLabel(n, est) {
+  const finishName =
+    calcFinish === "foil"
+      ? " with Foil"
+      : calcFinish === "hot"
+        ? " with Hot Ink"
+        : calcFinish === "glass"
+          ? " with Glass"
+          : "";
+  return `${n}${n === 7 ? "+" : ""} letters, ${est.name}, Level ${est.level}: ${est.p} base × ${est.m} mult, estimated ~${num(est.estTotal)} points${finishName}`;
+}
 function scoreTableRowsHtml() {
   return [3, 4, 5, 6, 7]
     .map((n) => {
       const est = estimateTier(s, n, calcFinish);
       const selected = n === calcLength;
-      return `<button type="button" data-action="tour-calc-len" data-value="${n}" class="score-row ${selected ? "selected" : ""}" aria-pressed="${selected}">
+      return `<button type="button" data-action="tour-calc-len" data-value="${n}" class="score-row ${selected ? "selected" : ""}" aria-pressed="${selected}" aria-label="${esc(scoreRowAriaLabel(n, est))}">
         <span class="sr-word"><b>${n}${n === 7 ? "+" : ""} letters</b><small>${est.name}</small></span>
         <span class="sr-lv ${est.level > 1 ? "upgraded" : ""}">Lv ${est.level}</span>
-        <span class="sr-formula"><em class="chip-pill">${est.p}</em><i aria-hidden="true">×</i><em class="mult-pill">${est.m}</em></span>
+        <span class="sr-formula"><em class="chip-pill">${est.p}</em> <i class="sr-op">×</i> <em class="mult-pill">${est.m}</em></span>
         <strong class="sr-est">~${num(est.estTotal)}</strong>
       </button>`;
     })
@@ -353,7 +364,7 @@ function calcPreviewInnerHtml() {
     </div>
     <p class="calc-math">
       <em class="chip-pill">${esc(activeEst.chipFormula)}</em>
-      <span aria-hidden="true">×</span>
+      <span class="calc-op"> × </span>
       <em class="mult-pill">${esc(activeEst.multFormula)}</em>
     </p>
     ${stepsHtml || `<small class="calc-notes">Bare band estimate (~5 pts/letter). Hire cats or buy zines to scale.</small>`}
@@ -375,6 +386,7 @@ function updateScoreCalculatorInPlace() {
     const selected = n === calcLength;
     rowEl.classList.toggle("selected", selected);
     rowEl.setAttribute("aria-pressed", String(selected));
+    rowEl.setAttribute("aria-label", scoreRowAriaLabel(n, est));
     const estEl = $(".sr-est", rowEl);
     if (estEl) estEl.textContent = "~" + num(est.estTotal);
   });
@@ -1189,7 +1201,7 @@ function show(r) {
         ${deltaBadge}
         <div class="eq-pills">
           <em class="chip-pill ${chipHit ? "hit" : ""}">${num(step.p)}</em>
-          <i class="eq-x" aria-hidden="true">×</i>
+          <i class="eq-x">×</i>
           <em class="mult-pill ${multHit ? "hit" : ""} ${step.xm && step.xm !== 1 ? "xmult" : ""}">${num(step.m)}</em>
         </div>
       </div>
