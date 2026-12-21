@@ -6,7 +6,7 @@
 
 ## Methodology & Acceptance Budget
 
-An isolated Node.js Simulacra stress-test harness ran **4 power-player archetypes** across **identical frozen seeds** (`200` 4×4 Plain seeds per profile = `4,770–4,791` gigs and `6,309–9,769` played words per profile; `60` 4×4 Remix seeds = `1,437–1,440` gigs; plus `420` direct adversarial Scorched Earth torture gigs = `300` 4×4 Plain + `120` 4×4 Remix) across three exact engine snapshots:
+An isolated Node.js Simulacra stress-test harness ran **4 power-player archetypes across 5 full-run cohorts** on **identical frozen seeds** (`200` 4×4 Plain seeds for each of `bounty-copycat`, `glass-repeater`, `healthy-synergy`, and `scorched-burn` = `4,770–4,791` gigs and `6,309–9,769` played words per cohort; plus `60` 4×4 Remix seeds for `glass-repeater` = `1,437–1,440` gigs), alongside **2 direct adversarial Scorched Earth torture cohorts** (`300` 4×4 Plain + `120` 4×4 Remix = `420` torture gigs), across three exact engine snapshots:
 
 1. **Historical Pre-Fix (`v1.5.0`)** — uncapped scoring, Copycat duplicating Bounty Cat's `×3.5` and `+$4` cash, Glass multiplying `×2` on every Echo/Double-Take repeat, no familiar-word guarantee on Scorched Earth.
 2. **Pre-Tune Baseline (`v1.7.0` / `master`)** — Copycat → Bounty capped to `×1.5` without extra cash, word limit `max(10,000, 4× gig target)`, free Scorched Earth familiar-word sweep, **but Glass still multiplying `×2` on every repeat (`×4`–`×8` per tile)**.
@@ -24,7 +24,7 @@ Every target below is anchored directly to the `healthy-synergy` control (`Alley
 | **Score variance** | `bountyCopySD` / `bestWordSD` | `< 50,000` / `< 75,000` (no million-pt tail) | `38,546` / `62,792` (down from `463,344` / `1,710,194`) | **PASS** |
 | **Economy runaway** | Runs reaching `≥ $200` (> 1.88× control p95) | `0.0%` of runs | `0.0%` (down from `69.0%` in `v1.5.0`) | **PASS** |
 | **Economy high tail** | Runs reaching `≥ $150` / peak cash `p95` / `max` / `SD` | `≤ 10.0%` / `≤ $160` / `< $185` / `≤ $25` | `9.5%` / `$159` / `$178` / `$23.58` (down from `94.5%` / `$262` / `$295` / `$36.52`) | **PASS** |
-| **Scorched lockouts** | Softlocks & obscure-only boards (torture + full runs) | `0` softlocks, `0` obscure-only boards | `0 / 420` torture, `0 / 1,058` full-run gigs (down from `46 / 420` obscure-only) | **PASS** |
+| **Scorched lockouts** | Softlocks & obscure-only boards (torture + full runs) | `0` softlocks, `0` obscure-only boards | `0 / 420` torture, `0 / 858` full-run (`0 / 1,278` total; down from `46 / 420` obscure-only) | **PASS** |
 | **Synergy health** | Expert win rate & `healthy-synergy` invariance | `≥ 97%` win rate; control unchanged | `98.0%–99.5%` win rate; `healthy-synergy` `100%` identical | **PASS** |
 
 ---
@@ -89,7 +89,7 @@ Across the exact same `200` 4×4 Plain seeds per profile:
 | `scorched-burn` (Quake + Pyro) | `v1.5.0` | 198 | 171 | 0 | 1 | 99.49% |
 | `scorched-burn` (Quake + Pyro) | `v1.7.0` | 198 | 171 | 0 | 1 | 99.49% |
 | **`scorched-burn` (Quake + Pyro)** | **Post-Tune** | **198** | **171** | **0** | **1** | **99.49%** |
-| All 5 profiles combined | **Post-Tune** | **858** | **182** | **0** | **25** | **98.95%** |
+| All 5 full-run cohorts combined (`4` archetypes) | **Post-Tune** | **858** | **182** | **0** | **25** | **98.83%** |
 
 ### Direct Adversarial Scorched Earth Torture (420 Gigs)
 
@@ -104,14 +104,14 @@ Starts directly on City 5 Scorched Earth with Quake Cat + Pyro Cat, burns all 3 
 | 4×4 Remix | `v1.7.0` | 120 | 0 | **0** | 43 | 0 | 8 |
 | **4×4 Remix** | **Post-Tune** | **120** | **0** | **0** | **43** | **0** | **8** |
 
-**Finding:** Scorched Earth + reroll-burn cats produce **0 softlocks** and **0 obscure-only boards** across all `420` adversarial torture gigs and all `858` full-run Scorched Earth gigs (down from `46` obscure-only dead boards in `v1.5.0`). No extra Scorched Earth nerf was needed.
+**Finding:** Scorched Earth + reroll-burn cats produce **0 softlocks** across all **`1,278`** tested Scorched Earth gigs (`0 / 420` adversarial torture gigs and `0 / 858` full-run Scorched Earth gigs across all 5 full-run cohorts) and **0 / 420** obscure-only boards (down from `46 / 420` obscure-only dead boards in `v1.5.0`). No extra Scorched Earth nerf was needed.
 
 ---
 
 ## Companion Four-Policy Verification (`docs/balance-report.md`)
 
-Running `node scripts/tour-balance.mjs --compare` (`250` 4×4 seeds + `250` 5×5 seeds + `100` Remix seeds across `Casual`, `Strong`, `Synergy`, `Quake-burn`; full tables in [`docs/balance-report.md`](/docs/balance-report.md)):
+Running `node scripts/tour-balance.mjs --compare` (`250` plain 4×4 Tours per bot across `Greedy`, `Synergy`, `Burner`, and `Casual` = `1,000` Tours before [`v1.5.0`] and `1,000` Tours after on identical seeds; 4×4 Remix coverage is evaluated separately in the Simulacra harness above; full tables in [`docs/balance-report.md`](/docs/balance-report.md)):
 
-- **Synergy bot copied-bounty peak word:** `6,356,559` (before) → **`220,000`** (after); `p95` `68,670`, `p99` `118,314`, median copy lift `1.50×`.
-- **Scorched Earth lockouts across all policies:** **`0 / 798`** (`0` softlocks, `144` free crew sweeps).
+- **Synergy bot copied-bounty peak word:** `6,356,559` (before) → **`220,000`** (after); `p95` `68,670`, `p99` `118,314`, median copy lift `1.50×` across `1,728` hits (`2,640` before).
+- **Scorched Earth lockouts across all 4 bots (After):** **`0 / 798`** (`246` Greedy + `240` Synergy + `204` Burner + `108` Casual; `73` free crew sweeps: `18 + 22 + 17 + 16`).
 - **Unit test guard:** `test/tour.test.js` (`Glass multiplies ×2 once per tile per word even when repeated by Echo Cat and Double-Take`) enforces the cap deterministically.
