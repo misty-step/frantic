@@ -332,10 +332,14 @@ function scoreTableRowsHtml() {
 }
 function calcPreviewInnerHtml() {
   const activeEst = estimateTier(s, calcLength, calcFinish);
-  const stepsHtml = (activeEst.notes || []).length
-    ? `<div class="calc-steps">${activeEst.notes
+  const allNotes = [
+    ...(activeEst.notes || []),
+    ...(activeEst.capped ? [`Capped at ${num(activeEst.limit)} (4× gig target)`] : []),
+  ];
+  const stepsHtml = allNotes.length
+    ? `<div class="calc-steps">${allNotes
         .map((note) => {
-          const cls = /×/.test(note) ? "xmult" : /mult/i.test(note) ? "mult" : "";
+          const cls = /×|Capped/i.test(note) ? "xmult" : /mult/i.test(note) ? "mult" : "";
           return `<span class="calc-step ${cls}">${esc(note)}</span>`;
         })
         .join("")}</div>`
@@ -348,9 +352,9 @@ function calcPreviewInnerHtml() {
       <strong>~${num(activeEst.estTotal)} pts</strong>
     </div>
     <p class="calc-math">
-      <em class="chip-pill">${activeEst.p} base + ~${activeEst.tilePts} tiles = ${activeEst.estP}</em>
+      <em class="chip-pill">${esc(activeEst.chipFormula)}</em>
       <span aria-hidden="true">×</span>
-      <em class="mult-pill">${activeEst.estM} mult</em>
+      <em class="mult-pill">${esc(activeEst.multFormula)}</em>
     </p>
     ${stepsHtml || `<small class="calc-notes">Bare band estimate (~5 pts/letter). Hire cats or buy zines to scale.</small>`}
     ${hintsHtml}

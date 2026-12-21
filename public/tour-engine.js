@@ -612,28 +612,39 @@ export function estimateTier(s, length, finishMod = "") {
   const avgTile = 5; // Typical letter blend between common (+4) and mid (+7)
   let p = base.p + length * avgTile;
   let m = base.m;
+  const chipTerms = [
+    { label: "base", value: base.p },
+    { label: "tiles", value: length * avgTile, approx: true },
+  ];
+  const multTerms = [{ op: "base", label: "base", value: base.m }];
   const notes = [];
   if (finishMod === "foil") {
     p += 25;
+    chipTerms.push({ label: "Foil", value: 25 });
     notes.push("Foil +25 pts");
   } else if (finishMod === "hot") {
     m += 5;
+    multTerms.push({ op: "+", label: "Hot", value: 5 });
     notes.push("Hot Ink +5 mult");
   } else if (finishMod === "glass") {
     m *= 2;
+    multTerms.push({ op: "×", label: "Glass", value: 2 });
     notes.push("Glass ×2 mult");
   }
   const ids = s.band.map((_, i) => effective(s, i));
   const echoCount = ids.filter((id) => id === 0).length;
   if (echoCount) {
-    p += echoCount * avgTile * 2;
-    notes.push(`Echo Cat +${echoCount * avgTile * 2} pts`);
+    const dp = echoCount * avgTile * 2;
+    p += dp;
+    chipTerms.push({ label: echoCount > 1 ? `Echo ×${echoCount}` : "Echo", value: dp });
+    notes.push(`Echo Cat +${dp} pts`);
   }
   ids.forEach((id, j) => {
     if (id === 2) {
       const dm = minimalistBonus(length);
       if (dm) {
         m += dm;
+        multTerms.push({ op: "+", label: "Minimalist", value: dm });
         notes.push(`Minimalist +${dm} mult`);
       }
     } else if (id === 3) {
@@ -641,19 +652,24 @@ export function estimateTier(s, length, finishMod = "") {
       if (extra) {
         p += extra * 10;
         m += extra * 2;
+        chipTerms.push({ label: "Anthem", value: extra * 10 });
+        multTerms.push({ op: "+", label: "Anthem", value: extra * 2 });
         notes.push(`Anthem +${extra * 10} pts, +${extra * 2} mult`);
       }
     } else if (id === 4 && s.chain > 0) {
       const factor = 1 + s.chain * 0.5;
       m *= factor;
+      multTerms.push({ op: "×", label: "Chain", value: factor });
       notes.push(`Chain ×${factor}`);
     } else if (id === 9) {
       const gain = nextPower(s.band[j]);
       m += gain;
+      multTerms.push({ op: "+", label: "Pyro", value: gain });
       notes.push(`Pyro +${gain} mult`);
     } else if (id === 11 && s.shakes < 3) {
       const factor = quakeFactors[3 - s.shakes];
       m *= factor;
+      multTerms.push({ op: "×", label: "Quake", value: factor });
       notes.push(`Quake ×${factor}`);
     }
   });
@@ -668,13 +684,39 @@ export function estimateTier(s, length, finishMod = "") {
     const match = s.hunt?.length === length ? ` (matches ◎ ${length}-letter target!)` : s.hunt ? ` (◎ ${s.hunt.length} letters)` : "";
     hints.push(`Bounty Cat${copiedBounty ? " × Copycat" : ""}: ${factor}${match}`);
   }
+  const estP = Math.round(p);
+  const estM = Math.round(m * 100) / 100;
+  const chipFormula =
+    chipTerms
+      .map((t, idx) => `${idx ? "+ " : ""}${t.approx ? "~" : ""}${t.value} ${t.label}`)
+      .join(" ") + ` = ${estP}`;
+  let multExpr = `${base.m} base`;
+  let hasAdd = false;
+  for (const step of multTerms.slice(1)) {
+    if (step.op === "+") {
+      multExpr = `${multExpr} + ${step.value} ${step.label}`;
+      hasAdd = true;
+    } else {
+      multExpr = `${hasAdd ? `(${multExpr})` : multExpr} × ${step.value} ${step.label}`;
+      hasAdd = false;
+    }
+  }
+  const multFormula = multTerms.length > 1 ? `${multExpr} = ${estM} mult` : `${estM} mult`;
+  const rawTotal = cap(p * m);
+  const limit = wordLimit(s);
   return {
     ...base,
     length,
     tilePts: length * avgTile,
-    estP: Math.round(p),
-    estM: Math.round(m * 100) / 100,
-    estTotal: Math.min(cap(p * m), wordLimit(s)),
+    estP,
+    estM,
+    chipTerms,
+    multTerms,
+    chipFormula,
+    multFormula,
+    capped: rawTotal > limit,
+    limit,
+    estTotal: Math.min(rawTotal, limit),
     baseTotal: cap(base.p * base.m),
     notes,
     hints,

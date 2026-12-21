@@ -12,6 +12,7 @@ export const releases = [
     play: { href: "/?tour=FRANTC", label: "Play Tour" },
     links: [
       { href: "/docs/simulacra-balance-proof.md", label: "Balance proof" },
+      { href: "/docs/balance-report.md", label: "Policy audit" },
       { href: "/SKILL.md", label: "Project SKILL.md" },
     ],
     notes: [
@@ -25,11 +26,11 @@ export const releases = [
       ],
       [
         "Pin and shake juice, Balatro tally steps, and an accessible score calculator",
-        "Pinned tiles, shakes, and rejected words react with crisp reduced-motion-safe animations. Every submitted word steps through base score, tile bonuses, cat multipliers, and cash with per-step deltas, and Run Info’s Score Table updates live in place with keyboard and screen-reader support.",
+        "Pinned tiles, shakes, and rejected words react with crisp reduced-motion-safe animations. Every submitted word steps through base score, tile bonuses, cat multipliers, and cash with per-step deltas, and Run Info’s Score Table shows exact chip and multiplier equations live in place with keyboard and screen-reader support.",
       ],
       [
-        "Identical-seed Simulacra balance proof (before vs. after)",
-        "Capping Glass ×2 doubling to once per tile per word cut Bounty Cat × Copycat 3× gig spikes 74% (617 → 158), cut cap slams 87% (395 → 52), and brought p95/p99 word scores from 160,745 / 270,000 down to 107,415 / 199,773 across 200 Plain + 60 Remix identical seeds. Glass-Repeater cap slams dropped 97% (597 → 18) and gig p90 ratio fell from 4.00× to 1.95× (matching healthy synergy at 1.89×), while Scorched Earth + reroll-burn recorded 0/420 softlocks and 0/420 obscure-only boards (down from 46/420 in v1.5.0) with 98.0%–99.5% expert win rates preserved.",
+        "Identical-seed Simulacra balance proof (score, economy & lockouts)",
+        "Capping Glass ×2 doubling to once per tile per word cut Bounty Cat × Copycat 3× gig spikes from 25.43% (v1.5.0) and 12.89% (v1.7.0) down to 3.31% (below non-Bounty high-roll 5.87%), cut word cap slams 87% to 0.53% of words (1.09% of gigs), and cut cash explosions (≥$200) from 69.0% down to 0.0% (peak cash mean $123.14 ± $23.58, p95 $159, max $178 vs $212.71 ± $36.52, p95 $262, max $295 in v1.5.0). Scorched Earth + reroll-burn recorded 0/420 softlocks and 0/420 obscure-only boards (down from 46/420 in v1.5.0) with 98.0%–99.5% expert win rates preserved.",
       ],
     ],
   },

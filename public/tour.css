@@ -2632,7 +2632,11 @@ dialog.run-info-sheet[open] {
 .calc-math .chip-pill,
 .calc-math .mult-pill {
   font-size: 12px;
-  padding: 3px 7px;
+  padding: 4px 8px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .calc-notes,
 .calc-next {

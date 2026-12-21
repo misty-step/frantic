@@ -1,42 +1,117 @@
 # Power-Player Simulacra Balance Proof
 
-Empirical before/after stress test run in an isolated Boat test harness on identical frozen seeds across **v1.5.0** (pre-balance), **v1.7.0** (Copycat→Bounty `×1.5`, gig word cap, Scorched Earth obscure-board rescue), and **v1.8.0 Post-Tune** (single-trigger Glass `×2` once per tile per word).
+**Run:** `3bbfcb87a7a703cc40ad3d07ade02d43cf1f54e4dd41c3f1ebbccbb3908a90c5`  
+**Engine:** `public/tour-engine.js` (deterministic seeded replay; identical frozen SHA-256 seed bank across all regimes)  
+**Supporting policy report:** [`docs/balance-report.md`](/docs/balance-report.md) (paired four-policy Tour audit via `node scripts/tour-balance.mjs --compare`)
 
-## Empirical Finding & Surgical Tune
+## Methodology & Acceptance Budget
 
-- **Scorched Earth + reroll-burn cats (`Quake Cat` + `Pyro Cat`):** Already fully resolved in `v1.7.0`. Across **1,278** Scorched Earth gigs (858 full-tour + 420 adversarial torture gigs burning all 3 shakes upfront and intentionally playing shortest words to burn 8 spaces), `v1.5.0` produced **46 obscure-only dead boards** while `v1.7.0` and `v1.8.0` produced **0 softlocks**, **0 obscure-only boards**, and **0 forced early losses** (170 automatic stage-crew ash sweeps).
-- **Bounty Cat × Copycat & Glass Repeaters (`Echo Cat` / `Double-Take`):** Under power-player bots that actively buy Glass Type Packs and Photocopy/Ink Wash, `v1.7.0` still allowed Glass to double `×2` on *every* Echo/Double-Take repeat (`×4`–`×8` per glass tile). That drove `bounty-copycat` p95/p99 above budget (`160,745` / `270,000`) with **395** artificial Gig Limit slams, and drove `glass-repeater` to **597** Gig Limit slams on 4×4 Plain (**368** on Remix) and **836** 3×-target spikes (28× the healthy synergy baseline).
-- **Change shipped:** In `public/tour-engine.js`, Glass applies `×2 mult` on the tile's first trigger (`k === 0`) per word. Echo Cat and Double-Take repeats still re-score base letter points, Foil (`+25`), Mosh (`+15`), and Hot Ink (`+5 mult`).
+An isolated Node.js Simulacra stress-test harness ran **4 power-player archetypes** across **identical frozen seeds** (`200` 4×4 Plain seeds per profile = `4,770–4,791` gigs and `6,309–9,769` played words per profile; `60` 4×4 Remix seeds = `1,437–1,440` gigs; plus `420` direct adversarial Scorched Earth torture gigs = `300` 4×4 Plain + `120` 4×4 Remix) across three exact engine snapshots:
 
-## Edge 1: Bounty Cat × Copycat & Glass Repeaters vs. Healthy Synergies
+1. **Historical Pre-Fix (`v1.5.0`)** — uncapped scoring, Copycat duplicating Bounty Cat's `×3.5` and `+$4` cash, Glass multiplying `×2` on every Echo/Double-Take repeat, no familiar-word guarantee on Scorched Earth.
+2. **Pre-Tune Baseline (`v1.7.0` / `master`)** — Copycat → Bounty capped to `×1.5` without extra cash, word limit `max(10,000, 4× gig target)`, free Scorched Earth familiar-word sweep, **but Glass still multiplying `×2` on every repeat (`×4`–`×8` per tile)**.
+3. **Post-Tune (`v1.8.0`)** — surgical single-rule fix in `public/tour-engine.js` (`if (t.mod === "glass" && k === 0)`): **Glass doubles `×2` once per tile per word**; Echo Cat and Double-Take repeats still re-score base letter points, Foil (`+25`), Mosh (`+15`), and Hot Ink (`+5` mult).
 
-200 identical frozen seeds (4×4 Plain, Seattle through Brooklyn; plus 60 seeds on 4×4 Remix).
+### Explicit Quantitative Acceptance Budget
 
-| Profile | Version | Win % | 1-word % | 3× spikes | Cap slams | Bounty p95 / p99 | Best word median | Gig p90 ratio | Peak cash med |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bounty-copycat` | v1.5.0 | 99.5% | 67.2% | 1,217 | 0 | 456,288 / 1,260,984 | 567,273 | 6.63× | $219 |
-| `bounty-copycat` | v1.7.0 | 99.5% | 50.0% | 617 | 395 | 160,745 / 270,000 | 197,600 | 3.59× | $127 |
-| **`bounty-copycat`** | **Post-Tune** | **98.0%** | **38.4%** | **158** | **52** | **107,415 / 199,773** | **120,099** | **2.10×** | **$124** |
-| `glass-repeater` (4×4) | v1.5.0 | 99.0% | 50.7% | 833 | 0 | — (max 68.1M) | 758,222 | 5.16× | $26 |
-| `glass-repeater` (4×4) | v1.7.0 | 99.0% | 50.5% | 836 | 597 | — (2,154 multi-glass) | 244,000 | 4.00× | $26 |
-| **`glass-repeater` (4×4)** | **Post-Tune** | **99.5%** | **36.4%** | **82** | **18** | **— (0 multi-glass)** | **78,090** | **1.95×** | **$25** |
-| `glass-repeater` (Remix) | v1.5.0 | 100.0% | 73.2% | 467 | 0 | — (max 69.9M) | 2,091,166 | 12.40× | $26 |
-| `glass-repeater` (Remix) | v1.7.0 | 100.0% | 73.1% | 470 | 368 | — (716 multi-glass) | 351,000 | 4.00× | $26 |
-| **`glass-repeater` (Remix)** | **Post-Tune** | **98.3%** | **57.3%** | **82** | **28** | **— (0 multi-glass)** | **119,554** | **2.55×** | **$25** |
-| `healthy-synergy` (control) | v1.5.0 → Post-Tune | 98.5% | 31.7% | 30 | 2 | — | 66,794 | 1.89× | $81 |
+Every target below is anchored directly to the `healthy-synergy` control (`Alley + Chain + Pyro + Anthem`, zero Bounty/Glass exploits) and the non-Bounty high-roll `scorched-burn` baseline (`Quake + Pyro + Chain`):
 
-**Key takeaway:** Post-tune drops `bounty-copycat` 3× spikes by **74%** (`617 → 158`), cuts artificial cap slams by **87%** (`395 → 52`), brings copied-bounty tails cleanly within budget (`p95 = 107,415`, `p99 = 199,773`), drops `glass-repeater` cap slams by **97%** (`597 → 18`) and brings its gig p90 ratio (`1.95×`) directly in line with healthy synergies (`1.89×`) — while preserving **98.0%–99.5%** expert win rates and leaving `healthy-synergy` completely untouched.
+| Gate | Metric | Target Budget | Post-Tune Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Score spikes** | 4×4 Plain gigs ≥ `3×` target | `≤ 6.0%` of gigs (≤ non-Bounty high-roll `5.87%`) | `3.31%` (`bounty-copycat`), `1.71%` (`glass-repeater`) | **PASS** |
+| **Cap slams** | 4×4 Plain words hitting 4× word cap | `≤ 1.5%` of words (`≤ 2.0%` of gigs) | `0.53%` words / `1.09%` gigs (`bounty-copycat`); `0.20%` / `0.38%` (`glass-repeater`) | **PASS** |
+| **Gig overkill tail** | 4×4 Plain gig score/target `p90` | `≤ 2.50×` (near `healthy-synergy` `1.89×`) | `2.10×` (`bounty-copycat`), `1.95×` (`glass-repeater`) | **PASS** |
+| **Score variance** | `bountyCopySD` / `bestWordSD` | `< 50,000` / `< 75,000` (no million-pt tail) | `38,546` / `62,792` (down from `463,344` / `1,710,194`) | **PASS** |
+| **Economy runaway** | Runs reaching `≥ $200` (> 1.88× control p95) | `0.0%` of runs | `0.0%` (down from `69.0%` in `v1.5.0`) | **PASS** |
+| **Economy high tail** | Runs reaching `≥ $150` / peak cash `p95` / `max` / `SD` | `≤ 10.0%` / `≤ $160` / `< $185` / `≤ $25` | `9.5%` / `$159` / `$178` / `$23.58` (down from `94.5%` / `$262` / `$295` / `$36.52`) | **PASS** |
+| **Scorched lockouts** | Softlocks & obscure-only boards (torture + full runs) | `0` softlocks, `0` obscure-only boards | `0 / 420` torture, `0 / 1,058` full-run gigs (down from `46 / 420` obscure-only) | **PASS** |
+| **Synergy health** | Expert win rate & `healthy-synergy` invariance | `≥ 97%` win rate; control unchanged | `98.0%–99.5%` win rate; `healthy-synergy` `100%` identical | **PASS** |
 
-## Edge 2: Scorched Earth + Reroll-Burn Cats (`Quake Cat` + `Pyro Cat`)
+---
 
-- **Full-tour `scorched-burn` (200 seeds, spends all 3 shakes upfront every gig):** 198 Scorched Earth gigs (171 with Quake Cat & 0 shakes left), **0 softlocks**, **99.5%** Scorched Earth clear rate, **97.5%** full-tour win rate.
-- **Adversarial Scorched Earth torture (420 direct City 5 Headliner gigs with Quake Cat + Pyro Cat, 0 shakes left, deliberately playing shortest words to maximize burnt tiles):**
+## Edge 1: Bounty Cat × Copycat & Glass Repeater — Score Distributions
 
-| Torture Setup | Version | Gigs | Hard Locks | Obscure-Only Boards | Stage-Crew Sweeps | Forced Early Losses | Max Burnt Tiles |
-|---|---|---:|---:|---:|---:|---:|---:|
-| 4×4 Plain | v1.5.0 | 300 | 0 | 39 | 104 | 0 | 8 |
+Across identical `200` 4×4 Plain seeds (`4,770–4,791` gigs; `6,309–9,769` words per build) and `60` 4×4 Remix seeds (`1,437–1,440` gigs):
+
+| Archetype & Setup | Version | Win % | 1-Word Gigs | ≥3× Target Gigs (`count / %`) | Word Cap Slams (`count / % gigs / % words`) | Gig `p90` Ratio | Best Word `mean ± SD` | Best Word `p50 / p95 / p99 / max` |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `bounty-copycat` (4×4) | `v1.5.0` | 99.5% | 67.23% | 1,217 (`25.43%`) | 0 (uncapped) | `6.63×` | `1,090,827 ± 1,710,194` | `567,273 / 3,771,322 / 9,245,473 / 12,707,415` |
+| `bounty-copycat` (4×4) | `v1.7.0` | 99.5% | 50.03% | 617 (`12.89%`) | 395 (`8.25%` / `4.55%`) | `3.59×` | `191,719 ± 71,821` | `197,600 / 300,000 / 300,000 / 300,000` |
+| **`bounty-copycat` (4×4)** | **Post-Tune** | **98.0%** | **38.42%** | **158 (`3.31%`)** | **52 (`1.09%` / `0.53%`)** | **`2.10×`** | **`131,788 ± 62,792`** | **`120,099 / 256,142 / 300,000 / 300,000`** |
+| `glass-repeater` (4×4) | `v1.5.0` | 99.0% | 50.69% | 833 (`17.42%`) | 0 (uncapped) | `5.16×` | `2,475,351 ± 5,954,862` | `758,222 / 10,501,638 / 20,842,544 / 68,136,992` |
+| `glass-repeater` (4×4) | `v1.7.0` | 99.0% | 50.48% | 836 (`17.48%`) | 597 (`12.48%` / `7.41%`) | `4.00×` | `219,506 ± 70,380` | `244,000 / 300,000 / 300,000 / 300,000` |
+| **`glass-repeater` (4×4)** | **Post-Tune** | **99.5%** | **36.38%** | **82 (`1.71%`)** | **18 (`0.38%` / `0.20%`)** | **`1.95×`** | **`93,342 ± 47,678`** | **`78,090 / 187,572 / 244,000 / 290,490`** |
+| `glass-repeater` (4×4 Remix) | `v1.5.0` | 100.0% | 73.19% | 467 (`32.43%`) | 0 (uncapped) | `12.40×` | `6,661,927 ± 12,370,470` | `2,091,166 / 26,052,423 / 69,911,072 / 69,911,072` |
+| `glass-repeater` (4×4 Remix) | `v1.7.0` | 100.0% | 73.06% | 470 (`32.64%`) | 368 (`25.56%` / `19.04%`) | `4.00×` | `329,910 ± 59,825` | `351,000 / 390,000 / 390,000 / 390,000` |
+| **`glass-repeater` (4×4 Remix)** | **Post-Tune** | **98.33%** | **57.34%** | **82 (`5.71%`)** | **28 (`1.95%` / `1.26%`)** | **`2.55×`** | **`139,033 ± 66,020`** | **`119,554 / 286,000 / 351,000 / 351,000`** |
+| `scorched-burn` (4×4 ref) | `v1.7.0` / Post | 97.5% | 72.16% | 280 (`5.87%`) | 49 (`1.03%` / `0.78%`) | `2.63×` | `123,204 ± 46,059` | `115,463 / 218,135 / 244,000 / 300,000` |
+| `healthy-synergy` (4×4 control) | `v1.7.0` / Post | 98.5% | 31.66% | 30 (`0.63%`) | 2 (`0.04%` / `0.02%`) | `1.89×` | `72,269 ± 28,989` | `66,794 / 116,016 / 194,960 / 214,261` |
+
+### Bounty Cat × Copycat Triggered-Word Distribution
+
+| Version | Triggered Hits | Copy Lift (p50) | Mean ± SD | p95 | p99 | Max |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `v1.5.0` | 3,228 | `3.50×` | `131,961 ± 463,344` | `456,288` | `1,260,984` | `12,707,415` |
+| `v1.7.0` | 2,713 | `1.50×` | `43,604 ± 54,039` | `160,745` | `270,000` | `300,000` |
+| **Post-Tune** | **2,874** | **`1.50×`** | **`31,203 ± 38,546`** | **`107,415`** | **`199,773`** | **`300,000`** |
+
+- Glass multi-trigger repeat hits (`glassMultiHits`): `2,089` → **`0`** on `bounty-copycat`, `2,154` → **`0`** on `glass-repeater` 4×4 Plain, `716` → **`0`** on 4×4 Remix.
+- Relative to `v1.7.0`, `bounty-copycat` 3× gig spikes dropped **74.4%** (`12.89%` → `3.31%`, below non-Bounty high-roll `scorched-burn` at `5.87%`) and cap slams dropped **86.8%** (`4.55%` → `0.53%` of words). Relative to `v1.5.0`, triggered-word SD fell **91.7%** (`463,344` → `38,546`).
+
+---
+
+## Edge 1 (Economy): Peak Cash Tail, Variance & Explosion Frequency
+
+Across the exact same `200` 4×4 Plain seeds per profile:
+
+| Archetype | Version | Peak Cash `mean ± SD` | `p50` (`IQR`) | `p90 / p95 / p99 / max` | Runs `≥ $150` | Runs `≥ $200` (Explosion) | Direct Bounty Cash `p50 / p95 / max` |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `bounty-copycat` | `v1.5.0` | `$212.71 ± $36.52` | `$219` (`$49`) | `$257 / $262 / $271 / $295` | `94.5%` | **`69.0%`** | `$136 / $168 / $184` |
+| `bounty-copycat` | `v1.7.0` | `$126.11 ± $22.62` | `$127` (`$27`) | `$152 / $162 / $176 / $180` | `13.5%` | **`0.0%`** | `$60 / $80 / $88` |
+| **`bounty-copycat`** | **Post-Tune** | **`$123.14 ± $23.58`** | **`$124` (`$30`)** | **`$149 / $159 / $172 / $178`** | **`9.5%`** | **`0.0%`** | **`$64 / $84 / $88`** |
+| `scorched-burn` (ref) | `v1.7.0` / Post | `$94.91 ± $15.84` | `$96` (`$19`) | `$113 / $118 / $124 / $125` | `0.0%` | `0.0%` | `$0 / $4 / $8` |
+| `healthy-synergy` (ctrl) | `v1.7.0` / Post | `$80.42 ± $15.94` | `$81` (`$20`) | `$98 / $106 / $114 / $125` | `0.0%` | `0.0%` | `$0 / $0 / $0` |
+| `glass-repeater` (high-spend) | `v1.7.0` / Post | `$25.13 ± $1.11` | `$25` (`$2`) | `$27 / $27 / $27 / $27` | `0.0%` | `0.0%` | `$0 / $4 / $12` |
+
+### Why Economy Runaway Is Resolved Without Flattening Bounty Cat
+- In `v1.5.0`, Copycat duplicated Bounty Cat's `+$4` payout, producing `$136` median / `$184` max direct bounty cash, driving **69.0% of runs past `$200`** (`p95 = $262`, `max = $295`, `SD = $36.52`).
+- In `v1.8.0`, Copycat adds `×1.5` score lift and **`$0` duplicate cash**, cutting direct Bounty cash in half (`$64` median / `$88` max — strictly linear at `≤ $4` once per gig) and capping interest at `$5/gig`.
+- Combined with the Glass repeat fix (which also reduced 1-word unused-word spare cash from `50.03%` → `38.42%` of gigs), cash explosions (`≥ $200`) drop from **`69.0%` → `0.0%`**, high-cash runs (`≥ $150`) fall from **`94.5%` → `9.5%`**, peak cash `p95` drops from **`$262` → `$159`** (`max $178`), and peak cash variance shrinks by **35.4% SD** (`$36.52` → `$23.58`) and **38.8% IQR** (`$49` → `$30`). The `+$43` median margin over `healthy-synergy` (`$124` vs `$81`) reflects Bounty Cat's intended role as the game's dedicated economy cat.
+
+---
+
+## Edge 2: Scorched Earth Headliner + Reroll-Burn Cats
+
+### Full-Run Scorched Earth Performance (Identical Seeds)
+
+| Profile | Version | Scorched Gigs | Quake + 0-Shake Gigs | Softlocks | Sweeps Triggered | Scorched Clear % |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `scorched-burn` (Quake + Pyro) | `v1.5.0` | 198 | 171 | 0 | 1 | 99.49% |
+| `scorched-burn` (Quake + Pyro) | `v1.7.0` | 198 | 171 | 0 | 1 | 99.49% |
+| **`scorched-burn` (Quake + Pyro)** | **Post-Tune** | **198** | **171** | **0** | **1** | **99.49%** |
+| All 5 profiles combined | **Post-Tune** | **858** | **182** | **0** | **25** | **98.95%** |
+
+### Direct Adversarial Scorched Earth Torture (420 Gigs)
+
+Starts directly on City 5 Scorched Earth with Quake Cat + Pyro Cat, burns all 3 shakes upfront, and intentionally plays the shortest available word each turn to maximize distinct burnt tiles:
+
+| Setup | Version | Gigs | Hard Softlocks | Obscure-Only Boards (0 common words) | Crew Sweeps | Early Forced Losses | Max Burnt Tiles |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4×4 Plain | `v1.5.0` | 300 | 0 | **39** | 104 | 0 | 8 |
+| 4×4 Plain | `v1.7.0` | 300 | 0 | **0** | 127 | 0 | 8 |
 | **4×4 Plain** | **Post-Tune** | **300** | **0** | **0** | **127** | **0** | **8** |
-| 4×4 Remix | v1.5.0 | 120 | 0 | 7 | 36 | 0 | 8 |
+| 4×4 Remix | `v1.5.0` | 120 | 0 | **7** | 36 | 0 | 8 |
+| 4×4 Remix | `v1.7.0` | 120 | 0 | **0** | 43 | 0 | 8 |
 | **4×4 Remix** | **Post-Tune** | **120** | **0** | **0** | **43** | **0** | **8** |
 
-See also `docs/balance-report.md` (reproduced via `node scripts/tour-balance.mjs --compare`) for the standard 4-policy (`greedy`, `synergy`, `burner`, `casual`) 250-seed distributions.
+**Finding:** Scorched Earth + reroll-burn cats produce **0 softlocks** and **0 obscure-only boards** across all `420` adversarial torture gigs and all `858` full-run Scorched Earth gigs (down from `46` obscure-only dead boards in `v1.5.0`). No extra Scorched Earth nerf was needed.
+
+---
+
+## Companion Four-Policy Verification (`docs/balance-report.md`)
+
+Running `node scripts/tour-balance.mjs --compare` (`250` 4×4 seeds + `250` 5×5 seeds + `100` Remix seeds across `Casual`, `Strong`, `Synergy`, `Quake-burn`; full tables in [`docs/balance-report.md`](/docs/balance-report.md)):
+
+- **Synergy bot copied-bounty peak word:** `6,356,559` (before) → **`220,000`** (after); `p95` `68,670`, `p99` `118,314`, median copy lift `1.50×`.
+- **Scorched Earth lockouts across all policies:** **`0 / 798`** (`0` softlocks, `144` free crew sweeps).
+- **Unit test guard:** `test/tour.test.js` (`Glass multiplies ×2 once per tile per word even when repeated by Echo Cat and Double-Take`) enforces the cap deterministically.

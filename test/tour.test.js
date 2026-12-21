@@ -553,9 +553,39 @@ test("Balatro scoring steps report per-beat deltas and estimateTier tracks upgra
   assert.equal(plain5.estP, 79 + 25 + 10);
   assert.equal(plain5.estM, 7 + 2 + 1);
   assert.equal(plain5.estTotal, 114 * 10);
+  assert.equal(
+    plain5.chipTerms.reduce((sum, term) => sum + term.value, 0),
+    plain5.estP,
+  );
+  assert.equal(plain5.chipFormula, "79 base + ~25 tiles + 10 Anthem = 114");
+  assert.equal(plain5.multFormula, "7 base + 2 Anthem + 1 Pyro = 10 mult");
+
+  const foil5 = estimateTier(s, 5, "foil");
+  assert.equal(foil5.estP, 79 + 25 + 25 + 10);
+  assert.equal(
+    foil5.chipTerms.reduce((sum, term) => sum + term.value, 0),
+    foil5.estP,
+  );
+  assert.equal(foil5.chipFormula, "79 base + ~25 tiles + 25 Foil + 10 Anthem = 139");
+
   const glass5 = estimateTier(s, 5, "glass");
   assert.equal(glass5.estM, 7 * 2 + 2 + 1);
+  assert.equal(glass5.chipFormula, "79 base + ~25 tiles + 10 Anthem = 114");
+  assert.equal(glass5.multFormula, "7 base × 2 Glass + 2 Anthem + 1 Pyro = 17 mult");
   assert(glass5.estTotal > plain5.estTotal);
+
+  // Verify Echo Cat + Foil / Glass and parenthesized × after +
+  const echoStage = stage(0, 4, 9);
+  echoStage.chain = 2; // Chain Cat ×2
+  const echoFoil = estimateTier(echoStage, 5, "foil");
+  assert.equal(echoFoil.chipFormula, "35 base + ~25 tiles + 25 Foil + 10 Echo = 95");
+  assert.equal(
+    echoFoil.chipTerms.reduce((sum, term) => sum + term.value, 0),
+    echoFoil.estP,
+  );
+  const echoHot = estimateTier(echoStage, 5, "hot");
+  assert.equal(echoHot.estM, (3 + 5) * 2 + 1);
+  assert.equal(echoHot.multFormula, "(3 base + 5 Hot) × 2 Chain + 1 Pyro = 17 mult");
 });
 test("Merch Table rerolls exclude currently shown shop cats while staying deterministic", () => {
   const seeds = ["FRANTC", "M3WJ5X", "CATCAT", "B2K9PQ", "Z7X4MN", "H8R2TV", "J5W9DL", "P6N3GY"];

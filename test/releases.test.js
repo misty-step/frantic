@@ -54,13 +54,19 @@ test("public SKILL.md and Simulacra balance proof stay in exact parity with repo
     readFileSync("public/docs/simulacra-balance-proof.md", "utf8"),
     readFileSync("docs/simulacra-balance-proof.md", "utf8"),
   );
+  assert.equal(
+    readFileSync("public/docs/balance-report.md", "utf8"),
+    readFileSync("docs/balance-report.md", "utf8"),
+  );
   const index = await releaseResponse(request("/releases")).text();
   assert(index.includes('href="/SKILL.md"'));
   assert(index.includes('href="/docs/simulacra-balance-proof.md"'));
+  assert(index.includes('href="/docs/balance-report.md"'));
   const detail = await releaseResponse(request("/releases/balatro-polish-and-balance")).text();
   assert(detail.includes('href="/SKILL.md"'));
   assert(detail.includes('href="/docs/simulacra-balance-proof.md"'));
-  assert(detail.includes("160,745 / 270,000"));
+  assert(detail.includes('href="/docs/balance-report.md"'));
+  assert(detail.includes("0.0%"));
   assert(detail.includes("0/420 softlocks"));
 });
 
