@@ -44,10 +44,34 @@ const files = [
   "ui",
   "worker",
 ];
+// Pages that load the game, collapsed so codes, invites and score ids never leave.
+const pages = ["/s/", "/i/", "/tour/"];
 const position = (n) => (Number.isInteger(n) && n > 0 && n < 1000000 ? n : undefined);
 const projectKey = (env) => env.POSTHOG_PROJECT_TOKEN || env.POSTHOG_API_KEY || env.POSTHOG_KEY;
+const environment = (env) => env.ENVIRONMENT || "production";
 
-export function enabled(env) {
+// Where an event came from: the serving host and any declared Misty Step automation.
+export function source(request) {
+  const agent = request.headers.get("user-agent") || "";
+  return {
+    host: new URL(request.url).hostname,
+    traffic: /MistyStep-Simulacra/i.test(agent)
+      ? "simulacra"
+      : /MistyStep-QA/i.test(agent)
+        ? "qa"
+        : undefined,
+  };
+}
+
+// Only production on the real domain reports. Local, workers.dev and other
+// environments stay silent so dev and preview traffic never pollute vitals.
+function live(env, from) {
+  if (environment(env) !== "production") return false;
+  return !/^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$|\.workers\.dev$/i.test(from?.host || "");
+}
+
+export function enabled(env, from) {
+  if (!live(env, from)) return { metrics: false, errors: false };
   return { metrics: !!projectKey(env), errors: !!(projectKey(env) || env.SENTRY_DSN) };
 }
 
@@ -71,9 +95,9 @@ function send(ctx, vendor, url, body, contentType = "application/json") {
   );
 }
 
-function capture(env, ctx, event, properties, visit) {
+function capture(env, ctx, event, properties, visit, from) {
   const api_key = projectKey(env);
-  if (!api_key) return;
+  if (!api_key || !live(env, from)) return;
   const host = env.POSTHOG_HOST || "https://us.i.posthog.com";
   if (!/^https:\/\/[a-z\d.-]+\/?$/i.test(host) || !URL.canParse(host)) return;
   send(
@@ -86,6 +110,11 @@ function capture(env, ctx, event, properties, visit) {
       distinct_id: visit || "frantic-worker",
       properties: {
         ...properties,
+        $host: "frantic.mistystep.io",
+        project: "frantic",
+        repo: "misty-step/frantic",
+        environment: environment(env),
+        traffic_source: from?.traffic,
         release: env.RELEASE,
         $process_person_profile: false,
         $geoip_disable: true,
@@ -94,12 +123,12 @@ function capture(env, ctx, event, properties, visit) {
   );
 }
 
-export function metric(env, ctx, event, size) {
-  capture(env, ctx, event, { runtime: "worker", size });
+export function metric(env, ctx, event, size, from) {
+  capture(env, ctx, event, { runtime: "worker", size }, undefined, from);
 }
 
-export function failure(env, ctx, operation, error, browser) {
-  if (!enabled(env).errors) return;
+export function failure(env, ctx, operation, error, browser, from) {
+  if (!enabled(env, from).errors) return;
   const type = types.includes(error?.name) ? error.name : "Error";
   const runtime = browser ? "browser" : "worker";
   const value = "Frantic " + runtime + ": " + operation;
@@ -108,6 +137,7 @@ export function failure(env, ctx, operation, error, browser) {
   const lineno = position(browser ? browser.line : Number(frame?.[1]));
   const colno = position(browser ? browser.column : Number(frame?.[2]));
   const tags = { runtime, operation, repo: "misty-step/frantic" };
+  if (from?.traffic) tags.traffic_source = from.traffic;
   const exception = { type, value };
   if (filename && lineno) {
     exception.stacktrace = {
@@ -125,6 +155,7 @@ export function failure(env, ctx, operation, error, browser) {
       $exception_list: [exception],
     },
     browser?.visit,
+    from,
   );
   if (!env.SENTRY_DSN) return;
   let dsn;
@@ -147,7 +178,7 @@ export function failure(env, ctx, operation, error, browser) {
       event_id,
       timestamp,
       release: env.RELEASE,
-      environment: env.ENVIRONMENT || "production",
+      environment: environment(env),
       platform: "javascript",
       level: "error",
       tags,
@@ -160,12 +191,28 @@ export function failure(env, ctx, operation, error, browser) {
   send(ctx, "Sentry", url, body, "application/x-sentry-envelope");
 }
 
-export function browserEvent(env, ctx, body) {
+export function browserEvent(env, ctx, body, from) {
   if (typeof body?.visit !== "string" || !/^[a-f0-9]{32}$/.test(body.visit)) return false;
   const { event, visit, mode, size } = body;
   if (event === "error" || event === "unhandledrejection") {
-    failure(env, ctx, event, { name: body.type }, body);
+    failure(env, ctx, event, { name: body.type }, body, from);
   } else if (products.includes(event)) {
+    if (event === "game_opened") {
+      // The static page never wakes the Worker, so the opening beacon is the pageview.
+      const $pathname = pages.find((page) => body.path?.startsWith?.(page)) || "/";
+      capture(
+        env,
+        ctx,
+        "$pageview",
+        {
+          runtime: "browser",
+          $pathname,
+          $current_url: "https://frantic.mistystep.io" + $pathname,
+        },
+        visit,
+        from,
+      );
+    }
     capture(
       env,
       ctx,
@@ -176,6 +223,7 @@ export function browserEvent(env, ctx, body) {
         size: [4, 5, 6].includes(size) ? size : undefined,
       },
       visit,
+      from,
     );
   } else return false;
   return true;

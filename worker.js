@@ -15,7 +15,7 @@ import {
   challengeAge,
 } from "./identity.js";
 import { sharedPage } from "./ticket.js";
-import { browserEvent, enabled, failure, metric } from "./telemetry.js";
+import { browserEvent, enabled, failure, metric, source } from "./telemetry.js";
 import { RuleError } from "./public/round.js";
 
 const reply = (data, status = 200) =>
@@ -128,9 +128,7 @@ export class Ledger extends DurableObject {
   }
 
   tourCard(id) {
-    const row = [
-      ...this.ctx.storage.sql.exec("SELECT card FROM tour_tickets WHERE id=?", id),
-    ][0];
+    const row = [...this.ctx.storage.sql.exec("SELECT card FROM tour_tickets WHERE id=?", id)][0];
     return row ? JSON.parse(row.card) : null;
   }
 
@@ -155,7 +153,8 @@ export class Ledger extends DurableObject {
       }
       return { room: await begin(db, origin, cmd.type, proof, flow) };
     } catch (e) {
-      if (!(e instanceof RuleError)) failure(this.env, this.ctx, "passkey", e);
+      if (!(e instanceof RuleError))
+        failure(this.env, this.ctx, "passkey", e, undefined, { host: new URL(origin).hostname });
       return {
         error: e instanceof RuleError ? e.message : "Couldn’t verify this passkey. Try again.",
       };
@@ -172,9 +171,6 @@ export class Ledger extends DurableObject {
         records(db.sql, resolveOwner(db.sql, proof, Date.now()), cmd, Date.now()),
       );
       if (["start", "finish", "accept"].includes(cmd.type)) await schedule(db);
-      if (cmd.type === "start")
-        metric(this.env, this.ctx, "daily_start_accepted", room.settings.size);
-      if (cmd.type === "share") metric(this.env, this.ctx, "score_link_requested");
       return { room };
     } catch (e) {
       if (e instanceof RuleError) return { error: e.message };
@@ -234,7 +230,7 @@ function set(response, name, value, seconds) {
   );
 }
 
-async function accountCall(request, url, env, cmd, auth) {
+async function accountCall(request, url, env, ctx, cmd, auth) {
   const handle = /^member\.([a-zA-Z0-9_-]{16,96})$/.exec(cmd.key)?.[1];
   if (!handle && !guestKey.test(cmd.key)) return reply({ error: "Start a new session." }, 400);
   const token = cookie(request, sessionName);
@@ -247,6 +243,10 @@ async function accountCall(request, url, env, cmd, auth) {
   const db = env.LEDGER.getByName("frantic");
   if (!auth) {
     const result = await db.request(proof, cmd);
+    if (!result.error && cmd.type === "start")
+      metric(env, ctx, "daily_start_accepted", result.room.settings.size, source(request));
+    if (!result.error && cmd.type === "share")
+      metric(env, ctx, "score_link_requested", undefined, source(request));
     return reply(result, result.error === expired ? 401 : result.error ? 409 : 200);
   }
   const starting = ["register", "login"].includes(cmd.type);
@@ -283,10 +283,18 @@ export default {
       : "page";
     try {
       const response = await game.fetch(request, env, ctx);
-      if (response.status >= 500) failure(env, ctx, route + " HTTP " + response.status);
+      if (response.status >= 500)
+        failure(
+          env,
+          ctx,
+          route + " HTTP " + response.status,
+          undefined,
+          undefined,
+          source(request),
+        );
       return response;
     } catch (e) {
-      failure(env, ctx, route, e);
+      failure(env, ctx, route, e, undefined, source(request));
       throw e;
     }
   },
@@ -295,6 +303,7 @@ export default {
 const game = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const from = source(request);
     if (url.pathname.startsWith("/media/")) return filmResponse(request, env.FILMS);
     if (url.pathname.startsWith("/releases")) return releaseResponse(request);
     if (
@@ -316,14 +325,14 @@ const game = {
       try {
         reminders = await env.LEDGER.getByName("frantic").health();
       } catch (e) {
-        failure(env, ctx, "health reminders", e);
+        failure(env, ctx, "health reminders", e, undefined, from);
       }
       return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev", reminders });
     }
     const account = url.pathname === "/api/account";
     const auth = url.pathname === "/api/auth";
     const telemetry = url.pathname === "/api/telemetry";
-    if (telemetry && request.method === "GET") return reply(enabled(env));
+    if (telemetry && request.method === "GET") return reply(enabled(env, from));
     if (!auth && !account && !telemetry && url.pathname !== "/api/table")
       return reply({ error: "Not found." }, 404);
     if (
@@ -335,10 +344,10 @@ const game = {
     }
     const key = request.headers.get("CF-Connecting-IP") || "local";
     if (telemetry) {
-      if (!enabled(env).errors) return new Response(null, { status: 204 });
+      if (!enabled(env, from).errors) return new Response(null, { status: 204 });
       if (!(await env.ENTRIES.limit({ key: "metrics:" + key })).success)
         return new Response(null, { status: 429 });
-      const accepted = browserEvent(env, ctx, await command(request.body, 512));
+      const accepted = browserEvent(env, ctx, await command(request.body, 512), from);
       return new Response(null, { status: accepted ? 204 : 400 });
     }
     if (!(await env.TRAFFIC.limit({ key })).success) {
@@ -357,7 +366,7 @@ const game = {
         return reply({ error: "Invalid request." }, 400);
       if (!(await env.ENTRIES.limit({ key: "auth:" + key })).success)
         return reply({ error: "Please wait a minute." }, 429);
-      return accountCall(request, url, env, cmd, true);
+      return accountCall(request, url, env, ctx, cmd, true);
     }
     if (account) {
       if (
@@ -392,7 +401,7 @@ const game = {
         return reply({ error: "Too many requests. Try again in a minute." }, 429);
       if (!["sync", "word"].includes(cmd.type) && !(await env.PREVIEWS.limit({ key })).success)
         return reply({ error: "Please wait a moment." }, 429);
-      return accountCall(request, url, env, cmd, false);
+      return accountCall(request, url, env, ctx, cmd, false);
     }
     if (["join", "create"].includes(cmd.type) && !(await env.ENTRIES.limit({ key })).success) {
       return reply({ error: "Too many tries. Wait one minute." }, 429);
@@ -419,7 +428,7 @@ const game = {
       const result = await table.play(code.value, playerId, cmd);
       if (!result.collision) {
         if (!result.error && ["create", "join"].includes(cmd.type))
-          metric(env, ctx, cmd.type === "create" ? "room_created" : "room_joined");
+          metric(env, ctx, cmd.type === "create" ? "room_created" : "room_joined", undefined, from);
         return reply(result, result.error ? 409 : 200);
       }
     }

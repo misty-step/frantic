@@ -42,4 +42,5 @@ function report(e) {
 }
 window.addEventListener("error", report);
 window.addEventListener("unhandledrejection", report);
-track("game_opened");
+// Only the page kind is kept; the Worker drops codes, invites and score ids.
+track("game_opened", { path: location.pathname });
