@@ -2,6 +2,30 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "clean-copycat-mark",
+    date: "2026-12-21",
+    title: "A sharper Copycat across every tab and icon",
+    summary:
+      "Frantic’s screaming Copycat cutout now leads your browser tab, home screen, in-game bar, and shared scorecards—clean, bold, and tuned for both Light and Dark mode.",
+    source: "87f92319f11e911cc177addeafd775f7c57f3e6b",
+    version: "v1.7.0",
+    play: { href: "/?daily=1", label: "Play today’s Daily" },
+    notes: [
+      [
+        "Instant recognition in every tab",
+        "Optically tuned 16px and 32px favicons keep the Copycat’s ears, wide eyes, and chartreuse frame readable even when you have dozens of tabs open, adapting live as your theme switches between Light and Dark.",
+      ],
+      [
+        "Crisp on your home screen",
+        "Updated app and touch icons bring the clean die-cut Copycat cutout to phone home screens, bookmarks, and Daily push notifications with safe-zone framing so the ears never clip.",
+      ],
+      [
+        "Locked up across the game",
+        "The Copycat mark now pairs directly with the torn Frantic wordmark in timed rounds, Tour gigs, Release notes, Privacy and Terms, and shared Daily and Tour score posters.",
+      ],
+    ],
+  },
+  {
     slug: "fair-play",
     date: "2026-12-20",
     title: "A second chance on Scorched Earth",

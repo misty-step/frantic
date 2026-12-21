@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.7.0 — 2026-12-21
+
+- Replace the legacy cat icon with a deterministic clean, bold Copycat cutout generator (`scripts/mark.mjs`, wired into `scripts/art.mjs` and `scripts/tickets.mjs`) built directly from `public/copy-cats.webp` with zero glasses, crown, or letter monograms.
+- Ship optically tuned Light and Dark `16px`/`32px` favicons (`public/favicon-{16,32}-{light,dark}.png`), full-bleed & maskable manifest icons (`public/icon.png`, `public/icon-192.png`, `public/icon-maskable.png`, `public/icon-dark.png`, `public/apple-touch-icon.png`), and live theme-reactive favicon syncing (`public/theme-icons.js`) across the main app, `/releases`, `/privacy`, and `/terms`.
+- Pair the die-cut Copycat mark (`public/copycat-mark.webp`, `public/tickets/copycat-mark.png`) with the torn Frantic wordmark in in-game headers (`public/app.js`, `public/tour.js`), `/releases`, `/privacy`, `/terms`, and Daily/Tour share posters (`ticket-core.js`), with automated verification in `test/mark.test.js`. Verified vendored Manaburn and Parlor pins remain current at latest `master`.
+
 ## v1.6.1 — 2026-12-21
 
 - Stamp every PostHog event (browser and Worker) with `$host: frantic.mistystep.io`, `project`, `repo` and `environment`, and record a `$pageview` with a collapsed page kind alongside `game_opened` so Overmind Vitals sees Frantic traffic (`telemetry.js`, `public/metrics.js`).
