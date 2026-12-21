@@ -13,7 +13,7 @@ export const releases = [
     links: [
       { href: "/docs/simulacra-balance-proof.md", label: "Balance proof" },
       { href: "/docs/balance-report.md", label: "Policy audit" },
-      { href: "/SKILL.md", label: "Project SKILL.md" },
+      { href: "/SKILL.md", label: "Developer guide (SKILL.md)" },
     ],
     notes: [
       [

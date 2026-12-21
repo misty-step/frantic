@@ -55,7 +55,7 @@ export function card(s, id, index) {
   const effects = [
     [
       badges("Play twice", "First + last"),
-      "Score both ends of every word twice, including their tile effects.",
+      "Score both ends of every word twice, including Foil, Mosh, and Hot Ink (Glass still doubles once per tile).",
       sample("ENCORE", [0, 5]),
     ],
     [
@@ -93,7 +93,7 @@ export function card(s, id, index) {
     ],
     [
       badges("Play twice", "+3 mult"),
-      "Find a double letter anywhere in the word. All its tiles score twice.",
+      "Find a double letter anywhere in the word. All its tiles score twice (Glass still doubles once per tile).",
       sample("BOOM", [1, 2]),
     ],
     [

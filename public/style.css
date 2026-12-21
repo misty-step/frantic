@@ -431,30 +431,44 @@ footer {
 .legal-bar {
   max-width: 1220px;
   margin: 0 auto;
-  padding: 12px 5% calc(28px + env(safe-area-inset-bottom));
+  padding: 14px 5% calc(28px + env(safe-area-inset-bottom));
   border-top: 1px dashed #fff3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px 10px;
   font-size: 14px;
-  color: #cccac2;
+  color: #e4e1d8;
 }
 .legal-bar a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding: 6px 13px;
+  border-radius: 7px;
+  border: 1.5px solid #494554;
+  background: #242229;
+  box-shadow: 0 2px #09080c;
   color: inherit;
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
+  transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s, color 0.14s;
 }
 .legal-bar a:hover,
 .legal-bar a:focus-visible {
   color: var(--lime);
-  text-decoration: underline;
+  border-color: var(--lime);
+  transform: translateY(-1px);
+  box-shadow: 0 3px #09080c;
+  text-decoration: none;
+}
+.legal-bar a:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px #09080c;
 }
 .legal-bar a:focus-visible {
-  outline-color: var(--lime);
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
 }
 .credits .studio {
   margin-right: auto;

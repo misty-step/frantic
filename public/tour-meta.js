@@ -24,7 +24,7 @@ export const cityColors = [
 ];
 
 export const bands = [
-  ["Echo Cat", "Play the first and last tile twice.", 5],
+  ["Echo Cat", "Play the first and last tile twice (Glass doubles once per tile).", 5],
   ["Alley Cat", "+1 mult per tile on the outside edge.", 5],
   ["Minimalist", "Three letters give +3 mult. Four give +1. Longer words score normally.", 4],
   ["Anthem Cat", "+10 points and +2 mult per letter past four.", 6],
@@ -34,7 +34,7 @@ export const bands = [
     5,
   ],
   ["Heavyweight", "+30 points and ×1.5 per Q, Z, X, J, K, V or W.", 4],
-  ["Double-Take", "Double letters like OO play every tile twice and add +3 mult.", 5],
+  ["Double-Take", "Double letters like OO play every tile twice and add +3 mult (Glass doubles once per tile).", 5],
   ["Bounty Cat", "Hit the marked tile and length for ×3.5 and $4 once a gig. Shakes reset the mark.", 5],
   ["Copycat", "Copy the cat on the right. Bounty adds ×1.5, no extra cash.", 6],
   ["Pyro Cat", "Replace the last tile. Gain +1 mult each play up to +8. Keep it between gigs.", 7],
