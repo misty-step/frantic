@@ -248,7 +248,7 @@ function mount(state) {
     prefs = $("[data-action=prefs]", header);
   header.innerHTML =
     ib("tour-menu", "back", "Tour menu") +
-    '<img class="brand" src="/wordmark.webp" alt="Frantic"><nav>' +
+    '<span class="brand-lockup"><img class="brand-mark" src="/copycat-mark.webp" width="34" height="34" alt="" aria-hidden="true"><img class="brand" src="/wordmark.webp" alt="Frantic"></span><nav>' +
     btn(
       "tour-scores",
       icon("table", 18) + "<span>Scores</span>",

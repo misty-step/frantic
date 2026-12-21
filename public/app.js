@@ -5,6 +5,7 @@ import { dailyAction, preview, leaders, invitation } from "./daily.js";
 import { chooseCat } from "./picker.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
+import { syncThemeChrome } from "./theme-icons.js";
 import { $, icon, btn, ib, modal, popup, get, save, toast, person } from "./ui.js";
 import { unlock, cue, setSound, setVolume, setPulse, setHaptics, resetCombo } from "./feel.js";
 import {
@@ -24,8 +25,7 @@ const main = $("main"),
   header = $("header");
 const theme = createTheme();
 function tint() {
-  document.documentElement.classList.toggle("night", theme.resolved === "dark");
-  $('meta[name="theme-color"]').content = theme.resolved === "light" ? "#d0fb37" : "#19181b";
+  syncThemeChrome(theme);
 }
 theme.subscribe(tint);
 tint();
@@ -76,7 +76,8 @@ function chrome() {
   document.body.className = r ? r.phase : "front";
   header.innerHTML =
     (r
-      ? ib("home", "back", "Leave game") + '<img class="brand" src="/wordmark.webp" alt="Frantic">'
+      ? ib("home", "back", "Leave game") +
+        '<span class="brand-lockup"><img class="brand-mark" src="/copycat-mark.webp" width="38" height="38" alt="" aria-hidden="true"><img class="brand" src="/wordmark.webp" alt="Frantic"></span>'
       : "") +
     "<nav>" +
     (!r

@@ -16,8 +16,13 @@
 .on-tour header .ib {
   border: 0;
 }
+.on-tour header .brand-mark {
+  width: 34px;
+  height: 34px;
+  margin-right: -4px;
+}
 .on-tour header .brand {
-  width: 98px;
+  width: 90px;
 }
 .on-tour main {
   padding: 4px 14px max(16px, env(safe-area-inset-bottom));
@@ -1731,8 +1736,13 @@
   .on-tour .stage:has(.tour-gig) header {
     padding: 0;
   }
+  .on-tour .stage:has(.tour-gig) .brand-mark {
+    width: clamp(0px, 100% - 230px, 32px);
+    height: auto;
+    aspect-ratio: 1;
+  }
   .on-tour .stage:has(.tour-gig) .brand {
-    width: clamp(0px, 100% - 208px, 98px);
+    width: clamp(0px, 100% - 216px, 86px);
   }
   .on-tour main:has(.tour-gig),
   .tour-gig,
@@ -1783,6 +1793,7 @@
     font-size: 9px;
   }
   @media (max-width: 640px) {
+    .stage:has(.tour-gig) header .brand-lockup,
     .stage:has(.tour-gig) header .brand {
       display: none;
     }
@@ -1990,8 +2001,13 @@
     padding-inline: 10px;
     gap: 6px;
   }
+  .on-tour header .brand-mark {
+    width: 28px;
+    height: 28px;
+    margin-right: -3px;
+  }
   .on-tour header .brand {
-    width: clamp(56px, 16vw, 82px);
+    width: clamp(48px, 14vw, 72px);
   }
   .on-tour nav {
     gap: 3px;

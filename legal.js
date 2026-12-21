@@ -134,7 +134,12 @@ function renderPage(doc) {
     <meta property="og:description" content="${doc.description}" />
     <meta property="og:url" content="${url}" />
     <meta property="og:image" content="${host}/share.png" />
-    <link rel="icon" href="/icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-light.png" media="(prefers-color-scheme: light)" data-theme-icon="light" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-dark.png" media="(prefers-color-scheme: dark)" data-theme-icon="dark" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16-light.png" media="(prefers-color-scheme: light)" data-theme-icon="light" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16-dark.png" media="(prefers-color-scheme: dark)" data-theme-icon="dark" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <script src="/manaburn/src/theme-init.js"></script>
     <link rel="stylesheet" href="/manaburn/src/manaburn.css" />
     <link rel="stylesheet" href="/style.css" />
@@ -144,7 +149,7 @@ function renderPage(doc) {
   <body class="legal-page">
     <div class="flags" aria-hidden="true"></div>
     <header class="legal-header">
-      <a href="/" class="legal-mark"><img alt="Frantic" src="/wordmark.webp" width="160" height="58" /></a>
+      <a href="/" class="legal-mark brand-lockup"><img class="brand-mark" src="/copycat-mark.webp" width="44" height="44" alt="" aria-hidden="true" /><img alt="Frantic" src="/wordmark.webp" width="160" height="58" /></a>
       <nav class="legal-nav" aria-label="Page navigation">
         <button type="button" class="ib legal-theme" id="theme-cycle" aria-label="Theme: System. Switch to Light">${themeIcons.system}</button>
         <a class="legal-play" href="/">Play Frantic ${arrow}</a>

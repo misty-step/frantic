@@ -1,7 +1,7 @@
 # Frantic
 Copy Cats. A frantic black cat bursts through a photocopied gig flyer, clutching a lightning bolt over torn magazine lettering. Use fluorescent chartreuse, carbon black, warm white paper and electric violet. Carry the print texture into the cat portraits, the timer and the bell. Keep the play surface precise. Every grid and replay tile stays square to the board with a clean upright letter, including while pressed, dealt, shuffled or scored. Let the trail track your finger. Use Manaburn for type, theme behavior and the physical response of controls with two complete system-aware palettes.
 
-Treat the cover like a loose paper cutout. Light it from behind on a fine halftone field. On hover, lift it a few pixels without zooming or moving the hit area. Keep it still on touch and with reduced motion.
+Treat the cover like a loose paper cutout. Light it from behind on a fine halftone field. On hover, lift it a few pixels without zooming or moving the hit area. Keep it still on touch and with reduced motion. Use the clean, bold screaming Copycat head cutout—free of glasses, crowns, or letter monograms—as Frantic’s mark across Light and Dark browser-tab favicons, home-screen icons, header lockups, and share posters, adapting live to OS and player theme changes.
 
 An immediate tick on each selection, a rising pitched run with room for long words, soft landings for misses, a distinct reward for a valid word and one unmistakable final bell. Let players mute or reduce motion. Make the clock, current word and last result easy to read without moving the board. Include tap and keyboard play. Make the reveal skippable. No one should wait on a decorative transition.
 

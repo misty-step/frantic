@@ -1,5 +1,9 @@
-// Render the same photocopied poster and cat silhouettes as the game.
+// Render the photocopied share card and generate the clean Copycat mark, icons, and favicons.
 import { chromium } from "playwright";
+import { generateMarks } from "./mark.mjs";
+
+await generateMarks();
+
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
 try {
   const page = await browser.newPage({
@@ -20,15 +24,6 @@ try {
   });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: "public/share.png" });
-  await page.setViewportSize({ width: 512, height: 512 });
-  await page.evaluate(async () => {
-    const cat = new Image();
-    cat.src = "/cats/12.webp";
-    await cat.decode();
-    cat.style.width = "85%";
-    document.querySelector("main").replaceChildren(cat);
-  });
-  await page.screenshot({ path: "public/icon.png" });
 } finally {
   await browser.close();
 }

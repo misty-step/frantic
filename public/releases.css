@@ -23,10 +23,22 @@
 .pressroom header {
   padding: 24px 0 12px;
 }
-.mark img {
+.mark.brand-lockup {
+  margin-right: 0;
+  min-height: 44px;
+}
+.mark .brand-mark {
+  width: clamp(36px, 5vw, 56px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-right: -7px;
+  rotate: -6deg;
+}
+.mark img:not(.brand-mark) {
   display: block;
-  width: clamp(115px, 15vw, 180px);
-  rotate: -4deg;
+  width: clamp(104px, 14vw, 168px);
+  height: auto;
+  rotate: -3.5deg;
 }
 .pressroom a {
   text-decoration: none;
@@ -81,6 +93,7 @@
 .play-link {
   background: var(--lime);
   color: var(--night);
+  white-space: nowrap;
 }
 .return svg {
   rotate: 180deg;
@@ -326,16 +339,35 @@ time {
     padding-bottom: 16px;
   }
   .play-link {
-    font-size: 19px;
+    font-size: 18px;
     padding: 6px 11px;
   }
   .pressroom nav span {
     display: none;
   }
 }
+@media (max-width: 480px) {
+  .mark .brand-mark {
+    width: clamp(32px, 8.5vw, 40px);
+    margin-right: -5px;
+  }
+  .mark img:not(.brand-mark) {
+    width: clamp(86px, 23vw, 108px);
+  }
+  .pressroom nav {
+    gap: 8px;
+  }
+  .play-link svg {
+    display: none;
+  }
+}
 @media (max-width: 360px) {
-  .mark img {
-    width: 99px;
+  .mark .brand-mark {
+    width: 30px;
+    margin-right: -4px;
+  }
+  .mark img:not(.brand-mark) {
+    width: 82px;
   }
   .play-link svg {
     display: none;

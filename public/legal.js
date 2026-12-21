@@ -1,4 +1,5 @@
 import { createTheme } from "./manaburn/src/theme.mjs";
+import { syncThemeChrome } from "./theme-icons.js";
 
 const theme = createTheme();
 const order = ["system", "light", "dark"];
@@ -15,9 +16,7 @@ const icons = {
 const button = document.getElementById("theme-cycle");
 
 function render() {
-  document.documentElement.classList.toggle("night", theme.resolved === "dark");
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme.resolved === "light" ? "#d0fb37" : "#19181b";
+  syncThemeChrome(theme);
   if (!button) return;
   const current = order.includes(theme.preference) ? theme.preference : "system";
   const next = order[(order.indexOf(current) + 1) % order.length];

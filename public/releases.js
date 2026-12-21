@@ -1,8 +1,12 @@
 import { openFilm } from "./film.js";
 import { get, toast, modal } from "./ui.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
+import { syncThemeChrome } from "./theme-icons.js";
 
-createTheme();
+const theme = createTheme();
+const sync = () => syncThemeChrome(theme);
+theme.subscribe(sync);
+sync();
 for (const link of document.querySelectorAll(".screen")) {
   link.onclick = (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

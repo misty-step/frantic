@@ -34,7 +34,7 @@ function image(bytes) {
 
 // Build the Daily preview strictly from server-stored numeric stats and bundled artwork.
 // No renderer inputs ever come from URL query strings or untrusted request parameters.
-export function dailySvg(card, { catUri, logoUri }) {
+export function dailySvg(card, { catUri, logoUri, markUri } = {}) {
   const burst = Array.from({ length: 36 }, (_, i) => {
     const angle = (i * Math.PI) / 18;
     const radius = i % 2 ? 190 : 270;
@@ -66,7 +66,11 @@ export function dailySvg(card, { catUri, logoUri }) {
         ? `<g transform="translate(17 139) scale(2.25)" stroke-linecap="round" stroke-linejoin="round">${sticker(card.cat, card.look, `<image width="200" height="200" xlink:href="${catUri}"/>`)}</g>`
         : `<image x="20" y="158" width="460" height="460" xlink:href="${catUri}"/>`
     }
-    <image x="54" y="33" width="412" height="142" transform="rotate(-5 260 104)" xlink:href="${logoUri}"/>
+    ${
+      markUri
+        ? `<g transform="rotate(-5 260 104)"><image x="122" y="42" width="340" height="117" xlink:href="${logoUri}"/><image x="34" y="42" width="108" height="108" transform="rotate(-4 88 96)" xlink:href="${markUri}"/></g>`
+        : `<image x="54" y="33" width="412" height="142" transform="rotate(-5 260 104)" xlink:href="${logoUri}"/>`
+    }
     <g transform="rotate(-3 845 80)">
       <rect x="629" y="43" width="160" height="73" fill="#5146f7"/>
       <text x="708" y="100" font-size="63" fill="${paper}">DAILY</text>
@@ -82,7 +86,7 @@ export function dailySvg(card, { catUri, logoUri }) {
 
 // Build the Tour preview strictly from server-verified saved run records:
 // total score, word count, best word score, city, band cats, seed code and date.
-export function tourSvg(card, { catUris, logoUri }) {
+export function tourSvg(card, { catUris, logoUri, markUri } = {}) {
   const lime = "#d0fb37",
     paper = "#fffef9",
     ink = "#11110f",
@@ -132,7 +136,11 @@ export function tourSvg(card, { catUris, logoUri }) {
     <path d="M565 0H1200V630H445Z" fill="${ink}"/>
     <polygon points="${burst}" fill="${paper}"/>
     ${catsMarkup}
-    <image x="42" y="26" width="388" height="134" transform="rotate(-4.5 236 93)" xlink:href="${logoUri}"/>
+    ${
+      markUri
+        ? `<g transform="rotate(-4.5 236 93)"><image x="108" y="35" width="322" height="111" xlink:href="${logoUri}"/><image x="24" y="36" width="102" height="102" transform="rotate(-4 75 87)" xlink:href="${markUri}"/></g>`
+        : `<image x="42" y="26" width="388" height="134" transform="rotate(-4.5 236 93)" xlink:href="${logoUri}"/>`
+    }
     <g transform="rotate(-2.5 855 82)">
       <rect x="582" y="42" width="150" height="68" fill="${violet}"/>
       <text x="656" y="96" font-size="58" fill="${paper}">TOUR</text>
@@ -169,12 +177,13 @@ export function createSharedPage({ raster }) {
       if (!res.ok) throw new Error("Missing poster asset");
       return new Uint8Array(await res.arrayBuffer());
     }
-    const [font, cat, logo] = await Promise.all([
+    const [font, cat, logo, mark] = await Promise.all([
       read("/fonts/BarlowCondensed-BlackItalic.ttf"),
       read("/tickets/" + card.cat + ".png"),
       read("/tickets/wordmark.png"),
+      read("/tickets/copycat-mark.png"),
     ]);
-    const svg = dailySvg(card, { catUri: image(cat), logoUri: image(logo) });
+    const svg = dailySvg(card, { catUri: image(cat), logoUri: image(logo), markUri: image(mark) });
     return raster(svg, font);
   }
 
@@ -186,12 +195,13 @@ export function createSharedPage({ raster }) {
     }
     const band = Array.isArray(card.band) ? card.band : [];
     const files = band.length ? band.map((id) => "/tickets/tour-" + id + ".png") : ["/tickets/12.png"];
-    const [font, logo, cats] = await Promise.all([
+    const [font, logo, mark, cats] = await Promise.all([
       read("/fonts/BarlowCondensed-BlackItalic.ttf"),
       read("/tickets/wordmark.png"),
+      read("/tickets/copycat-mark.png"),
       Promise.all(files.map(read)),
     ]);
-    const svg = tourSvg(card, { catUris: cats.map(image), logoUri: image(logo) });
+    const svg = tourSvg(card, { catUris: cats.map(image), logoUri: image(logo), markUri: image(mark) });
     return raster(svg, font);
   }
 

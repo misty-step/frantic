@@ -175,9 +175,36 @@ header {
 .studio img {
   width: 31px;
 }
-.brand {
-  width: 112px;
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
   margin-right: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.brand-mark {
+  display: block;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  rotate: -5deg;
+  margin-right: -5px;
+  position: relative;
+  z-index: 1;
+  user-select: none;
+  pointer-events: none;
+}
+.brand {
+  display: block;
+  width: 108px;
+  height: auto;
+  margin-right: auto;
+}
+.brand-lockup .brand {
+  margin-right: 0;
+  rotate: -1.2deg;
 }
 nav {
   gap: 10px;
@@ -1603,8 +1630,13 @@ li strong {
   .example {
     gap: 10px;
   }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    margin-right: -4px;
+  }
   .brand {
-    width: 88px;
+    width: 78px;
   }
   .panel,
   dialog {

@@ -36,13 +36,22 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  margin-right: 0;
 }
 
-.legal-mark img {
-  display: block;
-  width: clamp(104px, 24vw, 152px);
+.legal-mark .brand-mark {
+  width: clamp(34px, 8vw, 46px);
   height: auto;
-  rotate: -3deg;
+  aspect-ratio: 1;
+  margin-right: -5px;
+  rotate: -5deg;
+}
+
+.legal-mark img:not(.brand-mark) {
+  display: block;
+  width: clamp(94px, 21vw, 142px);
+  height: auto;
+  rotate: -2.5deg;
 }
 
 .legal-nav {

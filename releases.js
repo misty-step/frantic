@@ -344,12 +344,12 @@ function page(item) {
  <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
  <meta property="og:url" content="${url}"><meta property="og:type" content="article"><meta property="og:image" content="${host}${cover?.film ? "/films/" + cover.slug + ".jpg" : "/share.png"}">
  <meta name="twitter:card" content="summary_large_image">
- <link rel="icon" href="/icon.png"><script src="/manaburn/src/theme-init.js"></script>
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-light.png" media="(prefers-color-scheme: light)" data-theme-icon="light"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-dark.png" media="(prefers-color-scheme: dark)" data-theme-icon="dark"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16-light.png" media="(prefers-color-scheme: light)" data-theme-icon="light"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16-dark.png" media="(prefers-color-scheme: dark)" data-theme-icon="dark"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><script src="/manaburn/src/theme-init.js"></script>
  <link rel="stylesheet" href="/manaburn/src/manaburn.css"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/releases.css">
  <script type="module" src="/releases.js"></script>
  </head><body class="pressroom">
  <div class="flags" aria-hidden="true"></div>
- <header><a href="/" class="mark"><img alt="Frantic" src="/wordmark.webp"></a>
+ <header><a href="/" class="mark brand-lockup"><img class="brand-mark" src="/copycat-mark.webp" width="48" height="48" alt="" aria-hidden="true"><img alt="Frantic" src="/wordmark.webp"></a>
  <nav><a href="/releases.xml" class="feed" aria-label="RSS feed">${rss}<span>RSS</span></a><a class="play-link" href="/">Play Frantic ${arrow}</a></nav></header>
  <main>${item ? `<a class="return" href="/releases">${arrow} All release notes</a>${article(item, true)}` : `<h1 class="mast">Release notes</h1>${releases.map((r) => article(r, false)).join("")}`}</main>
  <div class="end"><a href="https://mistystep.io" target="_blank" rel="noopener noreferrer" class="studio"><img src="/manaburn/src/mark-dark.svg" alt="">Misty Step</a><div class="end-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a class="feed" href="/releases.xml">${rss} Follow via RSS</a></div></div>
