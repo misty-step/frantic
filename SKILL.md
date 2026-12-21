@@ -1,0 +1,67 @@
+---
+name: frantic
+description: Build, balance, test, or verify Frantic (frantic.mistystep.io) — Misty Step's multiplayer word race, Daily puzzle, and Tour roguelike word game. Covers product invariants, pure simulation boundaries, design/motion laws, balance simulations, telemetry hygiene, and live verification.
+---
+
+# Frantic
+
+Find the words your friends miss. Frantic is a zero-signup, phone-first word race hosted on Cloudflare Workers (`frantic.mistystep.io`) with four modes: **Party rooms** (up to 24 players on a shared clock), **Daily puzzle** (one global board per calendar day with server-replayed rankings, 5×5 on Saturdays), **Classic solo**, and **Tour** (an 8-city Balatro-inspired roguelike word game where you draft a 5-cat band, upgrade word-length zines, and clear Escalating Headliners with no clock).
+
+Read `PRODUCT.md` for user-facing promises, `DESIGN.md` for visual craft, and `intent/*.md` for active changes.
+
+## Architecture boundaries
+
+- **Edge router & verified media (`worker.js`, `ticket.js`, `ticket-core.js`, `releases.js`, `legal.js`):** Serves static assets from `public/`, enforces rate limits, signs and renders verified Open Graph score/tour cards via `@resvg/resvg-wasm` (`/s/:id.png`, `/tour/:id.png`), handles `/releases` + `/releases.xml`, and exposes `/api/health` with the deployed `release` SHA.
+- **Stateful Durable Objects (`game.js`, `records.js`, `identity.js`, `friends.js`, `reminders.js`, `score-push.js`):**
+  - `Table` owns each live multiplayer room (built on vendored `vendor/parlor/core.ts`).
+  - `Ledger` owns Daily puzzles, server-replayed rankings, optional WebAuthn passkeys, private histories, friend graphs, and Web Push reminders. Preserve `Table` and `Ledger` bindings and SQLite migrations in `wrangler.jsonc`.
+- **Pure deterministic simulation engines (`public/rules.js`, `daily-replay.js`, `public/tour-engine.js`, `public/tour-code.js`):**
+  - Strict pure contract: `(seed, inputs, rulesetVersion) -> score`. Zero DOM, timer, CSS, or audio dependencies.
+  - Daily submissions pin `rulesetVersion` and replay every move server-side before ranking; Tour share posters replay the recorded action log deterministically via `verifyTourReplay(seedCode, log)` so scores cannot be spoofed.
+- **Presentation & tactile feel (`public/app.js`, `public/tour.js`, `public/play.js`, `public/feel.js`, `public/tour-music.js`, `public/juice.js`):**
+  - Strictly decoupled from game outcomes. WebAudio synthesis (`feel.js`, `tour-music.js`) is gesture-gated, zero-file, and muteable. Combo hitstop, pin/shake micro-animations, and Balatro-style scoring cascades (`juice.js`, `tour.js`) are presentation-only and never alter scores or replay determinism.
+- **Vendored Misty Step packages (`public/manaburn/`, `vendor/parlor/`):**
+  - Served locally from Frantic's origin with pinned upstream SHAs recorded in `UPSTREAM`. Refresh against latest `master` before shipping.
+
+## Design & motion invariants
+
+- **Copy Cats print aesthetic (`DESIGN.md`):** Fluorescent chartreuse (`--lime`), carbon black (`--night`), warm white paper (`--cream`), and electric violet (`--violet`) with photocopied halftone ink texture and torn-paper typography (`Barlow Condensed` + Manaburn sans/mono).
+- **Live Light & Dark OS theme parity:** Use `color-scheme: light dark`, `light-dark(...)` tokens, and `public/manaburn/src/theme-init.js` before paint. Every screen, modal (including cat sleeves and Run Info), favicon, and icon reacts live to `prefers-color-scheme` and Settings overrides without reload.
+- **Persona-matched cat art:** Multiplayer/Daily avatars live in `public/cats/` (`node scripts/cats.mjs` → fingerprinted strip); Tour bandmates live in `public/tour-cats/` (`node scripts/tour-cats.mjs` → fingerprinted `band-*.webp` + `public/tickets/tour-*.png`). Every cat must read unmistakably at 44px rail, 74px roster, and 150px modal scales with clean transparent cutouts.
+- **Tactile controls & accessibility:** Minimum `44px` tap targets, real bordered/elevated tactile buttons (no ambiguous bare-text action links) with hover, active-press, `:focus-visible`, and `:disabled` states. Preserve keyboard focus and scroll position during modal navigation (Prev/Next + `ArrowLeft`/`ArrowRight` cat browsing) and in-place Score Table calculator updates (`aria-live="polite"`, `role="tablist"`/`role="tabpanel"`).
+- **Zero-CLS & upright board:** Tiles stay upright and square at all times (pressed, pinned, shaken, scored). Fit active Tour gigs inside the viewport with zero horizontal overflow across 390px phone and 1280px+ desktop.
+- **Reduced motion (`prefers-reduced-motion: reduce`):** Zero travel, zero hitstop delay, zero shake/confetti motion; preserve crisp color cues, instant state transitions, readable score summaries, and focus visibility.
+
+## Simulation & balance workflow
+
+Run all checks without skips before pushing:
+
+```sh
+npm test                                  # Unit, Daily replay, Tear statechart, Tour, telemetry, art tests
+node scripts/tour-cli.mjs new M3WJ5X      # Interactive headless Tour playtester
+node scripts/tour-audit.mjs               # 500-seed Monte Carlo sweep; exits 1 on any softlock
+node scripts/tour-audit.mjs --lab         # Controlled solo-cat & combo power matrix
+node scripts/tour-balance.mjs --compare   # 4-policy seeded before/after regression gate
+```
+
+- **Balance guardrails:** Never weaken assertions or tune blind. Reproduce balance edges (e.g., `Bounty Cat × Copycat`, `Glass × Echo/Double-Take`, `Scorched Earth + Quake/Pyro` zero-shake lockouts) on identical frozen seeds before and after tuning, proving controlled p95/p99 tails and **zero** stranded boards while preserving fun synergies.
+
+## Telemetry hygiene
+
+- **Production-only & secret-gated (`telemetry.js`, `public/metrics.js`):** PostHog (`POSTHOG_PROJECT_TOKEN`) and Sentry (`SENTRY_DSN`) run solely from Worker secrets on `frantic.mistystep.io` (`ENVIRONMENT=production`). Localhost, `127.0.0.1`, `*.workers.dev`, and previews emit nothing.
+- **Zero PII & strict QA tagging:** Never transmit player names, handles, words, board paths, room codes, invite tokens, or recovery keys. Only anonymous single-visit funnel steps and page-kind `$pageview`s (`/`, `/i/`, `/s/`, `/tour/`) are recorded. All automated QA/verification browsers MUST include `MistyStep-QA/1.0` (or `MistyStep-Simulacra`) in their User-Agent so `traffic_source` excludes automation from human analytics.
+
+## Verification & release
+
+1. Start local Worker (`npm run dev -- --port 8787`) and verify headed Chrome at **1280px+ desktop** and **390px phone** in **both Light and Dark OS themes** plus `prefers-reduced-motion: reduce`:
+   - `node scripts/tour-layout.mjs http://localhost:8787`
+   - `node scripts/navigation.mjs http://localhost:8787`
+   - Walk through Tour gig play (pin, reject shake, Balatro score tally, word-length calculator, cat modal Prev/Next + arrow keys, Merch Table, Light/Dark live switch) with `MistyStep-QA/1.0` User-Agent.
+2. Require an independent blind verification PASS (zero blockers) on the neutral preview before merging to `master`.
+3. Cut semantic version tag (`vX.Y.Z`), update `CHANGELOG.md` (and `releases.js` for notable player-facing releases), deploy from clean `master`, and confirm live SHA + smoke checks:
+
+```sh
+npm run deploy -- --var RELEASE:$(git rev-parse HEAD)
+curl -fsS https://frantic.mistystep.io/api/health
+node scripts/smoke.mjs https://frantic.mistystep.io --quick
+```

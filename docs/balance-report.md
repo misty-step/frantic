@@ -1,6 +1,6 @@
 # Tour balance: copied bounties and burnt boards
 
-**Synergy bot’s peak copied bounty: 6,356,559 → 300,000 points.** No stranded boards in 799 Scorched Earth gigs under the new rules. Copycat still boosts the marked play, but now adds ×1.5 instead of another ×3.5. Scorched Earth now also redeals boards with only obscure words, even with no shakes left.
+**Synergy bot’s peak copied bounty: 6,356,559 → 220,000 points.** No stranded boards in 798 Scorched Earth gigs under the new rules. Copycat still boosts the marked play, but now adds ×1.5 instead of another ×3.5. Scorched Earth now also redeals boards with only obscure words, even with no shakes left.
 
 Each bot plays 250 plain 4×4 Tours from Seattle through Brooklyn, using the same seeds and real shop, deals and scoring before (v1.5.0) and after. Reproduce with `node scripts/tour-balance.mjs --compare`. These are stress tests, not predictions of human win rates.
 
@@ -18,7 +18,7 @@ A win clears all 24 gigs. A lock means no legal word, shake or helpful Cutout, o
 | greedy | Before | 77.2% | 0/246 | 9 | 22 | 229492 |
 | greedy | After | 77.6% | 0/246 | 18 | 22 | 94689 |
 | synergy | Before | 82.8% | 0/245 | 8 | 41 | 6356559 |
-| synergy | After | 80.0% | 0/241 | 9 | 44 | 300000 |
+| synergy | After | 74.4% | 0/240 | 22 | 59 | 270000 |
 | burner | Before | 56.4% | 0/207 | 11 | 181 | 368676 |
 | burner | After | 50.4% | 0/204 | 17 | 178 | 162897 |
 | casual | Before | 1.2% | 0/105 | 8 | 0 | 89119 |
@@ -33,7 +33,7 @@ A copied bounty requires Copycat immediately left of Bounty Cat. Clear rates com
 | greedy | Before | 98.4% / 98.7% | 377 | 3.50× | 108817 | 175359 | 229492 |
 | greedy | After | 97.9% / 98.8% | 247 | 1.50× | 64512 | 84483 | 94689 |
 | synergy | Before | 99.0% / 99.3% | 2640 | 3.50× | 212574 | 483030 | 6356559 |
-| synergy | After | 98.7% / 100.0% | 1723 | 1.50× | 118755 | 206325 | 300000 |
+| synergy | After | 98.4% / 100.0% | 1728 | 1.50× | 68670 | 118314 | 220000 |
 | burner | Before | 97.8% / 97.6% | 705 | 3.50× | 162445 | 228967 | 368676 |
 | burner | After | 95.8% / 97.4% | 525 | 1.50× | 75970 | 107671 | 134266 |
 | casual | Before | 91.6% / 80.7% | 187 | 3.50× | 52479 | 74652 | 89119 |
@@ -54,13 +54,13 @@ Survival is the share of all starts that cleared the city. Points sum that city�
 | greedy | Detroit | 84.4% · 174101 / 220071 / 289319 | 84.0% · 173036 / 202701 / 220978 |
 | greedy | Brooklyn | 77.2% · 238532 / 285495 / 329265 | 77.6% · 238032 / 276279 / 297585 |
 | synergy | Seattle | 100.0% · 4602 / 6840 / 10468 | 100.0% · 4578 / 6454 / 9311 |
-| synergy | Portland | 99.6% · 14406 / 30793 / 43641 | 100.0% · 13412 / 19304 / 25147 |
-| synergy | Oakland | 97.6% · 35391 / 83127 / 196258 | 98.0% · 30897 / 52201 / 62808 |
-| synergy | Austin | 96.0% · 67901 / 249640 / 428021 | 94.4% · 59557 / 107849 / 140313 |
-| synergy | Memphis | 92.8% · 114081 / 486047 / 944374 | 89.6% · 99153 / 197341 / 261759 |
-| synergy | Nashville | 90.8% · 173958 / 574982 / 843893 | 87.6% · 140668 / 279084 / 334461 |
-| synergy | Detroit | 89.2% · 240347 / 672595 / 1120844 | 83.2% · 196088 / 379240 / 456461 |
-| synergy | Brooklyn | 82.8% · 288066 / 825718 / 2876816 | 80.0% · 267352 / 532193 / 687334 |
+| synergy | Portland | 99.6% · 14406 / 30793 / 43641 | 100.0% · 13375 / 18661 / 23423 |
+| synergy | Oakland | 97.6% · 35391 / 83127 / 196258 | 98.0% · 30618 / 40170 / 45308 |
+| synergy | Austin | 96.0% · 67901 / 249640 / 428021 | 92.8% · 55477 / 77888 / 90630 |
+| synergy | Memphis | 92.8% · 114081 / 486047 / 944374 | 88.4% · 87208 / 129845 / 168047 |
+| synergy | Nashville | 90.8% · 173958 / 574982 / 843893 | 86.0% · 127031 / 166342 / 196224 |
+| synergy | Detroit | 89.2% · 240347 / 672595 / 1120844 | 78.8% · 172464 / 245037 / 341187 |
+| synergy | Brooklyn | 82.8% · 288066 / 825718 / 2876816 | 74.4% · 235807 / 302852 / 380522 |
 | burner | Seattle | 94.4% · 4395 / 6972 / 10666 | 94.8% · 4390 / 6860 / 9923 |
 | burner | Portland | 89.6% · 16111 / 33502 / 48978 | 90.8% · 15281 / 25678 / 35507 |
 | burner | Oakland | 86.8% · 38190 / 82962 / 110799 | 87.6% · 37388 / 62016 / 75949 |

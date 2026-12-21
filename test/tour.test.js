@@ -684,3 +684,21 @@ test("Scorched Earth saves the last turn even with Quake Cat, zero shakes and a 
   }
   assert.deepEqual(s, resumed);
 });
+
+test("Glass multiplies ×2 once per tile per word even when repeated by Echo Cat and Double-Take", () => {
+  const s = stage(0, 6); // Echo Cat + Double-Take
+  s.board[loop[0]].mod = "glass"; // First tile of LOOP -> played 3 times (base + Echo + Double-Take)
+  s.board[loop[1]].mod = "hot"; // Second tile of LOOP -> played twice by Double-Take
+  const r = preview(s, loop);
+  const glassMultSteps = r.steps.filter((st) => st.i === loop[0] && st.xm === 2);
+  const glassRepeatSteps = r.steps.filter((st) => st.i === loop[0] && st.repeat);
+  const hotSteps = r.steps.filter((st) => st.i === loop[1] && st.dm === 5);
+  assert.equal(glassMultSteps.length, 1, "Glass should double multiplier only on first trigger");
+  assert.equal(glassRepeatSteps.length, 2, "Echo + Double-Take still repeat Glass tile points");
+  assert.equal(hotSteps.length, 2, "Double-Take still repeats Hot Ink +5 mult");
+  const s2 = stage(8, 7, 1); // Copycat -> Bounty Cat + Alley Cat
+  s2.hunt = { length: 5, i: 0 };
+  const est = estimateTier(s2, 5, "");
+  assert(est.hints.some((h) => /Bounty Cat × Copycat: ×5\.25/.test(h)));
+  assert(est.hints.some((h) => /Alley Cat/.test(h)));
+});

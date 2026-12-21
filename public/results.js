@@ -504,14 +504,20 @@ export function results(r, show) {
     $("#again"),
     (solo
       ? btn("again", icon("rotate") + " Play again", "btn primary") +
-        btn("solo", icon("settings", 17) + " Change settings", "text")
-      : r.host === r.me
-        ? btn(
-            final ? "rematch" : "next",
-            final ? icon("group") + " Back to lobby" : "Next round " + icon("arrow"),
-            "btn primary",
-          )
-        : "<p>Waiting for the host…</p>") + btn("home", icon("back", 17) + " Leave game", "text"),
+        '<div class="results-actions">' +
+        btn("solo", icon("settings", 17) + " Change settings", "btn secondary") +
+        btn("home", icon("back", 17) + " Go home", "btn secondary") +
+        "</div>"
+      : (r.host === r.me
+          ? btn(
+              final ? "rematch" : "next",
+              final ? icon("group") + " Back to lobby" : "Next round " + icon("arrow"),
+              "btn primary",
+            )
+          : "<p>Waiting for the host…</p>") +
+        '<div class="results-actions">' +
+        btn("home", icon("back", 17) + " Leave game", "btn secondary") +
+        "</div>"),
   );
   return lastCounts;
 }

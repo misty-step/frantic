@@ -347,17 +347,27 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.daily-links {
+  gap: 10px;
+  margin-top: 10px;
+}
 .daily-links .text,
+.daily-links a.text,
 .daily-sheet .text,
 #again .daily-links .text {
   margin: 0;
-  font-size: 15px;
-  gap: 5px;
+  font-size: 14px;
+  gap: 6px;
+  padding: 6px 12px;
+}
+.daily-links > .text,
+.daily-links > a.text {
+  flex: 1 1 auto;
 }
 .daily-links .text,
 .daily-sheet .text,
 .daily-links a {
-  color: var(--accent);
+  color: var(--ink);
 }
 .reset {
   text-align: center;
@@ -473,11 +483,23 @@ div.game-row {
   font-weight: 600;
   font-size: 15px;
 }
+.front header .text {
+  padding: 6px 11px;
+  font-size: 14px;
+}
+@media (max-width: 420px) {
+  .front header .text {
+    padding: 5px 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
 @media (max-width: 365px) {
   .daily-links .text,
   .daily-sheet .text,
   #again .daily-links .text {
     font-size: 13px;
+    padding: 5px 9px;
   }
   .standings li,
   .game-row {

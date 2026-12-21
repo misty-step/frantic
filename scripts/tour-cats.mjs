@@ -38,16 +38,21 @@ async function cutout(srcPath) {
   const n = w * h;
 
   const lum = new Uint8Array(n);
+  const sat = new Uint8Array(n);
   for (let p = 0; p < n; p++) {
     const o = p * 4;
-    lum[p] = Math.round((data[o] + data[o + 1] + data[o + 2]) / 3);
+    const r = data[o],
+      g = data[o + 1],
+      b = data[o + 2];
+    lum[p] = Math.round((r + g + b) / 3);
+    sat[p] = Math.max(r, g, b) - Math.min(r, g, b);
   }
 
-  // Ink barrier: any pixel darker than 215 (real print ink, NOT faint sticker border shadow ~230-245).
-  // Dilate ink by R=4 pixels to bridge whisker gaps and dotted halftone contours so interior white fur stays sealed!
+  // Ink barrier: any pixel darker than 215 or carrying spot-color saturation (real print ink, NOT faint paper shadow).
+  // Dilate ink by R=5 pixels to bridge whisker gaps and dotted halftone contours so interior white fur stays sealed!
   const ink = new Uint8Array(n);
   for (let p = 0; p < n; p++) {
-    if (lum[p] < 212) ink[p] = 1;
+    if (lum[p] < 215 || sat[p] > 28) ink[p] = 1;
   }
   const R = 5;
   // Separable 1D dilation (horizontal then vertical) for fast exact morphological barrier
@@ -139,7 +144,7 @@ async function cutout(srcPath) {
     const next = [];
     for (const p of frontier) {
       if (bg[p]) continue;
-      if (lum[p] >= 220) {
+      if (lum[p] >= 224 && sat[p] <= 24) {
         bg[p] = 1;
         const x = p % w,
           y = (p - x) / w;
@@ -166,8 +171,8 @@ async function cutout(srcPath) {
         (x + 1 < w && bg[p + 1]) ||
         (y > 0 && bg[p - w]) ||
         (y + 1 < h && bg[p + w]);
-      if (onEdge && lum[p] > 195) {
-        out[o + 3] = Math.max(0, Math.min(255, Math.round(((248 - lum[p]) / 53) * 255)));
+      if (onEdge && lum[p] > 205 && sat[p] <= 24) {
+        out[o + 3] = Math.max(0, Math.min(255, Math.round(((248 - lum[p]) / 43) * 255)));
       }
     }
   }

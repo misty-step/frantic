@@ -14,7 +14,7 @@ const inks = [
   "#ffcc41", // 6 Double-Take (flash gold)
   "#ffcc41", // 7 Bounty Cat (wanted-poster gold)
   "#bdb1ff", // 8 Copycat (xerox lilac)
-  "#ff7a45", // 9 Pyro Cat (blaze flame orange)
+  "#361319", // 9 Pyro Cat (scorched volcanic ember)
   "#d0fb37", // 10 Vowel Hoarder (cash chartreuse)
   "#ff966d", // 11 Quake Cat (seismic orange)
 ];

@@ -450,7 +450,7 @@ async function action(id, button) {
               : "This ends the current game.") +
           "</p>" +
           btn("quit", "Leave game", "btn primary") +
-          btn("close", "Stay", "text"),
+          btn("close", "Stay", "btn secondary"),
       );
     id = "quit";
   }
@@ -478,7 +478,7 @@ async function action(id, button) {
       "Finish early?",
       (r.kind === "daily" ? "<p>This locks in your only score for this puzzle.</p>" : "") +
         btn("end", "See results", "btn primary") +
-        btn("close", "Keep playing", "text"),
+        btn("close", "Keep playing", "btn secondary"),
     );
   if (id === "end") {
     if (remote()) await command("finish");
@@ -497,7 +497,7 @@ async function action(id, button) {
     const seat = Number(id.slice(7));
     return popup(
       "Remove " + person(r, seat).name + "?",
-      btn("boot-" + seat, "Remove player", "btn primary") + btn("close", "Cancel", "text"),
+      btn("boot-" + seat, "Remove player", "btn primary") + btn("close", "Cancel", "btn secondary"),
     );
   }
   if (id.startsWith("boot-")) {

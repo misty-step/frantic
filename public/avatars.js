@@ -2,7 +2,7 @@ import { sticker } from "./stickers.js";
 import { MAX_SEATS } from "./capacity.js";
 
 // A square viewport on a horizontal strip. One image fetch and decode for the room.
-export const BAND_SPRITE = "/tour-cats/band-dbbffd01fc.webp";
+export const BAND_SPRITE = "/tour-cats/band-64b8d115d4.webp";
 export const BAND_COUNT = 12;
 
 export function bandAvatar(id) {

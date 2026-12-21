@@ -232,8 +232,19 @@
 }
 #again .text {
   font-size: 14px;
-  gap: 5px;
-  margin-inline: 6px;
+  gap: 6px;
+  margin: 4px;
+}
+.results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.results-actions > button {
+  flex: 1 1 auto;
+  margin: 0 !important;
 }
 #archive .opt {
   gap: 6px;

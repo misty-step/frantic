@@ -217,7 +217,7 @@ export function play(r, now, submit) {
               }
               say(reason, "bad", word);
               cue(dup ? "duplicate" : "miss");
-              if (!reduce.matches)
+              if (!reduce.matches) {
                 $("#phrase").animate(
                   [
                     { translate: "-5px 0" },
@@ -227,6 +227,20 @@ export function play(r, now, submit) {
                   ],
                   180,
                 );
+                for (const idx of p) {
+                  const tile = grid.querySelector('[data-i="' + idx + '"]');
+                  tile?.animate(
+                    [
+                      { transform: "translateX(0)" },
+                      { transform: "translateX(-4px)", offset: 0.22 },
+                      { transform: "translateX(4px)", offset: 0.48 },
+                      { transform: "translateX(-2px)", offset: 0.74 },
+                      { transform: "none" },
+                    ],
+                    { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" },
+                  );
+                }
+              }
             }
             if (word.length < r.settings.min) return reject("Min. " + r.settings.min + " letters");
             if (!valid(word)) return reject("Not in dictionary");

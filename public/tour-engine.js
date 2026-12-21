@@ -23,7 +23,7 @@ export const cutouts = [
 export const finishes = {
   foil: ["Foil", "+25 points", "+"],
   hot: ["Hot Ink", "+5 mult", "×"],
-  glass: ["Glass", "×2 mult. 1 in 4 chance of breaking.", "◇"],
+  glass: ["Glass", "×2 mult once per word. 1 in 4 chance of breaking.", "◇"],
   lead: ["Lead Type", "×1.5 if left out of the word.", "■"],
   wild: ["Wild Ink", "Fills in one letter.", "★"],
   mosh: ["Mosh", "+15 points and draw again.", "↻"],
@@ -481,7 +481,7 @@ function score(s, path, word) {
         m += 5;
         detail.dm = 5;
       }
-      if (t.mod === "glass") {
+      if (t.mod === "glass" && k === 0) {
         m *= 2;
         detail.xm = 2;
       }
@@ -657,6 +657,17 @@ export function estimateTier(s, length, finishMod = "") {
       notes.push(`Quake ×${factor}`);
     }
   });
+  const hints = [];
+  if (ids.includes(1)) hints.push("Alley Cat: +1 mult per edge tile");
+  if (ids.includes(5)) hints.push("Heavyweight: +30 pts & ×1.5 per QZXJKVW");
+  if (ids.includes(6)) hints.push("Double-Take: +3 mult & 2× tiles on double letters");
+  if (!s.claimed && ids.includes(7)) {
+    const bountyCount = ids.filter((id) => id === 7).length;
+    const copiedBounty = s.band.some((c, i) => c.id === 8 && effective(s, i) === 7);
+    const factor = copiedBounty ? "×5.25" : bountyCount > 1 ? `×${+(3.5 ** bountyCount).toFixed(2)}` : "×3.5";
+    const match = s.hunt?.length === length ? ` (matches ◎ ${length}-letter target!)` : s.hunt ? ` (◎ ${s.hunt.length} letters)` : "";
+    hints.push(`Bounty Cat${copiedBounty ? " × Copycat" : ""}: ${factor}${match}`);
+  }
   return {
     ...base,
     length,
@@ -666,6 +677,7 @@ export function estimateTier(s, length, finishMod = "") {
     estTotal: Math.min(cap(p * m), wordLimit(s)),
     baseTotal: cap(base.p * base.m),
     notes,
+    hints,
   };
 }
 export function preview(s, path) {

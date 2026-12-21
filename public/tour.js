@@ -2,7 +2,7 @@ import { $, btn, ib, icon, modal, popup, get, save, toast, esc, reduce } from ".
 import { art } from "./tour-art.js";
 import { skyline, cityInk } from "./tour-cities.js";
 import { badge } from "./tour-badges.js";
-import { portrait, card, feature, cutCard, packChoice } from "./tour-cards.js";
+import { BAND_SPRITE, portrait, card, feature, cutCard, packChoice } from "./tour-cards.js";
 import { tourCode, parseCode, tourTicketPath } from "./tour-code.js";
 import { wireBand } from "./tour-band.js";
 import { wireBoard } from "./board.js";
@@ -238,6 +238,7 @@ function start(code, replace = false) {
   mount({ ...run(setup.seed, setup), token: crypto.randomUUID(), version: 1 });
 }
 function mount(state) {
+  new Image().src = BAND_SPRITE;
   s = state;
   mode = "";
   inspector = null;
@@ -315,7 +316,68 @@ function tiersSummary() {
     })
     .join("")}</div>`;
 }
-function scoreTableSheet(tab = "scores") {
+function scoreTableRowsHtml() {
+  return [3, 4, 5, 6, 7]
+    .map((n) => {
+      const est = estimateTier(s, n, calcFinish);
+      const selected = n === calcLength;
+      return `<button type="button" data-action="tour-calc-len" data-value="${n}" class="score-row ${selected ? "selected" : ""}" aria-pressed="${selected}">
+        <span class="sr-word"><b>${n}${n === 7 ? "+" : ""} letters</b><small>${est.name}</small></span>
+        <span class="sr-lv ${est.level > 1 ? "upgraded" : ""}">Lv ${est.level}</span>
+        <span class="sr-formula"><em class="chip-pill">${est.p}</em><i aria-hidden="true">×</i><em class="mult-pill">${est.m}</em></span>
+        <strong class="sr-est">~${num(est.estTotal)}</strong>
+      </button>`;
+    })
+    .join("");
+}
+function calcPreviewInnerHtml() {
+  const activeEst = estimateTier(s, calcLength, calcFinish);
+  const stepsHtml = (activeEst.notes || []).length
+    ? `<div class="calc-steps">${activeEst.notes
+        .map((note) => {
+          const cls = /×/.test(note) ? "xmult" : /mult/i.test(note) ? "mult" : "";
+          return `<span class="calc-step ${cls}">${esc(note)}</span>`;
+        })
+        .join("")}</div>`
+    : "";
+  const hintsHtml = (activeEst.hints || []).length
+    ? `<small class="calc-notes">Situational: ${esc(activeEst.hints.join(" · "))}</small>`
+    : "";
+  return `<div class="calc-preview-head">
+      <b>${activeEst.length}${activeEst.length === 7 ? "+" : ""}-letter ${activeEst.name} · Lv ${activeEst.level}</b>
+      <strong>~${num(activeEst.estTotal)} pts</strong>
+    </div>
+    <p class="calc-math">
+      <em class="chip-pill">${activeEst.p} base + ~${activeEst.tilePts} tiles = ${activeEst.estP}</em>
+      <span aria-hidden="true">×</span>
+      <em class="mult-pill">${activeEst.estM} mult</em>
+    </p>
+    ${stepsHtml || `<small class="calc-notes">Bare band estimate (~5 pts/letter). Hire cats or buy zines to scale.</small>`}
+    ${hintsHtml}
+    <small class="calc-next">Next ${activeEst.name} zine: <b>+${activeEst.dp} base pts</b> and <b>+${activeEst.dm} mult</b></small>`;
+}
+function updateScoreCalculatorInPlace() {
+  const table = $("#calc-score-rows", modal);
+  const previewBox = $("#calc-preview-live", modal);
+  if (!table || !previewBox) return false;
+  modal.querySelectorAll('[data-action="tour-calc-mod"]').forEach((btnEl) => {
+    const active = (btnEl.dataset.value || "") === calcFinish;
+    btnEl.classList.toggle("active", active);
+    btnEl.setAttribute("aria-pressed", String(active));
+  });
+  table.querySelectorAll('[data-action="tour-calc-len"]').forEach((rowEl) => {
+    const n = Number(rowEl.dataset.value);
+    const est = estimateTier(s, n, calcFinish);
+    const selected = n === calcLength;
+    rowEl.classList.toggle("selected", selected);
+    rowEl.setAttribute("aria-pressed", String(selected));
+    const estEl = $(".sr-est", rowEl);
+    if (estEl) estEl.textContent = "~" + num(est.estTotal);
+  });
+  previewBox.innerHTML = calcPreviewInnerHtml();
+  return true;
+}
+function scoreTableSheet(tab = "scores", { focusTab = false } = {}) {
   inspector = null;
   const finishesList = [
     ["", "Plain"],
@@ -326,11 +388,10 @@ function scoreTableSheet(tab = "scores") {
   const nextCity = s.city + Number(s.gig === 3 && s.phase !== "play");
   const foeId = s.boss >= 0 ? s.boss : headliner(s.seed, nextCity);
   const foe = bosses[foeId];
-  const activeEst = estimateTier(s, calcLength, calcFinish);
 
   const tabsHtml = `<div class="info-tabs" role="tablist" aria-label="Run Info views">
-    <button type="button" role="tab" aria-selected="${tab === "scores"}" data-action="tour-scores" class="info-tab ${tab === "scores" ? "active" : ""}">${icon("table", 16)}Score Table</button>
-    <button type="button" role="tab" aria-selected="${tab === "roster"}" data-action="tour-roster" class="info-tab ${tab === "roster" ? "active" : ""}">${icon("grid", 16)}All Cats (${bands.length})</button>
+    <button type="button" role="tab" id="tab-scores" aria-controls="run-info-panel" aria-selected="${tab === "scores"}" tabindex="${tab === "scores" ? "0" : "-1"}" data-action="tour-scores" class="info-tab ${tab === "scores" ? "active" : ""}">${icon("table", 16)}Score Table</button>
+    <button type="button" role="tab" id="tab-roster" aria-controls="run-info-panel" aria-selected="${tab === "roster"}" tabindex="${tab === "roster" ? "0" : "-1"}" data-action="tour-roster" class="info-tab ${tab === "roster" ? "active" : ""}">${icon("grid", 16)}All Cats (${bands.length})</button>
   </div>`;
 
   if (tab === "roster") {
@@ -348,26 +409,18 @@ function scoreTableSheet(tab = "scores") {
     popup(
       "Run Info",
       tabsHtml +
-        `<p class="roster-hint">Tap any bandmate to inspect details and flip through all ${bands.length} cats with arrows or swipe.</p>` +
+        `<div id="run-info-panel" role="tabpanel" aria-labelledby="tab-roster">` +
+        `<p class="roster-hint">Select any bandmate to inspect details and browse all ${bands.length} cats with Prev/Next, arrow keys, or swipe.</p>` +
         grid +
+        `</div>` +
         btn("close", "Back to tour", "btn primary"),
       "tour-sheet run-info-sheet",
     );
+    if (focusTab) $("#tab-roster", modal)?.focus({ preventScroll: true });
     return;
   }
 
-  const rows = [3, 4, 5, 6, 7]
-    .map((n) => {
-      const est = estimateTier(s, n, calcFinish);
-      const selected = n === calcLength;
-      return `<button type="button" data-action="tour-calc-len" data-value="${n}" class="score-row ${selected ? "selected" : ""}" aria-pressed="${selected}">
-        <span class="sr-word"><b>${n}${n === 7 ? "+" : ""} letters</b><small>${est.name}</small></span>
-        <span class="sr-lv ${est.level > 1 ? "upgraded" : ""}">Lv ${est.level}</span>
-        <span class="sr-formula"><em class="chip-pill">${est.p}</em><i aria-hidden="true">×</i><em class="mult-pill">${est.m}</em></span>
-        <strong class="sr-est">~${num(est.estTotal)}</strong>
-      </button>`;
-    })
-    .join("");
+  const rows = scoreTableRowsHtml();
 
   const finishBar = `<div class="calc-finishes" role="group" aria-label="Preview tile finish">${finishesList
     .map(([mod, label]) =>
@@ -380,19 +433,7 @@ function scoreTableSheet(tab = "scores") {
     )
     .join("")}</div>`;
 
-  const breakdown = `<div class="calc-preview">
-    <div class="calc-preview-head">
-      <b>${activeEst.length}${activeEst.length === 7 ? "+" : ""}-letter ${activeEst.name} · Lv ${activeEst.level}</b>
-      <strong>~${num(activeEst.estTotal)} pts</strong>
-    </div>
-    <p class="calc-math">
-      <em class="chip-pill">${activeEst.p} base + ~${activeEst.tilePts} tiles = ${activeEst.estP}</em>
-      <span>×</span>
-      <em class="mult-pill">${activeEst.estM} mult</em>
-    </p>
-    ${activeEst.notes.length ? `<small class="calc-notes">Includes: ${esc(activeEst.notes.join(" · "))}</small>` : `<small class="calc-notes">Bare band estimate (~5 pts/letter). Hire cats or buy zines to scale.</small>`}
-    <small class="calc-next">Next ${activeEst.name} zine: <b>+${activeEst.dp} base pts</b> and <b>+${activeEst.dm} mult</b></small>
-  </div>`;
+  const breakdown = `<div id="calc-preview-live" class="calc-preview" aria-live="polite" aria-atomic="true">${calcPreviewInnerHtml()}</div>`;
 
   const playedHtml =
     s.phase === "play"
@@ -404,9 +445,10 @@ function scoreTableSheet(tab = "scores") {
   popup(
     "Run Info",
     tabsHtml +
+      `<div id="run-info-panel" role="tabpanel" aria-labelledby="tab-scores">` +
       `<div class="run-bar"><span>${place(s)} · Gig ${s.gig}/3</span><span>Band ${s.band.length}/5</span><b>$${s.cash}</b></div>` +
       finishBar +
-      `<div class="score-table" role="region" aria-label="Word-length score table">
+      `<div id="calc-score-rows" class="score-table" role="region" aria-label="Word-length score calculator">
         <div class="score-head"><span>Word</span><span>Lvl</span><span>Base × Mult</span><span>Est. Score</span></div>
         ${rows}
       </div>` +
@@ -414,9 +456,11 @@ function scoreTableSheet(tab = "scores") {
       legend +
       playedHtml +
       `<div class="run-boss"><small>${s.boss >= 0 ? "Active headliner" : "City " + nextCity + " headliner"}</small><b>${foe.name}</b> — ${foe.desc}</div>` +
+      `</div>` +
       btn("close", "Back to tour", "btn primary"),
     "tour-sheet run-info-sheet",
   );
+  if (focusTab) $("#tab-scores", modal)?.focus({ preventScroll: true });
 }
 
 const finish = (t) => finishes[t.mod];
@@ -477,13 +521,13 @@ function arrangeBand() {
   );
 }
 
-// Cat Inspector Cycling across Band, Shop, and Collection (arrows, Left/Right keys, mobile swipe)
+// Cat Inspector Cycling across Band, Shop, and Collection (Prev/Next buttons, Left/Right keys, mobile swipe)
 function catCycleBar(pos, total, contextLabel) {
   const multi = total > 1;
-  return `<div class="cat-cycle" aria-label="Browse cats">
-    ${btn("tour-cat-prev", icon("back", 18), "btn secondary cycle-btn", `aria-label="Previous cat" ${multi ? "" : "disabled"}`)}
-    <span class="cycle-count">${esc(contextLabel)} · <b>${pos + 1} / ${total}</b></span>
-    ${btn("tour-cat-next", icon("arrow", 18), "btn secondary cycle-btn", `aria-label="Next cat" ${multi ? "" : "disabled"}`)}
+  return `<div class="cat-cycle" role="group" aria-label="Browse cats">
+    ${btn("tour-cat-prev", icon("back", 16) + "Prev", "btn secondary cycle-btn", `aria-label="Previous cat" title="Previous cat (Left arrow)" ${multi ? "" : "disabled"}`)}
+    <span class="cycle-count" aria-live="polite" aria-atomic="true"><span>${esc(contextLabel)}</span> <b>${pos + 1} / ${total}</b></span>
+    ${btn("tour-cat-next", "Next" + icon("arrow", 16), "btn secondary cycle-btn", `aria-label="Next cat" title="Next cat (Right arrow)" ${multi ? "" : "disabled"}`)}
   </div>`;
 }
 function attachSwipe(container) {
@@ -541,7 +585,8 @@ function renderInspector(dir = 0, { silent = false, focusAction = "" } = {}) {
       actionBtn("left", icon("back", 16) + "Move left", "btn secondary", i, i === 0) +
       actionBtn("right", "Move right" + icon("arrow", 16), "btn secondary", i, i === s.band.length - 1) +
       `</div>` +
-      actionBtn("sell", "Sell for $" + Math.floor(b.cost / 2), "btn danger", i);
+      actionBtn("sell", "Sell for $" + Math.floor(b.cost / 2), "btn danger", i) +
+      btn("tour-browse-all", icon("grid", 16) + `Browse all ${bands.length} cats`, "btn secondary", `data-value="${c.id}"`);
   } else if (kind === "shop") {
     const catOffers = s.shop?.items
       .map((item, j) => ({ item, j }))
@@ -567,7 +612,8 @@ function renderInspector(dir = 0, { silent = false, focusAction = "" } = {}) {
       catCycleBar(pos, catOffers.length, "Merch Table") +
       `<div class="cat-stage">${card(s, catId)}</div>` +
       `<div class="slot-caption">$${s.cash} in cash · ${s.band.length}/5 band slots</div>` +
-      actionBtn("buy", why || "Hire · $" + item.cost, "btn primary", j, !!why);
+      actionBtn("buy", why || "Hire · $" + item.cost, "btn primary", j, !!why) +
+      btn("tour-browse-all", icon("grid", 16) + `Browse all ${bands.length} cats`, "btn secondary", `data-value="${catId}"`);
   } else {
     const id = ((index % bands.length) + bands.length) % bands.length;
     inspector.index = id;
@@ -596,7 +642,7 @@ function renderInspector(dir = 0, { silent = false, focusAction = "" } = {}) {
     );
   }
   if (focusAction) {
-    const fallback = focusAction === "left" ? "right" : "left";
+    const fallback = focusAction === "left" ? "right" : focusAction === "right" ? "left" : focusAction;
     const targetBtn =
       $(`[data-action="tour-${focusAction}"]:not(:disabled)`, modal) ||
       $(`[data-action="tour-${fallback}"]:not(:disabled)`, modal);
@@ -604,29 +650,38 @@ function renderInspector(dir = 0, { silent = false, focusAction = "" } = {}) {
   }
   attachSwipe(stage);
 }
-function stepInspector(delta) {
+function stepInspector(delta, focusAction = "") {
   if (!inspector || !modal.open) return;
   inspector.index += delta;
   cue("tap");
-  renderInspector(delta);
+  renderInspector(delta, { focusAction });
 }
 function catInfo(i) {
   inspector = { kind: "band", index: i };
   renderInspector(0);
 }
-function inspectCollection(id) {
+function inspectCollection(id, focusAction = "") {
   inspector = { kind: "collection", index: id };
-  renderInspector(0);
+  renderInspector(0, { focusAction });
 }
 document.addEventListener("keydown", (e) => {
-  if (!inspector || !modal.open || !s) return;
+  if (!modal.open || !s) return;
   if (e.target?.matches("input, textarea, select")) return;
+  if (e.target?.matches('[role="tab"]')) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const nextTab = e.target.id === "tab-scores" ? "roster" : "scores";
+      scoreTableSheet(nextTab, { focusTab: true });
+    }
+    return;
+  }
+  if (!inspector) return;
   if (e.key === "ArrowLeft") {
     e.preventDefault();
-    stepInspector(-1);
+    stepInspector(-1, "cat-prev");
   } else if (e.key === "ArrowRight") {
     e.preventDefault();
-    stepInspector(1);
+    stepInspector(1, "cat-next");
   }
 });
 modal.addEventListener("close", () => {
@@ -693,7 +748,8 @@ function gig() {
    )
    .join("")}
  <svg aria-hidden="true" viewBox="0 0 ${s.size * 100} ${s.size * 100}"><polyline/></svg></div></div>
- <div class="console" aria-live="polite"></div>
+ <div class="console" aria-live="off"></div>
+ <div id="tour-announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
  <div class="tour-controls"></div>
  </div></div>`;
 }
@@ -1112,8 +1168,21 @@ function show(r) {
       });
       const beatLabel =
         step.kind === "base" && step.level ? `${step.label} · Lv ${step.level}` : step.label;
+      const deltaBadge =
+        step.kind === "base"
+          ? `<span class="beat-delta base">Base</span>`
+          : step.xm && step.xm !== 1
+            ? `<span class="beat-delta xmult">×${step.xm}</span>`
+            : step.dm > 0
+              ? `<span class="beat-delta mult">+${num(step.dm)} mult</span>`
+              : step.dp > 0
+                ? `<span class="beat-delta chip">+${num(step.dp)}</span>`
+                : step.dc > 0
+                  ? `<span class="beat-delta cash">+$${step.dc}</span>`
+                  : "";
       box.innerHTML = `<div class="balatro-beat">
         <span class="beat-tag ${step.kind || ""}">${esc(beatLabel)}</span>
+        ${deltaBadge}
         <div class="eq-pills">
           <em class="chip-pill ${chipHit ? "hit" : ""}">${num(step.p)}</em>
           <i class="eq-x" aria-hidden="true">×</i>
@@ -1247,7 +1316,16 @@ function show(r) {
       frame.pending = setTimeout(advance, baseDelay + impact.hitstopMs);
     } else {
       old.remove();
+      const finalStep = r.steps.at(-1);
+      const srNode = $("#tour-announce");
+      if (srNode) {
+        srNode.textContent = r.cancel
+          ? `${r.word} canceled by ${r.cancel}, 0 points.`
+          : `${r.word}: ${finalStep ? `${num(finalStep.p)} points times ${num(finalStep.m)} multiplier equals ` : ""}${num(r.total)} points. Gig total ${num(s.score)} of ${num(s.goal)}.`;
+      }
       if (r.cancel) status("<del>" + r.word + "</del>", r.cancel + " · 0 pts");
+      else if (reduce.matches && finalStep)
+        status(r.word, `${num(finalStep.p)} × ${num(finalStep.m)} = +${num(r.total)} pts`);
       else status(r.word, "+" + num(r.total) + " pts");
       const landImpact = classifyWordLanding({
         total: r.total,
@@ -1630,16 +1708,19 @@ export async function action(id, button, home) {
   if (a === "scores" || a === "list") return scoreTableSheet("scores");
   if (a === "roster") return scoreTableSheet("roster");
   if (a === "inspect-cat") return inspectCollection(i);
+  if (a === "browse-all") return inspectCollection(i, "cat-next");
   if (a === "calc-len") {
     calcLength = i;
-    return scoreTableSheet("scores");
+    if (!updateScoreCalculatorInPlace()) scoreTableSheet("scores");
+    return;
   }
   if (a === "calc-mod") {
     calcFinish = v || "";
-    return scoreTableSheet("scores");
+    if (!updateScoreCalculatorInPlace()) scoreTableSheet("scores");
+    return;
   }
-  if (a === "cat-prev") return stepInspector(-1);
-  if (a === "cat-next") return stepInspector(1);
+  if (a === "cat-prev") return stepInspector(-1, "cat-prev");
+  if (a === "cat-next") return stepInspector(1, "cat-next");
   if (a === "leave") return leave();
   if (a === "share") return share();
   if (a === "send" || a === "copy-link") return;

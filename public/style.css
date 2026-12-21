@@ -211,13 +211,59 @@ nav {
 }
 .text {
   gap: 7px;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.1;
   justify-content: center;
   min-width: 44px;
+  min-height: 44px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 2px var(--cut);
+  text-decoration: none;
+  transition:
+    transform 110ms var(--mb-ease-out),
+    box-shadow var(--mb-tint-time),
+    background-color var(--mb-tint-time),
+    border-color var(--mb-tint-time);
+}
+.text:active:not(:disabled) {
+  transform: translateY(2px) scale(var(--mb-press-scale));
+  box-shadow: 0 0 var(--cut);
+}
+.text:disabled {
+  opacity: 0.48;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+.btn.secondary {
+  background: var(--sheet);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font: normal 21px/1.1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.014em;
+  min-height: 48px;
+  padding: 8px 16px;
+  box-shadow: 0 3px var(--cut);
+}
+.btn.secondary:active:not(:disabled) {
+  box-shadow: 0 1px var(--cut);
+  transform: translateY(2px) scale(var(--mb-press-scale));
+}
+.btn:disabled {
+  opacity: 0.48;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
 }
 .help {
-  margin-right: 11px;
+  margin-right: 4px;
 }
 .ib {
   width: 44px;
@@ -352,11 +398,12 @@ dialog h2,
 }
 .side {
   justify-content: center;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 20px;
 }
 .side button {
-  font-size: 17px;
+  font-size: 16px;
 }
 .side [data-action="trailer"] svg {
   fill: currentColor;
@@ -474,16 +521,26 @@ body:not(.front) footer {
   display: none;
 }
 @media (hover: hover) {
-  .btn:not(:active):hover {
+  .btn:not(:active):not(:disabled):hover {
     transform: translateY(-2px);
     box-shadow: 0 7px var(--cut);
+  }
+  .btn.secondary:not(:active):not(:disabled):hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 4.5px var(--cut);
+    background: light-dark(#f2f0ff, #2f2e38);
   }
   .ib:hover {
     background: var(--ink);
     color: var(--sheet);
     border-color: var(--ink);
   }
-  .text:hover,
+  .text:not(:active):not(:disabled):hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 3.5px var(--cut);
+    background: light-dark(#f2f0ff, #2f2e38);
+    color: var(--accent);
+  }
   .studio:hover {
     color: var(--accent);
   }
@@ -1547,7 +1604,11 @@ li strong {
   .front .help {
     width: 44px;
     height: 44px;
+    padding: 0;
     border: 0;
+    border-radius: 50%;
+    background: none;
+    box-shadow: none;
   }
   .front .help span {
     display: none;
@@ -1569,6 +1630,12 @@ li strong {
   }
   .invite h1 {
     font-size: 52px;
+  }
+  .help {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
   }
   .help span {
     display: none;

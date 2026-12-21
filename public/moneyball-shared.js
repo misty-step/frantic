@@ -16,7 +16,7 @@ export const catInks = [
   "#ffcc41",
   "#ffcc41",
   "#bdb1ff",
-  "#ff7a45",
+  "#361319",
   "#d0fb37",
   "#ff966d",
 ];
