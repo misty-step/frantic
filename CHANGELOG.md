@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.1 — 2026-12-21
+
+- Stamp every PostHog event (browser and Worker) with `$host: frantic.mistystep.io`, `project`, `repo` and `environment`, and record a `$pageview` with a collapsed page kind alongside `game_opened` so Overmind Vitals sees Frantic traffic (`telemetry.js`, `public/metrics.js`).
+- Keep localhost, `127.0.0.1`, `*.workers.dev` and non-production environments silent for PostHog and Sentry, and tag `MistyStep-Simulacra` / `MistyStep-QA` user agents with `traffic_source` (`telemetry.js`, `worker.js`). Daily start and score link counts now come from the Worker request instead of the Ledger.
+- Cover scoping, pageviews, suppression, UA tagging and the Sentry envelope format in `test/telemetry.test.js`; bump the vendored Manaburn pin to latest `master` (imported files unchanged).
+
 ## v1.6.0 — 2026-12-20
 
 - Persist Daily ruleset versions, seed new puzzles server-side and replay timed paths before score writes and early finishes. Retain the original board for legacy attempts.
