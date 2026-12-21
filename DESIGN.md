@@ -17,7 +17,7 @@ Give Daily puzzle its own violet ticket on the cover. Show the date, player cat 
 
 Stamp Saturday’s 5×5 Big Board on the Daily poster before the clock starts. Keep the two-minute timer and the same square tiles. Print the distinct found and missed counts together with the points. Leave the awards to the cats.
 
-Treat the passkey as the player’s backstage pass. Keep the cat and alias prominent, the primary action obvious and recovery controls tucked away. Explain what happens to guest games before someone signs in. Show a clear signed-in state.
+Treat signing in as the player’s backstage pass. Keep the cat and alias prominent, the primary action obvious and recovery controls tucked away. Explain what happens to guest games before someone signs in. Show a clear signed-in state.
 
 Give a score one compact landscape poster, readable at chat width. Lead with the points, a punchy cat cutout and the date. Keep the race checks and a tight strip of run stats. Match the sheet, the image a player saves and the link preview. No extra text block, homepage teaser or second attachment.
 

@@ -81,6 +81,47 @@ export const request = (type, fields = {}, key = accountKey()) =>
     "/api/account",
   );
 
+/**
+ * After Better Auth confirms a session, move this device's guest play into the
+ * account: the server merges saved games, and queued ones follow the new key.
+ */
+export async function adopt() {
+  await flush(); // Unsent games follow below if this fails.
+  const guest = get("account");
+  const { handle, email, who } = await request("link", {}, guest || crypto.randomUUID());
+  const key = "member." + handle;
+  if (guest) {
+    for (const id of Object.keys(localStorage).filter((k) => k.startsWith("frantic.pending."))) {
+      const item = JSON.parse(localStorage.getItem(id) || "null");
+      if (item?.key === guest) localStorage.setItem(id, JSON.stringify({ ...item, key }));
+    }
+    const archived = JSON.parse(get("archive." + scopeTag(guest), "[]"));
+    for (const entry of [...archived].reverse()) saveLocalRun(entry, key);
+    save("archive." + scopeTag(guest), "");
+  }
+  save("member", handle);
+  save("email", email || "");
+  if (get("member") !== handle) throw new Error("Allow site storage, then sign in again.");
+  save("account", ""); // Sign-out starts a clean guest.
+  flush();
+  return { who };
+}
+
+/** End the session everywhere it matters before forgetting it locally. */
+export async function leave(device) {
+  await request("signout", { device });
+  const response = await fetch("/api/auth/sign-out", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+    signal: AbortSignal.timeout(8500),
+  });
+  if (!response.ok && response.status !== 503) throw new Error("Couldn’t sign out. Try again.");
+  save("member", "");
+  save("email", "");
+  save("account", "");
+}
+
 // Track peak room size across rounds of a Multiplayer match so a mid-match
 // departure still records the final match win when the remaining player finishes.
 const roomMatches = new Map();

@@ -2,6 +2,7 @@
   "name": "frantic",
   "main": "worker.js",
   "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "frantic.mistystep.io", "custom_domain": true }],
@@ -24,6 +25,16 @@
       "/media/*",
     ],
   },
+  "vars": { "EMAIL_FROM": "frantic@forms.mistystep.io" },
+  "send_email": [{ "name": "EMAIL" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "frantic-auth",
+      "database_id": "8fb16e89-2b35-447c-90c3-685d87f0d1c7",
+      "migrations_dir": "migrations",
+    },
+  ],
   "r2_buckets": [{ "binding": "FILMS", "bucket_name": "frantic-release-media" }],
   "durable_objects": {
     "bindings": [

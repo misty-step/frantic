@@ -161,6 +161,7 @@ export async function reminders(back) {
     <small>${esc(zone.replaceAll("_", " "))}</small>
     ${state.zone && state.zone !== zone ? "<small>Previously set for " + esc(state.zone) + ". Save to switch time zones.</small>" : ""}
     </div><label class="toggle push-setting"><span>Friend beats my score<small>When a friend finishes the same Daily with more points than you.</small></span><input id="score-alert" type="checkbox" ${state.scores ? "checked" : ""}></label>
+    <small>${state.synced ? "Filled in from your other devices. Turn notifications on to use them here." : "These choices apply to all your devices."}</small>
     <small role="status"></small><p class="error" role="alert">${blocked ? denied : ""}</p>
     ${blocked ? "" : '<button type="button" class="btn primary">' + icon("bell", 20) + label + "</button>"}
     ${
@@ -191,7 +192,7 @@ export async function reminders(back) {
     async function update(on) {
       if (panel.hasAttribute("aria-busy") || (on && !time.reportValidity())) return;
       panel.setAttribute("aria-busy", "true");
-      const status = $('[role="status"]', panel);
+      const status = $('small[role="status"]', panel);
       error.textContent = "";
       status.textContent = on ? "Connecting…" : "Turning off…";
       try {

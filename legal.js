@@ -1,5 +1,5 @@
 const host = "https://frantic.mistystep.io";
-const updated = "December 20, 2026";
+const updated = "December 21, 2026";
 
 const arrow =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
@@ -26,13 +26,14 @@ const docs = {
         heading: "Guest play and local browser storage",
         paragraphs: [
           "You can play Daily puzzles, Tour, Solo practice, and Multiplayer rooms as a guest. Your browser saves local settings (theme, sound, and haptics), room seat tokens, active Tour progress, local match history, and a random guest recovery key in browser storage.",
-          "Clearing browser storage removes local data and guest access unless you backed up your guest recovery key or created a passkey account.",
+          "Clearing browser storage removes local data and guest access unless you backed up your guest recovery key or signed in to an account.",
         ],
       },
       {
-        heading: "Optional passkey accounts, profiles, and friends",
+        heading: "Optional accounts, profiles, and friends",
         paragraphs: [
-          "If you choose to create an account, Frantic uses WebAuthn passkeys rather than passwords or email logins. We store your passkey public key, a hashed session token in a secure HttpOnly cookie, and your game records (Daily runs, Tour runs, Solo practice, and Multiplayer summaries) on Cloudflare Durable Objects.",
+          "You can sign in with an emailed one-time link or a passkey. There are no passwords. If you use email, we store your address and send the sign-in link through Cloudflare. If you use a passkey, we store its public key. Sign-in records (including your session token, IP address, and browser type) are kept in Cloudflare D1, and your session uses a secure HttpOnly cookie.",
+          "Your game records (Daily runs, Tour runs, Solo practice, and Multiplayer summaries) and notification choices are kept on Cloudflare Durable Objects. When you sign in, games already saved for this browser are added to your account so they appear on your other devices. Your email address is never shown to other players.",
           "If you set a public profile, your chosen display name, @handle, and Copy Cat look appear on Daily leaderboards, friend lists, and new score share links. You can reset your public profile at any time in Settings.",
         ],
       },
@@ -60,7 +61,7 @@ const docs = {
       {
         heading: "Data retention, security, and your choices",
         paragraphs: [
-          "We keep account records while your account remains active and expire temporary multiplayer rooms and login challenges automatically. We use standard transport encryption, hashed session tokens, and encrypted Web Push payloads, though no online service can promise absolute security.",
+          "We keep account records while your account remains active and expire temporary multiplayer rooms and sign-in links automatically. We use standard transport encryption, hashed session tokens, and encrypted Web Push payloads, though no online service can promise absolute security.",
           'You can manage local preferences in Settings, clear your browser storage, turn off notifications, reset your public profile, or email <a href="mailto:hello@mistystep.io">hello@mistystep.io</a> to request account deletion or ask about your data.',
         ],
       },
@@ -80,9 +81,9 @@ const docs = {
         ],
       },
       {
-        heading: "Accounts, passkeys, and guest recovery",
+        heading: "Accounts, sign-in, and guest recovery",
         paragraphs: [
-          "You can play without an account or sign in with a passkey. Because Frantic does not collect email addresses, there is no email password reset. Keep a backup passkey or safeguard your guest recovery key if you want to keep access to your history.",
+          "You can play without an account or sign in with an emailed link or a passkey. There are no passwords to reset. If you use only a passkey, keep a backup passkey, because we cannot email you a way back in. Guests should safeguard their recovery key if they want to keep access to their history.",
         ],
       },
       {
@@ -158,7 +159,7 @@ function renderPage(doc) {
     <main class="legal-main">
       <article class="legal-sheet">
         <div class="legal-meta">
-          <time datetime="2026-12-20">Updated ${updated}</time>
+          <time datetime="2026-12-21">Updated ${updated}</time>
           <a href="${other.href}">${other.label}</a>
         </div>
         <h1>${doc.title}</h1>

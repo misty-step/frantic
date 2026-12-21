@@ -1,7 +1,8 @@
 import { track } from "./metrics.js";
 import { post } from "./api.js";
 import { accountKey, request, remember } from "./account.js";
-import { dailyAction, preview, leaders, invitation } from "./daily.js";
+import { account, dailyAction, preview, leaders, invitation } from "./daily.js";
+import { arrive } from "./signin.js";
 import { chooseCat } from "./picker.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
@@ -703,6 +704,8 @@ if (code && /^[A-Z0-9]{4}$/.test(code)) {
       if (!err.denied) $(".error").textContent = message(err);
     });
   } else entry("join", code);
+} else if (params.has("signed-in") || params.has("sign-in-error")) {
+  arrive(params, () => account(null)).catch((err) => toast(message(err)));
 } else if ($('meta[name="frantic-score"]')) {
   const ticket = $('meta[name="frantic-score"]');
   preview({

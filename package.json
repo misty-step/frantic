@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "test": "node --test test/*.test.js",
-    "dev": "wrangler dev --infer-origin-from-routes=false",
-    "deploy": "wrangler deploy"
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --infer-origin-from-routes=false",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.31",
     "@resvg/resvg-wasm": "2.6.2",
-    "@simplewebauthn/server": "14.2.1",
+    "better-auth": "^1.7.31",
     "effect": "3.22.1"
   },
   "devDependencies": {

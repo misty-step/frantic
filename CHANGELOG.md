@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.0 — 2026-12-21
+
+- Replace the hand-rolled WebAuthn sessions with Better Auth on Cloudflare D1 (emailed one-time links and passkeys). Existing passkeys are imported on first use under the same ID, so accounts keep their history. Signed-in players must sign in once more.
+- Merge guest streaks, tours and stats into the account on each device without deleting runs, and keep notification choices per account across subscribed devices.
+- Add `migrations/`, `scripts/preview.mjs` (test inbox) and an accounts walkthrough; refresh the vendored Manaburn pin to latest `master`.
+
 ## v1.8.0 — 2026-12-21
 
 - Rework Pyro Cat (`public/tour-cats/9.webp`, `public/tour-cats/band-64b8d115d4.webp`, `public/tickets/tour-9.png`) with flame-reflecting welding goggles, a clenched lit torch, roaring flame aura, and volcanic ember card stock (`#361319`), and fix Light/Dark OS theme parity (`prefers-color-scheme`) across cat sleeves, badges, and modals (`public/tour.css`, `public/tour.js`, `public/tour-cards.js`, `scripts/tour-cats.mjs`).

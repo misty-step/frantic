@@ -15,7 +15,7 @@ Keep guest play immediate. Give each guest a private history with a generated pu
 
 Give players one panel with two views. My games brings together progress, past rounds and friends. Settings groups the Daily profile, account access and device preferences including notifications. Let guests sign in from either view. During a game, keep the immediate controls for appearance, sound and haptics available without leaving play.
 
-Offer optional passkey accounts. Creating an account protects the guest’s existing cat, history, streak and one daily attempt, and retires the guest key. Let returning players sign in on a new device and sign out on a shared one. Keep unrelated guest history separate. Never require sign-in to play.
+Offer optional accounts with an emailed link or a passkey. Signing in keeps the guest’s cat, history, streak and daily attempt, retires the guest key, and merges games from each further device without deleting any. Ask before adding a browser’s games when it didn’t request the link. Let players sign out on a shared device. Never require sign-in to play.
 
 When a player shares a daily score, send one link with one illustrated preview. Keep public previews limited to the result and an invitation to play. Opening the link should let a friend take their own shot at today’s puzzle. Keep a separate image download.
 

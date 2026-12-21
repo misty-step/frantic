@@ -4,16 +4,9 @@ import { deliver, initReminders, reminder, reminderHealth, schedule } from "./re
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { newRoom, move, availability } from "./game.js";
-import { initialize, records } from "./records.js";
-import {
-  begin,
-  finish,
-  initIdentity,
-  expired,
-  resolveOwner,
-  sessionAge,
-  challengeAge,
-} from "./identity.js";
+import { initialize, records, profile } from "./records.js";
+import { initIdentity, expired, resolveOwner, link, legacyPasskey } from "./identity.js";
+import { authResponse, readSession, sessionToken } from "./auth.js";
 import { sharedPage } from "./ticket.js";
 import { browserEvent, enabled, failure, metric, source } from "./telemetry.js";
 import { RuleError } from "./public/round.js";
@@ -132,33 +125,27 @@ export class Ledger extends DurableObject {
     return row ? JSON.parse(row.card) : null;
   }
 
-  async auth(origin, proof, flow, session, cmd) {
+  legacyPasskey(id) {
+    return legacyPasskey(this.ctx.storage.sql, id);
+  }
+
+  link(userId, guest) {
     const db = this.ctx.storage;
-    try {
-      if (cmd.type === "logout") {
-        db.sql.exec("DELETE FROM reminders WHERE session=?", proof.session);
-        if (typeof cmd.device === "string" && proof.handle)
-          db.sql.exec(
-            "DELETE FROM reminders WHERE device=? AND owner IN (SELECT owner FROM members WHERE handle=?)",
-            cmd.device,
-            proof.handle,
-          );
-        db.sql.exec("DELETE FROM sessions WHERE hash=?", proof.session);
-        db.sql.exec("DELETE FROM challenges WHERE hash=?", flow);
-        await schedule(db);
-        return { room: { signedOut: true } };
-      }
-      if (cmd.type === "verify") {
-        return { room: await finish(db, origin, proof, flow, cmd.response, session) };
-      }
-      return { room: await begin(db, origin, cmd.type, proof, flow) };
-    } catch (e) {
-      if (!(e instanceof RuleError))
-        failure(this.env, this.ctx, "passkey", e, undefined, { host: new URL(origin).hostname });
-      return {
-        error: e instanceof RuleError ? e.message : "Couldn’t verify this passkey. Try again.",
-      };
-    }
+    return db.transactionSync(() => profile(db.sql, link(db.sql, userId, guest)));
+  }
+
+  // Signing out stops this browser's alerts. The account keeps its choices.
+  async signOut(session, handle, device) {
+    const db = this.ctx.storage;
+    if (session) db.sql.exec("DELETE FROM reminders WHERE session=?", session);
+    if (typeof device === "string" && handle)
+      db.sql.exec(
+        "DELETE FROM reminders WHERE device=? AND owner IN (SELECT owner FROM members WHERE handle=?)",
+        device,
+        handle,
+      );
+    await schedule(db);
+    return { signedOut: true };
   }
 
   async request(proof, cmd) {
@@ -168,7 +155,7 @@ export class Ledger extends DurableObject {
         return { room: await reminder(db, proof, cmd) };
       }
       const room = db.transactionSync(() =>
-        records(db.sql, resolveOwner(db.sql, proof, Date.now()), cmd, Date.now()),
+        records(db.sql, resolveOwner(db.sql, proof), cmd, Date.now()),
       );
       if (["start", "finish", "accept"].includes(cmd.type)) await schedule(db);
       return { room };
@@ -212,77 +199,50 @@ async function digest(value) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
 }
-const sessionName = "__Host-frantic";
-const flowName = "__Host-frantic-flow";
-function cookie(request, name) {
-  return (
-    (request.headers.get("cookie") || "")
-      .split(";")
-      .map((v) => v.trim())
-      .find((v) => v.startsWith(name + "="))
-      ?.slice(name.length + 1) || ""
-  );
-}
-function set(response, name, value, seconds) {
-  response.headers.append(
-    "Set-Cookie",
-    name + "=" + value + "; Max-Age=" + seconds + "; Path=/; HttpOnly; Secure; SameSite=Strict",
-  );
-}
-
-async function accountCall(request, url, env, ctx, cmd, auth) {
+async function accountCall(request, env, ctx, cmd) {
   const handle = /^member\.([a-zA-Z0-9_-]{16,96})$/.exec(cmd.key)?.[1];
   if (!handle && !guestKey.test(cmd.key)) return reply({ error: "Start a new session." }, 400);
-  const token = cookie(request, sessionName);
+  const linking = cmd.type === "link";
+  const account = handle || linking ? await readSession(request, env) : null;
+  const token = sessionToken(request);
   const proof = {
     session: token ? await digest("session:" + token) : "",
     guest: handle ? "" : await digest("account:" + cmd.key),
     handle,
+    userId: account?.userId,
   };
   delete cmd.key;
   const db = env.LEDGER.getByName("frantic");
-  if (!auth) {
-    const result = await db.request(proof, cmd);
-    if (!result.error && cmd.type === "start")
-      metric(env, ctx, "daily_start_accepted", result.room.settings.size, source(request));
-    if (!result.error && cmd.type === "share")
-      metric(env, ctx, "score_link_requested", undefined, source(request));
-    return reply(result, result.error === expired ? 401 : result.error ? 409 : 200);
+  const answer = (result, status) => {
+    const response = reply(result, status);
+    for (const value of account?.cookies ?? []) response.headers.append("Set-Cookie", value);
+    return response;
+  };
+  if (linking) {
+    if (!account) return answer({ error: expired }, 401);
+    const who = await db.link(account.userId, proof.guest);
+    return answer({ room: { handle: account.userId, email: account.email, who } }, 200);
   }
-  const starting = ["register", "login"].includes(cmd.type);
-  const flow = starting ? crypto.randomUUID() : cookie(request, flowName);
-  const key = crypto.randomUUID();
-  const result = await db.auth(
-    url.origin,
-    proof,
-    await digest("flow:" + flow),
-    await digest("session:" + key),
-    cmd,
-  );
-  const response = reply(result, result.error ? 409 : 200);
-  if (!result.error) {
-    set(response, flowName, starting ? flow : "", starting ? challengeAge : 0);
-    if (!starting)
-      set(
-        response,
-        sessionName,
-        cmd.type === "verify" ? key : "",
-        cmd.type === "verify" ? sessionAge : 0,
-      );
-  }
-  return response;
+  if (cmd.type === "signout")
+    return answer({ room: await db.signOut(proof.session, handle, cmd.device) }, 200);
+  const result = await db.request(proof, cmd);
+  if (!result.error && cmd.type === "start")
+    metric(env, ctx, "daily_start_accepted", result.room.settings.size, source(request));
+  if (!result.error && cmd.type === "share")
+    metric(env, ctx, "score_link_requested", undefined, source(request));
+  return answer(result, result.error === expired ? 401 : result.error ? 409 : 200);
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const route = ["/api/account", "/api/table", "/api/auth", "/api/telemetry"].includes(
-      url.pathname,
-    )
-      ? url.pathname
-      : "page";
+    const route = url.pathname.startsWith("/api/auth/")
+      ? "/api/auth"
+      : ["/api/account", "/api/table", "/api/telemetry"].includes(url.pathname)
+        ? url.pathname
+        : "page";
     try {
-      const response = await game.fetch(request, env, ctx);
+      const response = await game.fetch(proxied(request, env), env, ctx);
       if (response.status >= 500)
         failure(
           env,
@@ -299,6 +259,14 @@ export default {
     }
   },
 };
+
+// A preview proxy serves a different hostname than the Worker sees. ORIGIN is
+// never set in production.
+function proxied(request, env) {
+  if (!env.ORIGIN) return request;
+  const { pathname, search } = new URL(request.url);
+  return new Request(new URL(pathname + search, env.ORIGIN), request);
+}
 
 const game = {
   async fetch(request, env, ctx) {
@@ -330,10 +298,15 @@ const game = {
       return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev", reminders });
     }
     const account = url.pathname === "/api/account";
-    const auth = url.pathname === "/api/auth";
     const telemetry = url.pathname === "/api/telemetry";
     if (telemetry && request.method === "GET") return reply(enabled(env, from));
-    if (!auth && !account && !telemetry && url.pathname !== "/api/table")
+    if (url.pathname.startsWith("/api/auth/")) {
+      const caller = request.headers.get("CF-Connecting-IP") || "local";
+      if (request.method === "POST" && !(await env.ENTRIES.limit({ key: "auth:" + caller })).success)
+        return reply({ message: "Please wait a minute." }, 429);
+      return authResponse(request, env);
+    }
+    if (!account && !telemetry && url.pathname !== "/api/table")
       return reply({ error: "Not found." }, 404);
     if (
       request.method !== "POST" ||
@@ -353,24 +326,19 @@ const game = {
     if (!(await env.TRAFFIC.limit({ key })).success) {
       return reply({ error: "Too many requests. Try again shortly." }, 429);
     }
-    const cmd = await command(request.body, account ? 32768 : auth ? 16384 : 2048);
+    const cmd = await command(request.body, account ? 32768 : 2048);
     if (
       typeof cmd?.key !== "string" ||
-      (!account && !auth && !guestKey.test(cmd.key)) ||
+      (!account && !guestKey.test(cmd.key)) ||
       typeof cmd.type !== "string"
     ) {
       return reply({ error: "Start a new session." }, 400);
     }
-    if (auth) {
-      if (!["register", "login", "verify", "logout"].includes(cmd.type))
-        return reply({ error: "Invalid request." }, 400);
-      if (!(await env.ENTRIES.limit({ key: "auth:" + key })).success)
-        return reply({ error: "Please wait a minute." }, 429);
-      return accountCall(request, url, env, ctx, cmd, true);
-    }
     if (account) {
       if (
         ![
+          "link",
+          "signout",
           "today",
           "start",
           "sync",
@@ -401,7 +369,7 @@ const game = {
         return reply({ error: "Too many requests. Try again in a minute." }, 429);
       if (!["sync", "word"].includes(cmd.type) && !(await env.PREVIEWS.limit({ key })).success)
         return reply({ error: "Please wait a moment." }, 429);
-      return accountCall(request, url, env, ctx, cmd, false);
+      return accountCall(request, env, ctx, cmd);
     }
     if (["join", "create"].includes(cmd.type) && !(await env.ENTRIES.limit({ key })).success) {
       return reply({ error: "Too many tries. Wait one minute." }, 429);

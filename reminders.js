@@ -36,11 +36,19 @@ export function initReminders(sql) {
       expired INTEGER NOT NULL DEFAULT 0,
       failed INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS push_prefs(
+      owner TEXT PRIMARY KEY, daily INTEGER NOT NULL, scores INTEGER NOT NULL, time TEXT NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS score_clock ON score_alerts(due);
     CREATE INDEX IF NOT EXISTS due_reminders ON reminders(due);
     CREATE INDEX IF NOT EXISTS player_devices ON reminders(owner);
     CREATE INDEX IF NOT EXISTS reminder_sessions ON reminders(session);
   `);
+  // Choices made before they were saved per account.
+  sql.exec(`INSERT OR IGNORE INTO push_prefs(owner,daily,scores,time)
+    SELECT owner, max(due<${NO_TIMER}),
+      max(EXISTS(SELECT 1 FROM score_devices s WHERE s.device=reminders.device)), min(time)
+    FROM reminders GROUP BY owner`);
 }
 
 // Work in the calendar of the player's time zone. Recompute after each alert
@@ -218,7 +226,7 @@ export async function reminder(db, proof, cmd, send = fetch) {
   const { device, time, zone, endpoint } = cmd;
   check(!proof.guest, "Sign in to set a reminder.");
   check(typeof device === "string" && /^[a-f0-9-]{36}$/.test(device), "Check this device.");
-  const owner = resolveOwner(sql, proof, Date.now());
+  const owner = resolveOwner(sql, proof);
   if (cmd.type === "testPush") return testPush(db, owner, cmd, send);
   if (cmd.type === "reminder") {
     const publicKey = (await signingKeys(kv)).public;
@@ -244,20 +252,28 @@ export async function reminder(db, proof, cmd, send = fetch) {
       device,
       owner,
     );
+    const saved = first(sql, "SELECT daily,scores,time FROM push_prefs WHERE owner=?", owner);
     const hasKeys = !!current && !!dailyKeys(sql, device);
     const endpointDrift = !!current && !!endpoint && current.endpoint !== endpoint;
     return {
       publicKey,
       enabled: !!current,
-      time: current?.time,
+      time: current?.time ?? saved?.time,
       zone: current?.zone,
-      daily: !!current && current.due !== NO_TIMER,
-      scores: !!current && !!first(sql, "SELECT 1 FROM score_devices WHERE device=?", device),
+      // A device without its own alerts starts from the account's choices.
+      daily: current ? current.due !== NO_TIMER : !!saved?.daily,
+      scores: current
+        ? !!first(sql, "SELECT 1 FROM score_devices WHERE device=?", device)
+        : !!saved?.scores,
+      synced: !current && !!saved,
       needsReconnect: !!current && (endpointDrift || !hasKeys),
     };
   }
   if (cmd.type === "disableReminder") {
     sql.exec("DELETE FROM reminders WHERE device=? AND owner=?", device, owner);
+    // Turning off the last subscribed device turns the alerts off for the account.
+    if (!first(sql, "SELECT 1 FROM reminders WHERE owner=?", owner))
+      sql.exec("DELETE FROM push_prefs WHERE owner=?", owner);
   } else {
     check(
       cmd.type === "setReminder" && pushUrl(endpoint),
@@ -321,10 +337,55 @@ export async function reminder(db, proof, cmd, send = fetch) {
         sql.exec("DELETE FROM score_devices WHERE device=?", device);
         sql.exec("INSERT OR REPLACE INTO daily_keys VALUES(?,?,?)", device, p256dh, auth);
       }
+      savePrefs(sql, owner, device, { daily, scores, time });
     });
   }
   await schedule(db);
   return { enabled: cmd.type === "setReminder" };
+}
+
+// The choices belong to the account: apply them to its other subscribed
+// devices, each in its own time zone. Turning one of several off stays local to it.
+function savePrefs(sql, owner, device, { daily, scores, time }) {
+  sql.exec(
+    "INSERT OR REPLACE INTO push_prefs VALUES(?,?,?,?)",
+    owner,
+    Number(daily),
+    Number(scores),
+    time,
+  );
+  const now = Date.now();
+  for (const other of [
+    ...sql.exec("SELECT device,zone FROM reminders WHERE owner=? AND device<>?", owner, device),
+  ]) {
+    const keys = dailyKeys(sql, other.device);
+    sql.exec(
+      "UPDATE reminders SET time=?, due=?, retries=0 WHERE device=?",
+      time,
+      daily ? nextTime(now, time, other.zone) : NO_TIMER,
+      other.device,
+    );
+    if (!keys) continue; // An older subscription picks up score alerts when it next saves.
+    const enrolled = !!first(sql, "SELECT 1 FROM score_devices WHERE device=?", other.device);
+    if (scores && !enrolled) {
+      sql.exec(
+        "INSERT INTO score_devices VALUES(?,?,?,?)",
+        other.device,
+        now,
+        keys.p256dh,
+        keys.auth,
+      );
+      sql.exec("DELETE FROM daily_keys WHERE device=?", other.device);
+    } else if (!scores && enrolled) {
+      sql.exec("DELETE FROM score_devices WHERE device=?", other.device);
+      sql.exec(
+        "INSERT OR REPLACE INTO daily_keys VALUES(?,?,?)",
+        other.device,
+        keys.p256dh,
+        keys.auth,
+      );
+    }
+  }
 }
 
 // Include pre-upgrade dual subscriptions without changing score consent.

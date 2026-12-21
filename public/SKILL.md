@@ -14,7 +14,7 @@ Read `PRODUCT.md` for user-facing promises, `DESIGN.md` for visual craft, and `i
 - **Edge router & verified media (`worker.js`, `ticket.js`, `ticket-core.js`, `releases.js`, `legal.js`):** Serves static assets from `public/`, enforces rate limits, signs and renders verified Open Graph score/tour cards via `@resvg/resvg-wasm` (`/s/:id.png`, `/tour/:id.png`), handles `/releases` + `/releases.xml`, and exposes `/api/health` with the deployed `release` SHA.
 - **Stateful Durable Objects (`game.js`, `records.js`, `identity.js`, `friends.js`, `reminders.js`, `score-push.js`):**
   - `Table` owns each live multiplayer room (built on vendored `vendor/parlor/core.ts`).
-  - `Ledger` owns Daily puzzles, server-replayed rankings, optional WebAuthn passkeys, private histories, friend graphs, and Web Push reminders. Preserve `Table` and `Ledger` bindings and SQLite migrations in `wrangler.jsonc`.
+  - `Ledger` owns Daily puzzles, server-replayed rankings, account-to-history links (Better Auth on D1 lives in `auth.js`; guest merge in `identity.js`), private histories, friend graphs, and Web Push reminders. Preserve `Table` and `Ledger` bindings and SQLite migrations in `wrangler.jsonc`.
 - **Pure deterministic simulation engines (`public/rules.js`, `daily-replay.js`, `public/tour-engine.js`, `public/tour-code.js`):**
   - Strict pure contract: `(seed, inputs, rulesetVersion) -> score`. Zero DOM, timer, CSS, or audio dependencies.
   - Daily submissions pin `rulesetVersion` and replay every move server-side before ranking; Tour share posters replay the recorded action log deterministically via `verifyTourReplay(seedCode, log)` so scores cannot be spoofed.

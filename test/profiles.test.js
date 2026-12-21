@@ -17,7 +17,7 @@ import {
 
 const owner = "ff113355ffee",
   second = "fc245e81";
-const proof = { handle: "private-id", session: "session" };
+const proof = { handle: "private-id", userId: "private-id", session: "session" };
 function setup() {
   const db = new DatabaseSync(":memory:");
   const sql = {
@@ -30,7 +30,6 @@ function setup() {
   initIdentity(sql);
   initReminders(sql);
   sql.exec("INSERT INTO members VALUES(?,?),(?,?)", owner, proof.handle, second, "other-id");
-  sql.exec("INSERT INTO sessions VALUES(?,?,?)", proof.session, owner, Date.now() + 100000);
   const map = new Map();
   return {
     sql,
@@ -181,7 +180,7 @@ test("only approved push services and signed-in accounts may schedule notificati
     assert(pushUrl(value));
   await assert.rejects(reminder(db, { guest: owner }, cmd));
   await assert.rejects(reminder(db, proof, { ...cmd, keys: undefined }), /Reconnect/);
-  await assert.rejects(reminder(db, { ...proof, session: "bad" }, cmd));
+  await assert.rejects(reminder(db, { ...proof, userId: "someone-else" }, cmd));
   await reminder(db, proof, cmd);
   const state = await reminder(db, proof, { type: "reminder", device });
   assert.equal(state.time, "13:15");

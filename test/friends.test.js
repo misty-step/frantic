@@ -162,8 +162,7 @@ test("calendar date changes at local midnight, including DST and fractional offs
 });
 const endpoint = "https://web.push.apple.com/test";
 async function subscribe(db, daily = false) {
-  const proof = { session: "session-a", handle: "private-" + a };
-  db.sql.exec("INSERT INTO sessions VALUES(?,?,?)", proof.session, a, Date.now() + 600000);
+  const proof = { session: "session-a", handle: "private-" + a, userId: "private-" + a };
   const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
     "deriveBits",
   ]);
@@ -223,15 +222,14 @@ test("a test push works after playing, without touching alerts, preferences or a
 test("only the signed-in owner can test a matching active device and endpoint", async () => {
   const { db, sql } = setup();
   const { proof, cmd } = await subscribe(db);
-  const other = { session: "session-b", handle: "private-" + b };
-  sql.exec("INSERT INTO sessions VALUES(?,?,?)", other.session, b, Date.now() + 600000);
+  const other = { session: "session-b", handle: "private-" + b, userId: "private-" + b };
   const request = testCommand(cmd);
   let calls = 0;
   const send = async () => {
     calls++;
     return new Response(null, { status: 201 });
   };
-  for (const who of [{ guest: true }, other, { ...proof, session: "expired" }])
+  for (const who of [{ guest: true }, other, { ...proof, userId: undefined }])
     await assert.rejects(reminder(db, who, request, send));
   for (const patch of [
     { device: crypto.randomUUID() },

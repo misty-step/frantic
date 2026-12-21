@@ -2,6 +2,26 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "sign-in-and-sync",
+    date: "2026-12-21",
+    title: "Your streak on your phone and your computer",
+    summary:
+      "Sign in with an emailed link or a passkey to carry your streak, stats, tours and notification choices between devices. Playing without an account works as before.",
+    source: "5f6206eb5f454c1c4e500afaa9296334d6be4fae",
+    version: "v1.9.0",
+    play: { href: "/?daily=1", label: "Play today’s Daily" },
+    notes: [
+      [
+        "Sign in only if you want to",
+        "Open Settings, then Sign in. Ask for a one-time email link or use a passkey. Games already saved on that browser come with you, and nothing is deleted.",
+      ],
+      [
+        "Already had a passkey account?",
+        "You’ll be asked to sign in once more. Choose Use a passkey and your games are where you left them.",
+      ],
+    ],
+  },
+  {
     slug: "balatro-polish-and-balance",
     date: "2026-12-21",
     title: "Fiery Pyro Cat, step-by-step score tally, and tested late-game balance",

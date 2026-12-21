@@ -245,12 +245,12 @@ export function openSettings(theme, sound, volume, pulse, haptic, full) {
   const player = isMember()
     ? settingLink("daily-edit", "pencil", "Edit profile", "Name, handle and cat") +
       settingLink("daily-reminder", "bell", "Notifications", "Daily and friend alerts") +
-      settingLink("daily-key", "key", "Account", "Passkeys and sign out")
+      settingLink("daily-key", "key", "Account", "Passkey and sign out")
     : settingLink(
         "daily-key",
         "key",
-        "Create account or sign in",
-        "Save games, add friends and get alerts",
+        "Sign in",
+        "Sync streaks and stats, add friends, get alerts",
       );
   playerPanel(
     "preferences",

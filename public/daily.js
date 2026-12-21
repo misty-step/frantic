@@ -4,8 +4,8 @@ import { showFriends } from "./friends.js";
 import { reminders } from "./reminder.js";
 import { editProfile } from "./profile.js";
 import { share, copy } from "./scorecard.js";
-import { authenticate, supported } from "./passkeys.js";
-import { $, btn, clock, esc, icon, modal, nameTag, playerPanel, popup, save, toast } from "./ui.js";
+import { authenticate, emailForm, supported, wireEmail } from "./signin.js";
+import { $, btn, clock, esc, get, icon, modal, nameTag, playerPanel, popup, save, toast } from "./ui.js";
 import { avatar } from "./avatars.js";
 import { request, accountKey, flush, isMember, readLocalRuns, readActiveTour } from "./account.js";
 import { aggregateStats, mergeRuns, normalizeActiveTour } from "./stats.js";
@@ -348,29 +348,22 @@ export function games(page = 0) {
 
 let currentProfile;
 
-function account(who, expired = false, after = games, back = after) {
+export function account(who, expired = false, after = games, back = after) {
   const member = isMember() && !expired;
-  const actions = supported()
-    ? (expired
-        ? ""
-        : btn(
-            "daily-register",
-            icon("key") + (member ? "Add a passkey" : "Create account"),
-            "btn primary",
-          )) +
-      (member
-        ? ""
-        : btn(
-            "daily-login",
-            "Sign in with a passkey" + icon("arrow", 18),
-            expired ? "btn primary" : "text login",
-          ))
-    : "<p>To use a passkey, open Frantic in a browser that supports passkeys.</p>";
-  const info = expired
-    ? "Sign in with your passkey to get back to your games."
+  const passkeys = !supported()
+    ? ""
     : member
-      ? "Your games and streak are saved. You can add a passkey for another device."
-      : "Keep your games and streak with a passkey. Sign in with your face, fingerprint or device PIN.";
+      ? btn("daily-register", icon("key") + "Add a passkey", "btn")
+      : '<div class="passkey-row">' +
+        btn("daily-login", icon("key", 18) + "Use a passkey", "text login") +
+        (expired ? "" : btn("daily-register", "New passkey account", "text login")) +
+        "</div>";
+  const info = expired
+    ? "Sign in again to get back to your games."
+    : member
+      ? "Your streak, stats, tours and alert choices follow you to every device you sign in on."
+      : "Keep your streak, stats and tours on your phone and computer. Games you’ve played here come with you.";
+  const email = get("email");
   const badge = who
     ? '<div class="pass">' +
       avatar(who.cat, who.look) +
@@ -378,7 +371,9 @@ function account(who, expired = false, after = games, back = after) {
       (member ? "Signed in" : "Guest") +
       "</small><strong>" +
       esc(who.name) +
-      "</strong></div>" +
+      "</strong>" +
+      (member && email ? '<small class="pass-email">' + esc(email) + "</small>" : "") +
+      "</div>" +
       icon(member ? "check" : "bolt", 30) +
       "</div>"
     : "";
@@ -388,14 +383,12 @@ function account(who, expired = false, after = games, back = after) {
       "<p>" +
       info +
       "</p>" +
-      (!member && !expired
-        ? "<small>A new account replaces your guest key. Signing in to an existing account keeps guest games separate.</small>"
-        : "") +
-      actions +
+      (member ? "" : emailForm()) +
+      passkeys +
       '<small class="auth-status" role="status"></small>' +
       (member || expired
         ? btn("daily-logout", expired ? "Continue as guest" : "Sign out", "text login")
-        : '<details class="key-box"><summary>Show guest recovery key</summary><p>Anyone with this key can use your account. Keep it private.</p>' +
+        : '<details class="key-box"><summary>Show guest recovery key</summary><p>Anyone with this key can use your guest games. Keep it private.</p>' +
           '<input readonly aria-label="Recovery key">' +
           link("daily-copy-key", "copy", "Copy key") +
           "</details>" +
@@ -408,6 +401,7 @@ function account(who, expired = false, after = games, back = after) {
     expired ? null : back,
   );
   $(".auth-status", modal).after = after;
+  wireEmail(modal);
   const box = $(".key-box", modal);
   if (!box) return;
   box.ontoggle = () => {
