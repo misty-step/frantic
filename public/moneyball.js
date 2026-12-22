@@ -15,7 +15,7 @@ import { copy } from "./scorecard.js";
 import { filterHistory } from "./stats.js";
 import { badge } from "./tour-badges.js";
 import { cityInk, skyline } from "./tour-cities.js";
-import { $, btn, esc, icon, modal, playerPanel, toast } from "./ui.js";
+import { $, btn, esc, icon, modal, playerPanel, toast, canShare } from "./ui.js";
 
 const MODE_META = { tour: "Tour", daily: "Puzzles", party: "Multi", solo: "Solo" };
 
@@ -947,15 +947,7 @@ async function shareStats(button, recordOnly = false) {
     origin: location.origin,
     recordOnly,
   });
-  const isLinuxDesktopNative =
-    typeof navigator.share === "function" &&
-    /Linux/i.test(navigator.userAgent) &&
-    !/Android/i.test(navigator.userAgent) &&
-    /\[native code\]/.test(Function.prototype.toString.call(navigator.share));
-  const native =
-    typeof navigator.share === "function" &&
-    !isLinuxDesktopNative &&
-    (!navigator.canShare || navigator.canShare({ title: payload.title, text: payload.text }));
+  const native = canShare({ title: payload.title, text: payload.text });
   if (native) {
     try {
       await navigator.share({ title: payload.title, text: payload.text });

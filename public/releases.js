@@ -1,5 +1,5 @@
 import { openFilm } from "./film.js";
-import { get, toast, modal } from "./ui.js";
+import { get, toast, modal, canShare } from "./ui.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
 import { syncThemeChrome } from "./theme-icons.js";
 
@@ -30,10 +30,7 @@ modal.onclick = (event) => {
 for (const button of document.querySelectorAll(".share-note")) {
   button.hidden = false;
   const url = location.origin + button.dataset.link;
-  const native =
-    window.matchMedia("(pointer:coarse)").matches &&
-    navigator.share &&
-    (!navigator.canShare || navigator.canShare({ url }));
+  const native = window.matchMedia("(pointer:coarse)").matches && canShare({ url });
   if (!native) button.lastChild.textContent = "Copy link";
   button.onclick = async () => {
     if (native) {

@@ -7,7 +7,7 @@ import { chooseCat, noRoom } from "./picker.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
 import { syncThemeChrome } from "./theme-icons.js";
-import { $, icon, btn, ib, modal, popup, get, save, toast, person } from "./ui.js";
+import { $, icon, btn, ib, modal, popup, get, save, toast, person, canShare } from "./ui.js";
 import { unlock, cue, setSound, setVolume, setPulse, setHaptics, resetCombo } from "./feel.js";
 import {
   home,
@@ -508,8 +508,9 @@ async function action(id, button) {
   }
   if (id === "share" || id === "copy") {
     const url = invite(r.code);
-    if (id === "share" && navigator.share) {
-      await navigator.share({ title: "Frantic", text: "Race me in Frantic! Room " + r.code, url });
+    const message = { title: "Frantic", text: "Race me in Frantic! Room " + r.code, url };
+    if (id === "share" && canShare(message)) {
+      await navigator.share(message);
       return;
     }
     try {

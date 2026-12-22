@@ -1,5 +1,5 @@
 import qr from "./qr/qrcode.mjs";
-import { $, esc, btn, icon, modal, popup, toast, pop } from "./ui.js";
+import { $, esc, btn, icon, modal, popup, toast, pop, canShare } from "./ui.js";
 import { avatar } from "./avatars.js";
 import { request } from "./account.js";
 import { copy } from "./scorecard.js";
@@ -13,7 +13,7 @@ export function showCode({ who, link }) {
   const code = qr(0, "M");
   code.addData(url);
   code.make();
-  const native = navigator.share && (!navigator.canShare || navigator.canShare({ url }));
+  const native = canShare({ url });
   popup(
     "Invite friends",
     `

@@ -1,5 +1,5 @@
 import { track } from "./metrics.js";
-import { $, btn, icon, modal, popup, toast } from "./ui.js";
+import { $, btn, icon, modal, popup, toast, canShare, plural } from "./ui.js";
 import { request } from "./account.js";
 
 export async function copy(text, success) {
@@ -38,7 +38,7 @@ export async function share(room) {
   const url = location.origin + "/s/" + ticket.id;
   const image = document.createElement("img");
   const player = room.players[0];
-  image.alt = `Frantic Daily · ${room.day} · ${player.points} points · ${player.count} words · Longest ${Math.max(0, ...room.words.map((w) => w.word.length))} letters · ${room.streak} day streak`;
+  image.alt = `Frantic Daily · ${room.day} · ${plural(player.points, "point")} · ${plural(player.count, "word")} · Longest ${plural(Math.max(0, ...room.words.map((w) => w.word.length)), "letter")} · ${room.streak} day streak`;
   image.width = 1200;
   image.height = 630;
   image.onload = () => {
@@ -49,7 +49,7 @@ export async function share(room) {
   };
   image.src = url + ".png";
   card.replaceChildren(image);
-  const native = navigator.share && (!navigator.canShare || navigator.canShare({ url }));
+  const native = canShare({ url });
   card.insertAdjacentHTML(
     "afterend",
     (ticket.social

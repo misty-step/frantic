@@ -1,4 +1,4 @@
-import { $, btn, ib, icon, modal, popup, get, save, toast, esc, reduce } from "./ui.js";
+import { $, btn, ib, icon, modal, popup, get, save, toast, esc, reduce, canShare, plural } from "./ui.js";
 import { art } from "./tour-art.js";
 import { skyline, cityInk } from "./tour-cities.js";
 import { badge } from "./tour-badges.js";
@@ -56,7 +56,7 @@ const codeButton = (s) =>
   actionBtn("copy", icon("copy", 16) + tourCode(s), "btn secondary tour-copy", tourCode(s));
 const format = (s) => `${s.size}×${s.size}${s.remix ? " · Remix" : ""}`;
 const posterAlt = (c) =>
-  `Frantic Tour · ${c.seed || tourCode(c)} · City ${c.city} · ${num(c.points ?? c.total ?? 0)} points · ${c.count || 0} words · Best word ${num(c.best || 0)}`;
+  `Frantic Tour · ${c.seed || tourCode(c)} · City ${c.city} · ${plural(num(c.points ?? c.total ?? 0), "point")} · ${plural(c.count || 0, "word")} · Best word ${num(c.best || 0)}`;
 const verifiedPosterImg = (id, card) =>
   `<img class="tour-poster" src="${tourTicketPath(id)}.png" width="1200" height="630" alt="${esc(posterAlt(card))}">`;
 const ticketCache = new Map();
@@ -1681,7 +1681,7 @@ async function share() {
   };
   img.src = pngUrl;
   slot.replaceChildren(img);
-  const native = navigator.share && (!navigator.canShare || navigator.canShare({ url }));
+  const native = canShare({ url });
   slot.insertAdjacentHTML(
     "afterend",
     `<small>Friends see your score card and can replay tour <b>${esc(ticket.card.seed)}</b>.</small>` +

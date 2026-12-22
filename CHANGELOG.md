@@ -5,6 +5,7 @@
 - Redraw all 24 player cats and 12 Tour bandmates to match the homepage cat, from 800px masters. Large views load the master over the shared strip; small ones keep one request per cast.
 - Record the cat, ink, texture and palette in `IDENTITY.md` and `DESIGN.md`, and use those exact paper and violet values across the app and share posters.
 - Add `scripts/cat-cutout.mjs`, fold `tour-cats.mjs` and `tickets.mjs` into `scripts/cats.mjs`, and spell out Terms of Service in every footer.
+- Stop every share button from crashing Chrome on desktop Linux; those copy the link instead. Say “1 point” and “1 word” in poster descriptions.
 - Refresh the vendored Parlor pin to latest `master`.
 
 ## v1.10.2 — 2026-12-22

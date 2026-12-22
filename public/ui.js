@@ -223,3 +223,17 @@ export function trace(el, path, fog = []) {
       .join(" "),
   );
 }
+
+// Chrome on desktop Linux crashes the tab when the system share sheet opens. Its user agent can
+// claim to be a phone, so check the platform too, and copy the link there instead.
+export const canShare = (data) => {
+  const { userAgent, platform, share } = navigator;
+  if (typeof share !== "function") return false;
+  const linux =
+    /Linux (x86|i\d86)/.test(platform) || (/Linux/.test(userAgent) && !/Android/.test(userAgent));
+  if (linux && !/CrOS/.test(userAgent) && /\[native code\]/.test(Function.prototype.toString.call(share)))
+    return false;
+  return !navigator.canShare || navigator.canShare(data);
+};
+// "1 point", "2 points"
+export const plural = (n, noun) => `${n} ${noun}${String(n) === "1" ? "" : "s"}`;
