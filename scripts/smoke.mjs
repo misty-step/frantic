@@ -208,7 +208,7 @@ try {
         }
         assert.equal(await page.locator("#archive .crossed b").textContent(), shared[0]);
         assert.equal(
-          await page.locator(".word-tally").textContent(),
+          (await page.locator(".word-tally").textContent()).replaceAll("\u00a0", " "),
           `This round · 2 of ${answers.length} words found`,
         );
         assert.deepEqual(await page.locator(".scores li > b").allTextContents(), [

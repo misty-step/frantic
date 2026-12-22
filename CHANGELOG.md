@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.10.2 — 2026-12-22
+
+- Give the lobby’s Invite and Copy link buttons the full card on phones, so neither word breaks.
+- Let the standings grow with the page, so every player shows on short phones.
+- Answer a wrong address with a Frantic “Page not found” page and a Go home link, still a 404. API errors stay JSON.
+- Keep the 320px header from overlapping, hold the words-found count together, pair In play and Points with their numbers, and end “Not on the board.” and “Already found.” with a period.
+- Refresh the vendored Manaburn and Parlor pins to latest `master`.
+
 ## v1.10.1 — 2026-12-22
 
 - Keep every standings total whole, with the word count under each name so names wrap between words.
