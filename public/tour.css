@@ -2508,7 +2508,7 @@ dialog.run-info-sheet[open] {
   padding: 3px 7px;
   border-radius: 4px;
   background: #2b2938;
-  color: #fffef9;
+  color: #fffdf1;
   font-variant-numeric: tabular-nums;
 }
 .calc-step.mult {
@@ -2803,7 +2803,7 @@ dialog.run-info-sheet[open] {
   filter: contrast(1.16) saturate(1.16);
 }
 .tour-amp.impact-tier-3 .console {
-  box-shadow: 0 0 0 3px var(--lime), 0 0 26px #4541dfaa;
+  box-shadow: 0 0 0 3px var(--lime), 0 0 26px #5242e8aa;
   filter: contrast(1.12);
 }
 .band-cat.synergy-link {

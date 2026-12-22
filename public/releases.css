@@ -1,6 +1,6 @@
 /* Newsprint on the table. Use the same inks and controls as game night. */
 :root {
-  --ground: light-dark(#fffef9, #19181b);
+  --ground: light-dark(#fffdf1, #19181b);
   --track: light-dark(#d7d2c7, #534f54);
 }
 .pressroom {
@@ -104,7 +104,7 @@
 }
 .doc-link {
   color: var(--ink);
-  background: light-dark(#fffef9, #25232b);
+  background: light-dark(#fffdf1, #25232b);
   padding: 6px 14px;
   border: 2px solid light-dark(var(--night), #696478);
   border-radius: 7px;

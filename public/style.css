@@ -5,15 +5,15 @@
 }
 :root {
   --night: #11110f;
-  --cream: #fffef9;
+  --cream: #fffdf1;
   --lime: #d0fb37;
-  --violet: #4541df;
+  --violet: #5242e8;
   --ground: light-dark(var(--lime), #19181b);
   --ink: light-dark(var(--night), var(--cream));
   --sheet: light-dark(var(--cream), #252429);
   --cut: light-dark(var(--night), #050506);
   --detail: light-dark(#4a4944, #d4d3cf);
-  --hair: light-dark(#11110f3d, #fffef944);
+  --hair: light-dark(#11110f3d, #fffdf144);
   --accent: light-dark(#3831c5, var(--lime));
   --bad: light-dark(#a32411, #ff9984);
   --track: light-dark(#869f27, #4c494f);
@@ -69,8 +69,8 @@ body:before {
 /* A fine screen between the larger dots, with deeper ink at the far edge. */
 body.front {
   background:
-    radial-gradient(light-dark(#11110f0c, #fffef90a) 0.6px, transparent 1px) 0 0 / 4px 4px,
-    radial-gradient(ellipse 75% 65% at 95% 80%, light-dark(#91c30059, #4541df29), transparent),
+    radial-gradient(light-dark(#11110f0c, #fffdf10a) 0.6px, transparent 1px) 0 0 / 4px 4px,
+    radial-gradient(ellipse 75% 65% at 95% 80%, light-dark(#91c30059, #5242e829), transparent),
     var(--ground);
 }
 body.playing:before {
@@ -2260,7 +2260,7 @@ li strong {
   border-radius: 16px;
 }
 .tray.impact-tier-2 {
-  box-shadow: 0 0 0 3px var(--lime), 0 0 22px #4541df66;
+  box-shadow: 0 0 0 3px var(--lime), 0 0 22px #5242e866;
 }
 .tray.impact-tier-3 {
   box-shadow: 0 0 0 4px var(--lime), 0 0 34px #d0fb3799;

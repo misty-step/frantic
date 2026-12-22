@@ -44,8 +44,8 @@ export function dailySvg(card, { catUri, logoUri, markUri } = {}) {
     ].join(",");
   }).join(" ");
   const lime = "#d0fb37",
-    paper = "#fffef9",
-    ink = "#111110";
+    paper = "#fffdf1",
+    ink = "#11110f";
   const size = card.points < 100 ? 310 : card.points < 1000 ? 260 : 202;
   const stats = [
     [card.count, card.count === 1 ? "WORD" : "WORDS"],
@@ -72,7 +72,7 @@ export function dailySvg(card, { catUri, logoUri, markUri } = {}) {
         : `<image x="54" y="33" width="412" height="142" transform="rotate(-5 260 104)" xlink:href="${logoUri}"/>`
     }
     <g transform="rotate(-3 845 80)">
-      <rect x="629" y="43" width="160" height="73" fill="#5146f7"/>
+      <rect x="629" y="43" width="160" height="73" fill="#5242e8"/>
       <text x="708" y="100" font-size="63" fill="${paper}">DAILY</text>
       <text x="945" y="99" font-size="59" fill="${paper}">${stamp(card.day).toUpperCase()}</text>
     </g>
@@ -88,9 +88,9 @@ export function dailySvg(card, { catUri, logoUri, markUri } = {}) {
 // total score, word count, best word score, city, band cats, seed code and date.
 export function tourSvg(card, { catUris, logoUri, markUri } = {}) {
   const lime = "#d0fb37",
-    paper = "#fffef9",
+    paper = "#fffdf1",
     ink = "#11110f",
-    violet = "#5146f7";
+    violet = "#5242e8";
   const burst = Array.from({ length: 36 }, (_, i) => {
     const angle = (i * Math.PI) / 18;
     const radius = i % 2 ? 185 : 260;

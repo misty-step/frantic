@@ -107,7 +107,7 @@ function wireTest(panel, device, sub, reg) {
 export async function reminders(back) {
   popup(
     "Notifications",
-    `<div class="reminder-art">${avatar(1)}${icon("bell", 48)}
+    `<div class="reminder-art">${avatar(1, null, true)}${icon("bell", 48)}
       <strong>Stay in<br>the race.</strong></div>
 
     <div class="reminder-controls"><small role="status">Checking this device…</small></div>`,

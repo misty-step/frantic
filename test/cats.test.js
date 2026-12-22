@@ -30,7 +30,7 @@ test("every Parlor seat has its own portrait, including the last seat", () => {
     createHash("sha256").update(strip).digest("hex").slice(0, 10),
     sprite.split("-")[1].split(".")[0],
   );
-  assert.ok(strip.length < 160000);
+  assert.ok(strip.length < 210000);
   // Home shows no portrait, so preloading the strip only earns a console warning.
   assert.ok(
     !readFileSync(new URL("../public/index.html", import.meta.url), "utf8").includes(sprite),

@@ -1,6 +1,20 @@
 # Frantic
 Copy Cats. A frantic black cat bursts through a photocopied gig flyer, clutching a lightning bolt over torn magazine lettering. Use fluorescent chartreuse, carbon black, warm white paper and electric violet. Carry the print texture into the cat portraits, the timer and the bell. Keep the play surface precise. Every grid and replay tile stays square to the board with a clean upright letter, including while pressed, dealt, shuffled or scored. Let the trail track your finger. Use Manaburn for type, theme behavior and the physical response of controls with two complete system-aware palettes.
 
+## The cats
+
+The homepage cat (`public/copy-cats.webp`) sets the standard for every cat in Frantic. Hold a new or redrawn one next to it before it ships.
+
+- **Character.** A real cat’s head caught mid-outburst: wide eyes, bared fangs, long white whiskers. Punk, never cute, never a cartoon. Give each cat one prop or expression that reads at 26px.
+- **Ink.** Two inks, carbon black on paper. Solid blacks, hard highlights, bold fur strokes. Pyro Cat’s orange and yellow fire is the only spot color.
+- **Texture.** Photocopied halftone. Mid-tones break into visible dots and grit, never smooth grey or soft focus.
+- **Edge.** One scissor cut with a thin paper border. No stray slivers, glow or drop shadow in the artwork.
+- **Palette.** Fluorescent chartreuse `#D0FB37`, carbon black `#11110F`, warm paper `#FFFDF1`, electric violet `#5242E8`. In CSS these are `--lime`, `--night`, `--cream` and `--violet`.
+- **Resolution.** Keep an 800px transparent master for each cat. Never enlarge a small portrait or strip cell to fill a bigger space.
+- **Continuity.** Players choose their cat and dress it. A redraw keeps the same cat, pose, prop and eye position.
+
+## Screens
+
 Treat the cover like a loose paper cutout. Light it from behind on a fine halftone field. On hover, lift it a few pixels without zooming or moving the hit area. Keep it still on touch and with reduced motion. Use the clean, bold screaming Copycat head cutout—free of glasses, crowns, or letter monograms—as Frantic’s mark across Light and Dark browser-tab favicons, home-screen icons, header lockups, and share posters, adapting live to OS and player theme changes.
 
 An immediate tick on each selection, a rising pitched run with room for long words, soft landings for misses, a distinct reward for a valid word and one unmistakable final bell. Let players mute or reduce motion. Make the clock, current word and last result easy to read without moving the board. Include tap and keyboard play. Make the reveal skippable. No one should wait on a decorative transition.

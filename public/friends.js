@@ -22,7 +22,7 @@ export function showFriends({ who, contacts, day, link }, edit) {
     contacts[0] || { cat: who.cat === 1 ? 7 : 1, look: [1, 1, 4, 2] };
   popup(
     "Friends",
-    `<div class="duo" aria-hidden="true">${avatar(who.cat, who.look)}${icon("bolt", 52)}${avatar(other.cat, other.look)}</div>
+    `<div class="duo" aria-hidden="true">${avatar(who.cat, who.look, true)}${icon("bolt", 52)}${avatar(other.cat, other.look, true)}</div>
  ${
    who.handle
      ? `<div class="my-handle"><span>You’re <b>@${esc(who.handle)}</b></span>${btn("daily-copy-handle", icon("copy", 15) + "Copy", "text")}</div>

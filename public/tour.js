@@ -1564,7 +1564,7 @@ function shop() {
                 : "";
         return actionBtn(
           "offer",
-          `${type === "cat" ? portrait(id) : art(type, id, 76)}<span class="bill"><b>${name}</b>${fine ? `<small>${fine}</small>` : ""}</span><em>${sold ? "Sold" : "$" + cost}</em>`,
+          `${type === "cat" ? portrait(id, true) : art(type, id, 76)}<span class="bill"><b>${name}</b>${fine ? `<small>${fine}</small>` : ""}</span><em>${sold ? "Sold" : "$" + cost}</em>`,
           "offer " + type,
           j,
           sold,

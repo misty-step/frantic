@@ -101,7 +101,7 @@ function celebrate(r, w) {
     const tile = board.querySelector('[data-i="' + v + '"]');
     tile?.querySelector("span").animate(
       [
-        { color: "#4541df", transform: "translateY(-8%)" },
+        { color: "#5242e8", transform: "translateY(-8%)" },
         { color: "#11110f", transform: "translateY(0)" },
       ],
       { duration: 260, delay: impact.hitstopMs + i * 16 },

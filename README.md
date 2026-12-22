@@ -94,7 +94,7 @@ The friends walkthrough uses two local test accounts and opts one disposable bro
 
 - Passkeys use SimpleWebAuthn with required device verification, a discoverable credential and single-use challenges. Signed-in requests require a 30-day, secure HttpOnly session cookie plus a matching account selector. Stored session tokens are hashed. Sign-out revokes the current session. The registered account keeps its original ledger owner.
 - The Ledger generates a Web Push signing key once and keeps it in Durable Object storage. Its alarm checks Daily completions, including expired clocks, and sends signed pushes. Daily reminders, tests and score alerts use the device’s subscription keys to encrypt their payloads. An older Daily-only subscription keeps its empty wake-up signal until the next signed-in visit supplies the missing keys. Encryption follows [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html).
-- Opening Share score issues a random, reusable link to a completed score. Anyone with the link can see the date, cat, points, word count, longest length and streak. The Worker generates Open Graph metadata and renders a PNG with resvg. Run `node scripts/tickets.mjs` after changing portraits or the wordmark.
+- Opening Share score issues a random, reusable link to a completed score. Anyone with the link can see the date, cat, points, word count, longest length and streak. The Worker generates Open Graph metadata and renders a PNG with resvg. Run `node scripts/cats.mjs` after changing portraits and `node scripts/art.mjs` after changing the wordmark.
 
 - A separate SQLite Durable Object stores the shared daily puzzles, account digests and runs. The first start freezes the board and settings for the date. The server checks every daily path and deadline. Only completed daily attempts enter the rankings, with the top 25 and your own place shown. The client queues unranked practice and party summaries on reveal and retries on reconnect. Those summaries never contribute to leaderboard points.
 
@@ -128,4 +128,13 @@ Check the health revision against master and repeat a multiplayer round. Keep th
 
 ## Portraits
 
-The picker, game and results use one preloaded strip of 24 portraits. For new artwork, replace the numbered WebP sources in public/cats, run `node scripts/cats.mjs` and use the printed fingerprinted filename in public/index.html and public/avatars.js. The portraits walkthrough measures transfer size and time from opening the host form to decoding the entire picker on a simulated 4 Mbps connection after home loads.
+Every cat has an 800px master: 24 players in `public/cats` and 12 Tour bandmates in `public/tour-cats`. Small portraits share one strip per cast. Anything drawn larger than about 90px loads its master over the strip.
+
+The art direction for a new or redrawn cat is in [DESIGN.md](DESIGN.md#the-cats). Draw it on a flat `#0000ff` sheet, then:
+
+```sh
+node scripts/cat-cutout.mjs sheet.png 3 cats 0,1,2,3,4,5,6,7,-   # cut a 3×3 sheet into masters, skipping the last cell
+node scripts/cats.mjs                                             # pack the strips and share poster PNGs
+```
+
+`cats.mjs` writes the fingerprinted strip names into `public/avatars.js`. The portraits walkthrough measures transfer size and time from opening the host form to decoding the entire picker on a simulated 4 Mbps connection after home loads.

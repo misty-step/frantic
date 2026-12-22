@@ -140,7 +140,7 @@ export function preview(challenge) {
           "</span><strong>" +
           stamp(day, { month: "short", day: "numeric" }) +
           "</strong></div>" +
-          avatar(who.cat, who.look) +
+          avatar(who.cat, who.look, true) +
           "<b>" +
           (big ? "Big board!" : fresh ? "One shot" : done ? "Played" : "In play") +
           "</b></div>" +

@@ -56,7 +56,7 @@ export const colors = [
   "#caa4ff",
   "#ff83cd",
   "#45edac",
-  "#fffdf3",
+  "#fffdf1",
   "#7773ff",
   "#ff8239",
 ];
@@ -93,8 +93,8 @@ const eyes = [
   [112, 79, 28, 0],
   [112, 99, 32, -10],
 ];
-const black = "#111110",
-  white = "#fffef9";
+const black = "#11110f",
+  white = "#fffdf1";
 const path = (d, fill = "none", sw = 4, stroke = black) =>
   `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
 const oval = (x, y, rx, ry, fill, sw = 0, stroke = black) =>

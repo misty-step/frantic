@@ -181,7 +181,7 @@ function renderPage(doc) {
         </a>
         <nav class="legal-foot-links" aria-label="Legal and studio links">
           <a href="/privacy"${doc.slug === "privacy" ? ' aria-current="page"' : ""}>Privacy</a>
-          <a href="/terms"${doc.slug === "terms" ? ' aria-current="page"' : ""}>Terms</a>
+          <a href="/terms"${doc.slug === "terms" ? ' aria-current="page"' : ""}>Terms of Service</a>
           <a href="/releases">Release notes</a>
           <a href="mailto:hello@mistystep.io">hello@mistystep.io</a>
         </nav>

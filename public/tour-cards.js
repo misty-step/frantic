@@ -33,9 +33,9 @@ const parts = [
   "Toms",
 ];
 const tint = (id) => inks[id % inks.length];
-export const portrait = (id) =>
-  `<span class="cat-print" style="--stock:${tint(id)}">${bandAvatar(id)}</span>`;
-const cat = bandAvatar;
+export const portrait = (id, large) =>
+  `<span class="cat-print" style="--stock:${tint(id)}">${bandAvatar(id, large)}</span>`;
+const cat = (id) => bandAvatar(id, true);
 const badges = (...values) =>
   `<div class="backline">${values.map((v) => `<b>${v}</b>`).join("")}</div>`;
 const sample = (word, bright) =>

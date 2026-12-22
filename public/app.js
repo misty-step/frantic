@@ -702,7 +702,7 @@ if (code && /^[A-Z0-9]{4}$/.test(code)) {
   const stored = get("seat." + code);
   if (stored) {
     main.innerHTML =
-      '<section class="count">' + avatar(12) + "<p>Returning to " + code + "…</p></section>";
+      '<section class="count">' + avatar(12, null, true) + "<p>Returning to " + code + "…</p></section>";
     enter("sync", "", code, stored).catch((err) => {
       main.innerHTML = home();
       entry("join", code);

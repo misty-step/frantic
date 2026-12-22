@@ -3,19 +3,19 @@
 /* Frame width & height are unified on .player-sheet in daily.css for zero-jump My games ↔ Settings switching. */
 
 .mb-press {
-  --ps-rule: light-dark(#11110f24, #fffef926);
-  --ps-rule-strong: light-dark(#11110f, #fffef959);
+  --ps-rule: light-dark(#11110f24, #fffdf126);
+  --ps-rule-strong: light-dark(#11110f, #fffdf159);
   --ps-alt: light-dark(#f4f1e6, #1c1b20);
   --ps-hover: light-dark(#ebe7d8, #302f36);
   --ps-banner: light-dark(#11110f, #141319);
-  --ps-track: light-dark(#11110f16, #fffef91a);
-  --ps-fill: light-dark(#4541df, #d0fb37);
+  --ps-track: light-dark(#11110f16, #fffdf11a);
+  --ps-fill: light-dark(#5242e8, #d0fb37);
   --ps-fill-hi: light-dark(#176138, #d0fb37);
   --ps-fill-mid: light-dark(#b06b00, #ffd859);
   --ps-fill-low: light-dark(#b32712, #ff8f7a);
   --ps-seg-0: light-dark(#6b6961, #8f8d88);
   --ps-seg-1: light-dark(#1f7d65, #68eac2);
-  --ps-seg-2: light-dark(#4541df, #a69cff);
+  --ps-seg-2: light-dark(#5242e8, #a69cff);
   --ps-seg-3: light-dark(#c84c12, #ff9a55);
   --ps-seg-4: light-dark(#11110f, #d0fb37);
 
@@ -121,8 +121,8 @@
   padding: 6px 12px;
   gap: 6px;
   border-radius: 5px;
-  border: 1px solid #fffef952;
-  background: #fffef918;
+  border: 1px solid #fffdf152;
+  background: #fffdf118;
   color: var(--cream);
   font: 600 12px/1 var(--mb-mono);
   white-space: nowrap;
@@ -136,7 +136,7 @@
 
 @media (hover: hover) {
   .mb-stamp-share:hover {
-    background: #fffef92e;
+    background: #fffdf12e;
   }
   .mb-stamp-share.is-copied:hover {
     background: var(--lime);
@@ -302,7 +302,7 @@
   gap: 4px;
   padding: 12px 14px;
   flex: 1 1 130px;
-  box-shadow: 1px 1px 0 #fffef922;
+  box-shadow: 1px 1px 0 #fffdf122;
 }
 
 .mb-kpi-accent {
@@ -534,7 +534,7 @@
   padding: 8px 10px;
   border-radius: 6px;
   background: #11110f52;
-  border: 1px solid #fffef92e;
+  border: 1px solid #fffdf12e;
 }
 
 .mb-stamp-band-label {

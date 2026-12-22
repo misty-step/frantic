@@ -6,7 +6,7 @@ import { copy } from "./scorecard.js";
 import { cue } from "./feel.js";
 
 const identity = (who) =>
-  `${avatar(who.cat, who.look)}<div><strong>${esc(who.name)}</strong><small>@${esc(who.handle)}</small></div>`;
+  `${avatar(who.cat, who.look, true)}<div><strong>${esc(who.name)}</strong><small>@${esc(who.handle)}</small></div>`;
 
 export function showCode({ who, link }) {
   const url = location.origin + "/i/" + link;

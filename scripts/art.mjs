@@ -1,8 +1,14 @@
 // Render the photocopied share card and generate the clean Copycat mark, icons, and favicons.
 import { chromium } from "playwright";
+import sharp from "sharp";
 import { generateMarks } from "./mark.mjs";
 
 await generateMarks();
+// resvg consumes PNG, so the share posters need their own copy of the torn wordmark.
+await sharp("public/wordmark.webp")
+  .resize({ width: 580, withoutEnlargement: true })
+  .png({ palette: true, colours: 128, dither: 0.2 })
+  .toFile("public/tickets/wordmark.png");
 
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
 try {
