@@ -85,7 +85,8 @@ function celebrate(r, w) {
   reward.className = "float" + (impact.tier >= 2 ? " big" : "");
   reward.textContent = impact.callout ? `+${w.points} · ${impact.callout}` : "+" + w.points;
   reward.style.left = last.left + last.width / 2 + "px";
-  reward.style.top = last.top + "px";
+  // It rises 55px; start low enough that it never covers the line above the board.
+  reward.style.top = Math.max(last.top, board.getBoundingClientRect().top + 60) + "px";
   document.body.append(reward);
   reward.animate(
     [
