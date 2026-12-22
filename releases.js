@@ -2,6 +2,22 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "sharper-punk-cats",
+    date: "2026-12-22",
+    title: "Every cat, redrawn sharp",
+    summary:
+      "All 24 player cats and 12 Tour bandmates are redrawn in the same bold photocopied ink as the cat on the homepage. Your cat keeps its face, its pose and anything you dressed it in.",
+    source: "d7b62c3798b654c5dd93343152778862414b0f49",
+    version: "v1.11.0",
+    play: { href: "/", label: "Play Frantic" },
+    notes: [
+      [
+        "Sharp at every size",
+        "Cats stay crisp from the player list to Tour cards and shared score posters.",
+      ],
+    ],
+  },
+  {
     slug: "type-to-spell-and-clear-results",
     date: "2026-12-22",
     title: "Type your words, and see what you missed",

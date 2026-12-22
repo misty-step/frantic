@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.11.0 — 2026-12-22
+
+- Redraw all 24 player cats and 12 Tour bandmates to match the homepage cat, from 800px masters. Large views load the master over the shared strip; small ones keep one request per cast.
+- Record the cat, ink, texture and palette in `IDENTITY.md` and `DESIGN.md`, and use those exact paper and violet values across the app and share posters.
+- Add `scripts/cat-cutout.mjs`, fold `tour-cats.mjs` and `tickets.mjs` into `scripts/cats.mjs`, and spell out Terms of Service in every footer.
+- Refresh the vendored Parlor pin to latest `master`.
+
 ## v1.10.2 — 2026-12-22
 
 - Give the lobby’s Invite and Copy link buttons the full card on phones, so neither word breaks.
