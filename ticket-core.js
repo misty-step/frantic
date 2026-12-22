@@ -63,7 +63,7 @@ export function dailySvg(card, { catUri, logoUri, markUri } = {}) {
     <polygon points="${burst}" fill="${paper}"/>
     ${
       card.look
-        ? `<g transform="translate(17 139) scale(2.25)" stroke-linecap="round" stroke-linejoin="round">${sticker(card.cat, card.look, `<image width="200" height="200" xlink:href="${catUri}"/>`)}</g>`
+        ? `<g transform="translate(12 134) scale(2.3)" stroke-linecap="round" stroke-linejoin="round">${sticker(card.cat, card.look, `<image width="200" height="200" xlink:href="${catUri}"/>`)}</g>`
         : `<image x="20" y="158" width="460" height="460" xlink:href="${catUri}"/>`
     }
     ${

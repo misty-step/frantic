@@ -8,6 +8,8 @@ import { MAX_SEATS } from "../public/capacity.js";
 import { BAND_COUNT } from "../public/avatars.js";
 
 const CELL = 192;
+// The size ticket-core.js draws a Daily cat, so a poster never resamples the ink.
+const POSTER = 460;
 // Echo Cat is the headphones portrait from the main cast.
 await copyFile("public/cats/8.webp", "public/tour-cats/0.webp");
 
@@ -39,7 +41,8 @@ for (const [folder, prefix, ticket, count] of [
   await Promise.all(
     masters.map((file, i) =>
       sharp(file)
-        .resize(512)
+        .resize(POSTER)
+        .sharpen({ sigma: 0.8, m1: 1.5, m2: 3 })
         .png({ palette: true, colours: 128, dither: 0.2 })
         .toFile(`public/tickets/${ticket}${i}.png`),
     ),
