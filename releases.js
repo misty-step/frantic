@@ -2,6 +2,26 @@
 // Newest first. Omit film for a text-only release.
 export const releases = [
   {
+    slug: "type-to-spell-and-clear-results",
+    date: "2026-12-22",
+    title: "Type your words, and see what you missed",
+    summary:
+      "On a keyboard you can now type letters to spell. On phones the Finish round button stays put, and results show your five best missed words first.",
+    source: "947a5e98cb433af4f383e5b75f0f26f2a2e39076",
+    version: "v1.10.0",
+    play: { href: "/", label: "Play Frantic" },
+    notes: [
+      [
+        "Type to spell",
+        "Type the letters on the board and press Enter. Backspace takes back a letter and Escape clears.",
+      ],
+      [
+        "Clearer results",
+        "See how many of the board’s words you found. The five best misses come first; open the rest if you want them.",
+      ],
+    ],
+  },
+  {
     slug: "sign-in-and-sync",
     date: "2026-12-21",
     title: "Your streak on your phone and your computer",
