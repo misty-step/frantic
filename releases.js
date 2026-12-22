@@ -8,7 +8,7 @@ export const releases = [
     summary:
       "All 24 player cats and 12 Tour bandmates are redrawn in the same bold photocopied ink as the cat on the homepage. Your cat keeps its face, its pose and anything you dressed it in.",
     source: "d7b62c3798b654c5dd93343152778862414b0f49",
-    version: "v1.11.0",
+    version: "v0.11.0",
     play: { href: "/", label: "Play Frantic" },
     notes: [
       [
@@ -427,7 +427,7 @@ function article(r, detail) {
   const play = r.play ?? { href: "/?daily=1", label: "Play Daily" };
   return `<article data-release="${r.slug}" class="entry${detail ? " detail" : ""}${r.film ? "" : " text-only"}">
  <div class="byline"><time datetime="${r.date}">${stamp}</time>
- <a class="source" href="${source(r)}" target="_blank" rel="noopener noreferrer">${r.version || "Source"} ↗</a></div>
+ <a class="source" href="${source(r)}" target="_blank" rel="noopener noreferrer">Source ↗</a></div>
  ${detail ? `<h1>${title}</h1>` : `<h2><a href="${path(r)}">${title}</a></h2>`}
  ${poster(r)}
  <div class="copy"><p>${esc(r.summary)}</p><ul>${r.notes

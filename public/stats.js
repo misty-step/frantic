@@ -914,9 +914,9 @@ export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
     const statsLine = [
       shareQty(daily.played, "puzzle"),
       daily.currentStreak > 0
-        ? `${daily.currentStreak}d streak`
+        ? `${daily.currentStreak}-day streak`
         : daily.bestStreak > 0
-          ? `${daily.bestStreak}d best streak`
+          ? `Best streak ${shareQty(daily.bestStreak, "day")}`
           : "",
       `Best ${shareQty(daily.bestScore, "pt")}`,
       `Avg ${shareQty(daily.avgScore, "pt")}`,
@@ -979,7 +979,7 @@ export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
       ? `Tour: ${tour.completed ? `${fmtShareNum(tour.completed)} ${tour.completed === 1 ? "clear" : "clears"}` : tour.farthestCityName}`
       : "",
     daily.played
-      ? `Daily: ${daily.currentStreak > 0 ? `${daily.currentStreak}d streak` : `Best ${fmtShareNum(daily.bestScore)}`}`
+      ? `Daily: ${daily.currentStreak > 0 ? `${daily.currentStreak}-day streak` : `Best ${fmtShareNum(daily.bestScore)}`}`
       : "",
     party.played ? `Multi: ${party.wins}W–${party.losses}L` : "",
     solo.played && !party.played ? `Solo: Best ${fmtShareNum(solo.bestScore)}` : "",

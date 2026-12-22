@@ -612,7 +612,7 @@ function renderDaily(dashboard) {
     <div class="mb-kpi">
       <span class="mb-kpi-label">Puzzles</span>
       <strong class="mb-kpi-val">${fmtNum(daily.played)}</strong>
-      <small class="mb-kpi-sub">${daily.currentStreak}d cur · ${daily.bestStreak}d best</small>
+      <small class="mb-kpi-sub">${daily.currentStreak}-day streak · best ${daily.bestStreak}</small>
     </div>
     ${
       possible
