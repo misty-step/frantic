@@ -826,7 +826,7 @@ test("formatMoneyballShare builds crisp, spoiler-free share summaries across eve
   assert.match(recShare.text, /Best gig: 3,840 pts/);
 
   const dailyShare = formatMoneyballShare("daily", dash, who);
-  assert.match(dailyShare.text, /4d streak/);
+  assert.match(dailyShare.text, /4-day streak/);
   assert.match(dailyShare.text, /\?daily=1/);
 
   const partyShare = formatMoneyballShare("party", dash, who);
