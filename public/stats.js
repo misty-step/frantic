@@ -871,16 +871,16 @@ export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
   if (opts.recordOnly && tab === "tour" && tour.played) {
     const lines = [`Frantic Tour Record${headerTag}`];
     if (tour.bestWord?.word) {
-      lines.push(`Record word: ${tour.bestWord.word} (${fmtShareNum(tour.bestWord.points)} pts)`);
+      lines.push(`Record word: ${tour.bestWord.word} (${shareQty(tour.bestWord.points, "pt")})`);
     }
     if (tour.bestGig?.score) {
       lines.push(
-        `Best gig: ${fmtShareNum(tour.bestGig.score)} pts (${tour.bestGig.cityName} · ${tour.bestGig.gigName})`,
+        `Best gig: ${shareQty(tour.bestGig.score, "pt")} (${tour.bestGig.cityName} · ${tour.bestGig.gigName})`,
       );
     }
     if (tour.bestTotal) {
       lines.push(
-        `Top tour: ${fmtShareNum(tour.bestTotal)} pts · ${fmtShareNum(tour.completed)}/${fmtShareNum(tour.played)} Brooklyn clears`,
+        `Top tour: ${shareQty(tour.bestTotal, "pt")} · ${fmtShareNum(tour.completed)}/${fmtShareNum(tour.played)} Brooklyn clears`,
       );
     }
     lines.push(origin);
@@ -899,9 +899,9 @@ export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
       .join(" · ");
     const records = [
       tour.bestWord?.word
-        ? `Best word: ${tour.bestWord.word} (${fmtShareNum(tour.bestWord.points)} pts)`
+        ? `Best word: ${tour.bestWord.word} (${shareQty(tour.bestWord.points, "pt")})`
         : "",
-      tour.bestGig?.score ? `Best gig: ${fmtShareNum(tour.bestGig.score)} pts` : "",
+      tour.bestGig?.score ? `Best gig: ${shareQty(tour.bestGig.score, "pt")}` : "",
       !tour.bestWord?.word && tour.longestWord?.word ? `Longest: ${tour.longestWord.word}` : "",
     ]
       .filter(Boolean)
@@ -918,8 +918,8 @@ export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
         : daily.bestStreak > 0
           ? `${daily.bestStreak}d best streak`
           : "",
-      `Best ${fmtShareNum(daily.bestScore)} pts`,
-      `Avg ${daily.avgScore} pts`,
+      `Best ${shareQty(daily.bestScore, "pt")}`,
+      `Avg ${shareQty(daily.avgScore, "pt")}`,
       daily.longestWord?.word ? `Longest: ${daily.longestWord.word}` : "",
     ]
       .filter(Boolean)
@@ -937,7 +937,7 @@ export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
       shareQty(party.played, "match"),
       `${party.wins}W–${party.losses}L${party.draws ? `–${party.draws}D` : ""}`,
       party.winRate !== null ? `${party.winRate}% win` : "",
-      `Best ${fmtShareNum(party.bestMatchTotal)} pts`,
+      `Best ${shareQty(party.bestMatchTotal, "pt")}`,
       party.longestWord?.word ? `Longest: ${party.longestWord.word}` : "",
     ]
       .filter(Boolean)
@@ -952,8 +952,8 @@ export function formatMoneyballShare(tab, dashboard, who = null, opts = {}) {
   if (tab === "solo" && solo.played) {
     const statsLine = [
       shareQty(solo.played, "round"),
-      `Best ${fmtShareNum(solo.bestScore)} pts`,
-      `Avg ${solo.avgScore} pts`,
+      `Best ${shareQty(solo.bestScore, "pt")}`,
+      `Avg ${shareQty(solo.avgScore, "pt")}`,
       solo.hasDiscovery ? `${solo.avgDiscovery}% discovery` : "",
       solo.longestWord?.word ? `Longest: ${solo.longestWord.word}` : "",
     ]

@@ -113,7 +113,7 @@ export function resumeStrip(activeDaily = [], activeTour = null) {
       btn(
         "tour-resume",
         icon("bolt", 17) +
-          `<span>Resume Tour · ${esc(activeTour.cityName)} (${esc(activeTour.gigName)}) · ${fmtNum(activeTour.total)} pts</span>` +
+          `<span>Resume Tour · ${esc(activeTour.cityName)} (${esc(activeTour.gigName)}) · ${qty(activeTour.total, "pt")}</span>` +
           icon("arrow", 16),
         "mb-resume-pill mb-resume-tour",
       ),
@@ -172,7 +172,7 @@ export function matchRow(g) {
     .filter(Boolean)
     .join(" · ");
   const title = `<span class="mb-row-main"><strong>${modeTitle} ${outcomeBadge(g)}</strong><small>${esc(subMeta)}</small></span>`;
-  const score = `<span class="mb-row-score"><b>${fmtNum(g.points)} pts</b><small>${qty(g.count, "word")}</small></span>`;
+  const score = `<span class="mb-row-score"><b>${qty(g.points, "pt")}</b><small>${qty(g.count, "word")}</small></span>`;
 
   if (daily) {
     return btn(
@@ -194,7 +194,7 @@ export function matchRow(g) {
       .filter(Boolean)
       .join(" · ");
     const wordNote = g.bestWord
-      ? `Best word <b>${esc(g.bestWord)}</b> · ${fmtNum(g.bestPoints)} pts`
+      ? `Best word <b>${esc(g.bestWord)}</b> · ${qty(g.bestPoints, "pt")}`
       : "No best word recorded";
     const longNote =
       g.longestWord && g.longestWord !== g.bestWord
@@ -219,12 +219,12 @@ export function matchRow(g) {
     : qty(g.longest, "letter");
   const roundBreakdown =
     g.kind === "party" && g.roundPoints?.length > 1
-      ? `<small>Rounds · ${g.roundPoints.map((rp) => `Rd ${rp.round}: ${fmtNum(rp.points)} pts`).join(" · ")}</small>`
+      ? `<small>Rounds · ${g.roundPoints.map((rp) => `Rd ${rp.round}: ${qty(rp.points, "pt")}`).join(" · ")}</small>`
       : "";
   return `<details class="past-game mb-past"><summary class="game-row mb-row mb-row-${g.kind}">${icon(g.kind === "party" ? "group" : "solo", 19)}${title}${score}${icon("chevron", 16)}</summary>
     <div class="mb-past-body">
       <small>${esc(settings)}${esc(discovery)}</small>
-      <small>Longest word · ${longestText}${g.kind === "party" ? ` · Match total · ${fmtNum(g.total)} pts` : ""}</small>
+      <small>Longest word · ${longestText}${g.kind === "party" ? ` · Match total · ${qty(g.total, "pt")}` : ""}</small>
       ${roundBreakdown}
       ${highlights}
     </div></details>`;

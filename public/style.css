@@ -1892,9 +1892,12 @@ li strong {
   .playing main {
     padding-bottom: 8px;
   }
+  /* One swipeable row. A scrollbar would cover the words it scrolls. */
   #list {
     height: 30px;
     flex-wrap: nowrap;
+    overflow: auto hidden;
+    scrollbar-width: none;
   }
   #list .find {
     flex: none;
