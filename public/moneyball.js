@@ -290,8 +290,9 @@ function renderOverview(dashboard) {
         ? `${overview.tourStreak} tour streak`
         : "";
 
-  // A first visit with nothing played is just the invitation below.
-  if (!overview.totalGames) return historySection(history, "overview", "Your games");
+  // Nothing played is just the invitation below, and a single game's own row
+  // already says everything a summary of it would.
+  if (overview.totalGames < 2) return historySection(history, "overview", "Your games");
 
   const banner = `<section class="mb-banner mb-banner-overview" aria-label="Career summary">
     <div class="mb-kpi">

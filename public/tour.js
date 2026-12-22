@@ -1025,6 +1025,7 @@ function wire() {
       n = path.length;
       marks(path);
       controls(path);
+      if (!missed) $(".console").classList.remove("missed");
       if (!n) {
         if (!missed) prompt();
         return;
@@ -1045,6 +1046,19 @@ function wire() {
             : s.words.includes(raw)
               ? "Already played"
               : "",
+      );
+    },
+    onMiss(text, rejected) {
+      if (sequence) stopShow();
+      cue("miss");
+      missed = !!rejected;
+      const box = $(".console");
+      box.classList.add("missed");
+      status(text, "Not on the board" + (rejected ? "<small>No turn lost</small>" : ""));
+      pop(
+        box,
+        [-5, 5, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        180,
       );
     },
     onSubmit(path) {

@@ -46,7 +46,7 @@ export function stopPlay() {
 }
 function say(text, kind, word = "") {
   const el = $("#phrase");
-  if (!el || path.length) return;
+  if (!el || path.length || el.classList.contains("missed")) return;
   clearTimeout(sayTimer);
   el.innerHTML = (word ? "<b>" + esc(word) + "</b> " : "") + esc(text);
   el.className = kind;
@@ -167,11 +167,13 @@ export function play(r, now, submit) {
         '</i></div><div class="status"><div id="phrase" aria-live="polite"></div></div>' +
         '<div class="tray">' +
         tileGrid(r.board, true, r.gold) +
-        '</div><div id="perks"></div>' +
+        '</div><div id="perks"' +
+        (r.settings.bounty || r.settings.golden || r.settings.quake ? "" : " hidden") +
+        "></div>" +
         '<div class="tools"><div class="empty" id="hint"></div>' +
         ib("rotate", "rotate", "Rotate board") +
         "</div>" +
-        '<div id="list"></div><div id="field"></div><div id="finish"></div></section>';
+        '<div class="finds"><div id="list"></div></div><div id="field"></div><div id="finish"></div></section>';
       if (shaking) {
         say("Board quake!", "bad");
         if (!reduce.matches)
@@ -197,7 +199,10 @@ export function play(r, now, submit) {
           cue(next.length > prev.length ? "tile" : "back", path.length - 1);
           if (next.length > prev.length)
             pop(grid.querySelector('[data-i="' + path.at(-1) + '"] span'), 1.25);
-        } else if ($("#phrase").classList.contains("drawing")) $("#phrase").textContent = "";
+        } else if ($("#phrase").matches(".drawing, .missed")) {
+          $("#phrase").className = "";
+          $("#phrase").textContent = "";
+        }
         trace(grid, path, fog);
       }
       trace(grid, [], fog);
@@ -213,6 +218,26 @@ export function play(r, now, submit) {
             ),
           onChange: change,
           onCancel: () => cue("back"),
+          onMiss: (text, rejected) => {
+            const el = $("#phrase");
+            clearTimeout(sayTimer);
+            el.className = "";
+            cue("miss");
+            if (rejected) {
+              comboCount = 0;
+              lastHitAt = 0;
+              path = [];
+              say("Not on the board", "bad", text);
+              return;
+            }
+            el.className = "bad missed";
+            el.innerHTML = "<b>" + esc(text) + "</b> Not on the board";
+            if (!reduce.matches)
+              el.animate(
+                [{ translate: "-5px 0" }, { translate: "4px 0" }, { translate: "0 0" }],
+                180,
+              );
+          },
           onSubmit: async (p) => {
             path = [];
             const word = wordOf(r.board, p);
@@ -288,6 +313,7 @@ export function play(r, now, submit) {
       handler?.destroy();
       handler = null;
       path = [];
+      $("#phrase").className = "";
       say("Time’s up!", "bad");
     }
     lastTime = n;

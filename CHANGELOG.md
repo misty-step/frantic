@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.10.1 — 2026-12-22
+
+- Keep every standings total whole, with the word count under each name so names wrap between words.
+- Name every player in a tied highlight, or leave it out past three, and write “1 word per minute” in the singular.
+- Show “Not on the board” when a typed letter has no path, and never submit the shorter word on Enter.
+- Put 8px between Clear/Submit and the finds, give the finds the spare screen height, and fit Finish round on 320×568 and 1280×720.
+- Skip the summary box in My games for a single game and make the volume slider 44px tall.
+- Refresh the vendored Manaburn and Parlor pins to latest `master`.
+
 ## v1.10.0 — 2026-12-22
 
 - Type board letters to spell on a keyboard, including in Tour; Enter, Backspace, Escape, arrows and Space work as before.

@@ -24,6 +24,7 @@ export function wireBoard(
     onChange,
     onSubmit,
     onCancel,
+    onMiss,
     letters,
     hidden = () => false,
   },
@@ -37,7 +38,8 @@ export function wireBoard(
   const off = [];
   let stroke = null,
     destroyed = false,
-    typed = null; // { key, text }: what the keyboard has spelled along this path
+    typed = null, // { key, text }: what the keyboard has spelled along this path
+    lost = ""; // letters typed since one that the path could not take
 
   function listen(target, event, fn) {
     target.addEventListener(event, fn, { passive: false });
@@ -53,6 +55,7 @@ export function wireBoard(
 
   function visit(i) {
     if (destroyed || !tiles[i] || tiles[i].disabled) return false;
+    forget();
     if (path.length && !adjacent(path.at(-1), i)) return false;
     if (path.at(-2) === i) path.pop();
     else if (path.includes(i)) return false;
@@ -68,22 +71,45 @@ export function wireBoard(
     if (el.hasPointerCapture?.(id)) el.releasePointerCapture(id);
   }
 
+  // A tap or stroke takes over from the keyboard, dropping any stray letters.
+  function forget() {
+    if (!lost) return;
+    lost = "";
+    onChange([...path]);
+  }
+
   function reset() {
     release();
     typed = null;
-    if (destroyed || !path.length) return;
+    const stray = lost;
+    lost = "";
+    if (destroyed || (!path.length && !stray)) return;
     path.length = 0;
     onChange([]);
   }
 
   function cancel() {
-    if (destroyed || (!stroke && !path.length)) return;
+    if (destroyed || (!stroke && !path.length && !lost)) return;
     reset();
     onCancel?.();
   }
 
+  // The letters on screen, including any the board could not take.
+  function written() {
+    const faces = letters();
+    const spelled = path.map((i) => faces[i]).join("");
+    return typed?.key === path.join() ? typed.text : spelled;
+  }
+
   function submit() {
     release();
+    if (!destroyed && lost) {
+      // Never send a shorter word than the one that was typed.
+      const text = written() + lost;
+      reset();
+      onMiss?.(text, true);
+      return true;
+    }
     if (destroyed || !path.length) return false;
     typed = null;
     const word = path.splice(0);
@@ -94,6 +120,12 @@ export function wireBoard(
 
   function back() {
     release();
+    if (!destroyed && lost) {
+      lost = lost.slice(0, -1);
+      if (lost) onMiss?.(written() + lost);
+      else onChange([...path]);
+      return true;
+    }
     typed = null;
     if (destroyed || !path.length) return false;
     path.pop();
@@ -125,12 +157,19 @@ export function wireBoard(
   }
 
   function type(letter) {
+    if (lost) {
+      if (lost.length < 12) lost += letter;
+      return false;
+    }
     const faces = letters();
     const spelled = path.map((i) => faces[i]).join("");
-    const text = (typed?.key === path.join() ? typed.text : spelled) + letter;
+    const text = written() + letter;
     const partial = !spelled.includes("*") && spelled.startsWith(text);
     const next = partial ? [...path] : spell(text);
-    if (!next) return false;
+    if (!next) {
+      lost = letter;
+      return false;
+    }
     path.splice(0, path.length, ...next);
     typed = { key: path.join(), text };
     onChange([...path]);
@@ -146,14 +185,16 @@ export function wireBoard(
     if (/^[a-z]$/i.test(e.key)) {
       if (e.repeat) return;
       if (type(e.key.toUpperCase())) focusTile(tiles[path.at(-1)], true);
-      else
+      else {
+        onMiss?.(written() + lost);
         el.parentElement.animate?.(
           matchMedia("(prefers-reduced-motion: reduce)").matches
             ? []
             : [{ translate: "-4px 0" }, { translate: "4px 0" }, { translate: "0 0" }],
           140,
         );
-    } else if (!path.length) return;
+      }
+    } else if (!path.length && !lost) return;
     else if (e.key === "Backspace") back();
     else if (e.key === "Escape") cancel();
     else if (e.key === "Enter" && e.target === document.body) submit();
@@ -252,7 +293,7 @@ export function wireBoard(
         if (!e.repeat) tap(i);
         break;
       case "Enter":
-        if (!e.repeat) path.length ? submit() : visit(i);
+        if (!e.repeat) path.length || lost ? submit() : visit(i);
         break;
       case "Backspace":
         back();

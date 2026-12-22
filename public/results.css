@@ -199,14 +199,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* The list scrolls, so it clips: keep slanted and tilted totals off its edge. */
 .results .scores li {
   gap: 8px;
   border-bottom: 0;
+  padding-inline: 7px;
 }
 .scores .leader {
   background: var(--lime);
   color: var(--night);
-  padding-inline: 7px;
+}
+/* The word count sits under the name, leaving a phone's width to the name. */
+.scores .who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.scores .who > * {
+  display: block;
+}
+.score-title h1.long {
+  font-size: clamp(30px, 8.4vw, 44px);
 }
 .scores .leader small,
 .scores .leader > span {
@@ -257,16 +270,19 @@
   gap: 6px;
   margin: 24px 0 10px;
 }
+/* One column beside the seal, so long and tied names have room to wrap. */
 #awards > div.award:not(.label) {
-  grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 2px 10px;
   align-items: center;
 }
 #awards .seal {
-  grid-row: span 2;
+  grid-row: span 3;
 }
-#awards .award small {
-  grid-column: 2 / -1;
+#awards .award > :not(.seal) {
+  grid-column: 2;
+  text-align: left;
+  overflow-wrap: break-word;
 }
 #awards .award b {
   font: 23px/1 var(--display);

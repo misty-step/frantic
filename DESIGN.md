@@ -35,7 +35,7 @@ Give release notes the feel of a Frantic gig poster. Lead with the change a play
 
 ## Input, stability and honest results
 
-Type the letters on a keyboard, swipe or tap. Controls keep their place through a round: Clear, Submit and the list of finds sit in fixed rows, so Finish round never moves. Results say how many of the board’s words were found, show the five best misses, and fold the rest away. Highlights name the fact (Longest word, Rarest word) without hype. My games shows only what has something in it: tabs for modes you’ve played, filters from six games.
+Type the letters on a keyboard, swipe or tap. A typed letter the board can’t take stays beside the word with “Not on the board”, and Enter never sends the shorter word. Controls keep their place through a round: Clear, Submit and the list of finds sit in rows sized by the screen, not by the finds, so Finish round never moves. Results say how many of the board’s words were found, show the five best misses, and fold the rest away. Highlights name the fact (Longest word, Rarest word) without hype. A tie names everyone who tied, or past three players the award is left out. My games shows only what has something in it: tabs for modes you’ve played, filters from six games.
 
 ## Tour
 

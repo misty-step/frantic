@@ -99,51 +99,73 @@ export function highlights(r) {
       word: duplicate,
     });
   }
-  const prize = best(unique, (w) => w.word.length);
-  if (prize)
+  // A tied award names everyone who tied, or isn't given. Three names fit a card.
+  const tied = (values, weight) => {
+    const top = Math.max(...values.map(weight));
+    return values.filter((v) => weight(v) === top);
+  };
+  // One word per tied player, preferring one not already printed above.
+  const share = (words, shown = []) => {
+    const bySeat = new Map();
+    for (const w of words)
+      if (!bySeat.has(w.seat) || shown.includes(bySeat.get(w.seat).word)) bySeat.set(w.seat, w);
+    return [...bySeat.values()];
+  };
+  const list = (values) => values.join(" + ");
+  const wordAward = (title, kind, group, note) =>
     entries.push({
-      title: "Longest word",
-      kind: "galaxy",
-      seats: [prize.seat],
-      text: prize.word,
-      sub: p(prize) + " · " + prize.word.length + " letters",
-      word: prize,
+      title,
+      kind,
+      seats: group.map((w) => w.seat),
+      text: list(group.map((w) => w.word)),
+      sub: list(group.map(p)) + " · " + note,
+      word: group[0],
+    });
+  const longest = unique.length ? share(tied(unique, (w) => w.word.length)) : [];
+  if (longest.length && longest.length <= 3)
+    wordAward(
+      "Longest word",
+      "galaxy",
+      longest,
+      longest[0].word.length + " letters" + (longest.length > 1 ? " each" : ""),
+    );
+  const playerAward = (title, kind, group, note) =>
+    entries.push({
+      title,
+      kind,
+      seats: group.map((m) => m.seat),
+      text: list(group.map((m) => m.name)),
+      sub: note + (group.length > 1 ? " each" : ""),
     });
   const collisions = (m) => finds.filter((w) => w.seat === m.seat && w.clash).length;
   if (duplicates.length) {
-    const a = best(players, collisions);
-    entries.push({
-      title: "Most clashes",
-      kind: "hive",
-      seats: [a.seat],
-      text: a.name,
-      sub: collisions(a) + " shared word" + (collisions(a) > 1 ? "s" : ""),
-    });
+    const group = tied(players, collisions);
+    const n = collisions(group[0]);
+    if (group.length <= 3)
+      playerAward("Most clashes", "hive", group, n + " shared word" + (n === 1 ? "" : "s"));
   }
-  const rare = best(
-    unique.filter((w) => w !== prize),
-    (w) => rarity(w.word),
-  );
-  if (rare && rare !== prize && rarity(rare.word) > 50)
-    entries.push({
-      title: "Rarest word",
-      kind: "goblin",
-      seats: [rare.seat],
-      text: rare.word,
-      sub: p(rare) + " · Nobody else found it",
-      word: rare,
-    });
-  const speed = best(players, (m) => m.count);
-  if (speed?.count && players.length > 1)
-    entries.push({
-      title: "Most words",
-      kind: "speed",
-      seats: [speed.seat],
-      text: speed.name,
-      sub:
-        ((speed.count * 60) / r.settings.seconds).toFixed(1).replace(/\.0$/, "") +
-        " words per minute",
-    });
+  const rarest = unique.length ? tied(unique, (w) => rarity(w.word)) : [];
+  const shown = longest.map((w) => w.word);
+  if (rarest.some((w) => !shown.includes(w.word)) && rarity(rarest[0].word) > 50) {
+    const group = share(rarest, shown);
+    if (group.length <= 3)
+      wordAward(
+        "Rarest word",
+        "goblin",
+        group,
+        "Nobody else found " + (group.length > 1 ? "them" : "it"),
+      );
+  }
+  const most = players.length > 1 ? tied(players, (m) => m.count) : [];
+  if (most[0]?.count && most.length <= 3) {
+    const rate = Number(((most[0].count * 60) / r.settings.seconds).toFixed(1));
+    playerAward(
+      "Most words",
+      "speed",
+      most,
+      rate + (rate === 1 ? " word" : " words") + " per minute",
+    );
+  }
   return entries;
 }
 let entries = [],
@@ -397,7 +419,9 @@ export function results(r, show) {
           : final
             ? "Final scores"
             : "Standings · Round " + r.round + "/" + r.settings.rounds) +
-        "</div><h1>" +
+        "</div><h1" +
+        (final && winners.length === 1 && winners[0].name.length > 9 ? ' class="long"' : "") +
+        ">" +
         title +
         '</h1><div class="word-tally">' +
         (solo ? "" : "This round · ") +
@@ -413,8 +437,12 @@ export function results(r, show) {
               (winners.includes(p) && !solo && winners.length === 1
                 ? '<li class="leader">'
                 : "<li>") +
-              nameTag(p) +
+              avatar(p.cat ?? p.seat, p.look) +
+              '<div class="who"><strong>' +
+              esc(p.name) +
+              "</strong>" +
               (solo ? "" : "<small>" + p.count + " word" + (p.count === 1 ? "" : "s") + "</small>") +
+              "</div>" +
               (solo ? "" : "<span>+" + p.points + "</span><b>" + p.total + "</b>") +
               "</li>",
           )
