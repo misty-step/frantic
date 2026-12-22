@@ -60,7 +60,8 @@ createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/javascript" });
     return res.end(pointer);
   }
-  const headers = { ...req.headers, "accept-encoding": "identity" };
+  // Address the local Worker by its own name, or Wrangler rewrites Origin.
+  const headers = { ...req.headers, host: "localhost:" + worker, "accept-encoding": "identity" };
   const upstream = request(
     { host: "127.0.0.1", port: worker, path: req.url, method: req.method, headers },
     (answer) => {

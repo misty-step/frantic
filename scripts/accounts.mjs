@@ -23,7 +23,10 @@ async function device(width, scheme) {
     colorScheme: scheme,
     userAgent: agent,
     // Separate devices, separate addresses, so sign-in rate limits don't collide.
-    extraHTTPHeaders: { "cf-connecting-ip": "10.0." + Math.floor(Math.random() * 250) + "." + ++devices },
+    // Only a local Worker accepts a caller-supplied address.
+    ...(origin.startsWith("http://localhost")
+      ? { extraHTTPHeaders: { "cf-connecting-ip": "10.0.0." + ++devices } }
+      : {}),
   });
   const p = await context.newPage();
   p.setDefaultTimeout(8000);
