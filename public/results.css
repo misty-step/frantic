@@ -72,6 +72,9 @@
   font: 500 clamp(14px, 3.8vw, 16px)/1.4 var(--mb-mono);
   text-wrap: balance;
 }
+.word-tally span {
+  white-space: nowrap;
+}
 .word-tally strong {
   color: var(--accent);
 }
@@ -199,7 +202,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* The list scrolls, so it clips: keep slanted and tilted totals off its edge. */
+/* Keep slanted and tilted totals off the card’s edge. */
 .results .scores li {
   gap: 8px;
   border-bottom: 0;

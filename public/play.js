@@ -228,11 +228,11 @@ export function play(r, now, submit) {
               comboCount = 0;
               lastHitAt = 0;
               path = [];
-              say("Not on the board", "bad", text);
+              say("Not on the board.", "bad", text);
               return;
             }
             el.className = "bad missed";
-            el.innerHTML = "<b>" + esc(text) + "</b> Not on the board";
+            el.innerHTML = "<b>" + esc(text) + "</b> Not on the board.";
             if (!reduce.matches)
               el.animate(
                 [{ translate: "-5px 0" }, { translate: "4px 0" }, { translate: "0 0" }],

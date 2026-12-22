@@ -1,5 +1,5 @@
 import { filmResponse, releaseResponse } from "./releases.js";
-import { legalResponse } from "./legal.js";
+import { legalResponse, notFoundResponse } from "./legal.js";
 import { deliver, initReminders, reminder, reminderHealth, schedule } from "./reminders.js";
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
@@ -252,6 +252,9 @@ export default {
           undefined,
           source(request),
         );
+      // People get a page for a dead address; API callers keep their JSON.
+      if (response.status === 404 && !url.pathname.startsWith("/api/"))
+        return notFoundResponse(request);
       return response;
     } catch (e) {
       failure(env, ctx, route, e, undefined, source(request));

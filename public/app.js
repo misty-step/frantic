@@ -358,7 +358,7 @@ async function playWord(path, word) {
   if (r.phase !== "playing") return;
   if (remote()) {
     const player = r.me;
-    if (r.words.some((w) => w.word === word && w.seat === player)) throw new Error("Already found");
+    if (r.words.some((w) => w.word === word && w.seat === player)) throw new Error("Already found.");
     try {
       const room = await command("word", { path, quaked: r.quaked });
       return room?.words.find((w) => w.word === word && w.seat === player);

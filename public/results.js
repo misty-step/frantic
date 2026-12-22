@@ -418,11 +418,11 @@ export function results(r, show) {
         "</div></div></div>" +
         '<div class="daily-summary">' +
         '<div class="daily-tally-row">' +
-        '<div class="word-tally"><strong>' +
+        '<div class="word-tally"><span><strong>' +
         found +
         " of " +
         totalPossible +
-        "</strong> words found</div></div>" +
+        "</strong> words found</span></div></div>" +
         '<div class="daily-tally-bar" aria-hidden="true"><span style="width:' +
         fillPct +
         '%"></span></div>' +
@@ -443,12 +443,12 @@ export function results(r, show) {
         "</div><h1>" +
         title +
         '</h1><div class="word-tally">' +
-        (solo ? "" : "This round · ") +
-        "<strong>" +
+        (solo ? "" : "This\u00a0round\u00a0· ") +
+        "<span><strong>" +
         found +
         " of " +
         (found + missed) +
-        "</strong> words found</div></div></div>" +
+        "</strong> words found</span></div></div></div>" +
         '<ul class="scores">' +
         players
           .map(

@@ -213,3 +213,48 @@ export function legalResponse(request) {
     },
   });
 }
+
+// Any page address that leads nowhere. It borrows the legal pages’ paper.
+export function notFoundResponse(request) {
+  const body = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#d0fb37" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found · Frantic</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-light.png" media="(prefers-color-scheme: light)" data-theme-icon="light" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-dark.png" media="(prefers-color-scheme: dark)" data-theme-icon="dark" />
+    <script src="/manaburn/src/theme-init.js"></script>
+    <link rel="stylesheet" href="/manaburn/src/manaburn.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/legal.css" />
+  </head>
+  <body class="legal-page">
+    <div class="flags" aria-hidden="true"></div>
+    <header class="legal-header">
+      <a href="/" class="legal-mark brand-lockup"><img class="brand-mark" src="/copycat-mark.webp" width="44" height="44" alt="" aria-hidden="true" /><img alt="Frantic" src="/wordmark.webp" width="160" height="58" /></a>
+    </header>
+    <main class="legal-main">
+      <article class="legal-sheet">
+        <h1>Page not found</h1>
+        <p class="legal-lead">There’s nothing at this address. The word race is one tap away.</p>
+        <a class="legal-play" href="/">Go home ${arrow}</a>
+      </article>
+    </main>
+  </body>
+</html>`;
+  return new Response(request.method === "HEAD" ? null : body, {
+    status: 404,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy":
+        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}

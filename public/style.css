@@ -1050,6 +1050,40 @@ th {
 }
 .share .text {
   font-size: 14px;
+  white-space: nowrap;
+}
+/* On a phone the share buttons take the whole card, under the code and QR. */
+@media (max-width: 429.98px) {
+  #lobby .invite {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 0;
+  }
+  #lobby .invite > div:first-child {
+    display: contents;
+  }
+  #lobby .invite .label,
+  #lobby .invite h1 {
+    grid-column: 1;
+    align-self: end;
+  }
+  #lobby .invite h1 {
+    align-self: start;
+  }
+  #lobby .invite .qr {
+    grid-area: 1 / 2 / span 2;
+    width: min(132px, 30vw);
+  }
+  #lobby .share {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 12px;
+  }
+  #lobby .share .text {
+    justify-content: center;
+    min-height: 46px;
+  }
 }
 ul {
   padding: 0;
@@ -1079,8 +1113,7 @@ li strong {
 .count .avatar {
   animation: perk 1s ease-in-out infinite;
 }
-.roster,
-.scores {
+.roster {
   max-height: clamp(176px, 36dvh, 380px);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -1173,6 +1206,9 @@ li strong {
 }
 .stats > div:last-child {
   text-align: right;
+}
+.stats > div:last-child small {
+  margin-left: auto;
 }
 .stats small {
   color: inherit;
@@ -1718,6 +1754,10 @@ li strong {
   }
   .example {
     gap: 10px;
+  }
+  header {
+    gap: 6px;
+    padding-inline: 10px;
   }
   .brand-mark {
     width: 30px;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { legalResponse } from "../legal.js";
+import { legalResponse, notFoundResponse } from "../legal.js";
 
 test("root LICENSE publishes Frantic under the MIT License for Misty Step", () => {
   const text = readFileSync(new URL("../LICENSE", import.meta.url), "utf8");
@@ -40,4 +40,13 @@ test("/privacy and /terms serve plain-English HTML with Tennessee law, contact, 
   const terms = await legalResponse(new Request("https://frantic.mistystep.io/terms")).text();
   assert.match(terms, /Tennessee/);
   assert.match(terms, /MIT License/);
+});
+
+test("a dead address answers with a real 404 page that leads home", async () => {
+  const res = notFoundResponse(new Request("https://frantic.mistystep.io/nope"));
+  assert.equal(res.status, 404);
+  assert.match(res.headers.get("content-type"), /^text\/html/);
+  const html = await res.text();
+  assert.match(html, /theme-init\.js/);
+  assert.match(html, /href="\/">Go home/);
 });
