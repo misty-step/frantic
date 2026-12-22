@@ -218,9 +218,6 @@
 .scores .who > * {
   display: block;
 }
-.score-title h1.long {
-  font-size: clamp(30px, 8.4vw, 44px);
-}
 .scores .leader small,
 .scores .leader > span {
   color: var(--night);

@@ -168,6 +168,26 @@ export function highlights(r) {
   }
   return entries;
 }
+// A name is one word to its owner: shrink its line until it fits instead of
+// splitting it. One still too long at 12px wraps mid-word.
+function fit(root) {
+  const run = () => {
+    for (const e of root.querySelectorAll("h1, h2, .scores strong, .award b, .award small, .spot p")) {
+      e.style.fontSize = "";
+      const width = () => parseFloat(getComputedStyle(e).width);
+      const room = width();
+      // At min-content, with no mid-word breaks, the box is its longest word.
+      e.style.overflowWrap = "normal";
+      e.style.width = "min-content";
+      let size = parseFloat(getComputedStyle(e).fontSize);
+      while (width() > room && size > 12) e.style.fontSize = --size + "px";
+      e.style.overflowWrap = e.style.width = "";
+    }
+  };
+  run();
+  // Measuring can start a font download; measure again with the real letters.
+  document.fonts.ready.then(run);
+}
 let entries = [],
   timer,
   shown,
@@ -244,6 +264,7 @@ function spotlight(r) {
     "</small>" +
     btn("skip", "Skip highlights " + icon("arrow", 16), "text") +
     "</div>";
+  fit(holder);
   pop($(".spot"), 0.67);
   cue(clash ? "clash" : "award");
   timer = setTimeout(
@@ -419,9 +440,7 @@ export function results(r, show) {
           : final
             ? "Final scores"
             : "Standings · Round " + r.round + "/" + r.settings.rounds) +
-        "</div><h1" +
-        (final && winners.length === 1 && winners[0].name.length > 9 ? ' class="long"' : "") +
-        ">" +
+        "</div><h1>" +
         title +
         '</h1><div class="word-tally">' +
         (solo ? "" : "This round · ") +
@@ -504,6 +523,7 @@ export function results(r, show) {
             )
             .join("")
         : "";
+      fit($(".results"));
     }
     if (show && entries.length && !reduce.matches && !solo) {
       elapsed = 0;
