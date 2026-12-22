@@ -252,8 +252,8 @@ function historySection(history, tab, heading = "Recent Match History") {
         <span class="mb-head-meta mb-history-count">0 games</span>
       </div>
       <div class="mb-empty">
-        <strong>Your press sheet is blank</strong>
-        <p>Play a Daily puzzle, take a band on Tour, or warm up Solo to start printing your Moneyball box score.</p>
+        <strong>No games yet</strong>
+        <p>Play a Daily puzzle, start a Tour or practice solo. Your games and scores show up here.</p>
         <div class="mb-empty-actions">
           ${btn("daily", icon("calendar", 17) + "Daily puzzle" + icon("arrow", 16), "btn primary mb-empty-cta")}
           ${btn("tour-start", icon("bolt", 17) + "Start Tour" + icon("arrow", 16), "btn secondary mb-empty-cta")}

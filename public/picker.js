@@ -110,21 +110,27 @@ export function chooseCat(form, lookup) {
     draw(false);
     trigger.focus({ preventScroll: true });
   };
-  // Enter on a refused code keeps the message in view instead of jumping to the name field.
-  code?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && closed?.room === code.value.trim().toUpperCase()) e.preventDefault();
+  // Enter in the code field answers the code first. A refused one keeps its message
+  // in view, without the browser's name prompt covering it.
+  code?.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const room = code.value.trim().toUpperCase();
+    if (!(await refusal(room)) && form.isConnected && code.value.trim().toUpperCase() === room)
+      form.requestSubmit();
   });
+  // Joining reuses the lookup's answer, so a bad code is only sent once.
+  async function refusal(room) {
+    if (pending?.room === room) await pending.request.catch(() => {});
+    await null;
+    return closed?.room === room ? closed.error : null;
+  }
   draw(false);
   refresh();
   return {
     choice: () => ({ cat, automatic }),
     refresh,
-    // Joining reuses the lookup's answer, so a bad code is only sent once.
-    async refusal(room) {
-      if (pending?.room === room) await pending.request.catch(() => {});
-      await null;
-      return closed?.room === room ? closed.error : null;
-    },
+    refusal,
     refuse(room, error) {
       closed = { room, error };
     },
