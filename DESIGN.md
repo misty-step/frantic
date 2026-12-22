@@ -33,6 +33,10 @@ Give each player a pocket-sized invite poster in Friends. Pair their Copy Cat an
 
 Give release notes the feel of a Frantic gig poster. Lead with the change a player can try. Pair each headline and short notes with a still from the film, a clear play button and its duration. Make dates and permanent links easy to scan. Keep the archive in the footer, below the fold. Play in a focused, captioned viewer sized for the device. Never displace the homepage trailer with an update.
 
+## Input, stability and honest results
+
+Type the letters on a keyboard, swipe or tap. Controls keep their place through a round: Clear, Submit and the list of finds sit in fixed rows, so Finish round never moves. Results say how many of the board’s words were found, show the five best misses, and fold the rest away. Highlights name the fact (Longest word, Rarest word) without hype. My games shows only what has something in it: tabs for modes you’ve played, filters from six games.
+
 ## Tour
 
 Make Play solo feel like a choice between two gig flyers. Keep the cover exactly as quick to scan. Give Tour a road atlas, ticket stubs, battered ink, a band of real Copy Cats and an unmistakable encore. Use city, gig, bandmate and Merch Table throughout. Keep the board upright, with crisp pips and borders for special finishes. Name each effect in the bag. Keep the score, target, words, shakes and live path close to your thumb. Let the band take the stage one cat at a time.

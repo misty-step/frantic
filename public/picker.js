@@ -4,6 +4,7 @@ import { cue } from "./feel.js";
 
 const all = Array.from({ length: MAX_SEATS }, (_, i) => i);
 const random = (list) => list[Math.floor(Math.random() * list.length)];
+export const noRoom = "No open room with that code.";
 
 export function chooseCat(form, lookup) {
   const code = form.elements.code;
@@ -17,7 +18,9 @@ export function chooseCat(form, lookup) {
     automatic = true,
     taken = [],
     mine = null,
-    revision = 0;
+    revision = 0,
+    pending = null,
+    closed = null; // { room, error }: a code the server has already refused
   function draw(open) {
     trigger.innerHTML = avatar(cat) + "<span>" + (mine !== null ? "Yours" : "Change") + "</span>";
     trigger.disabled = mine !== null;
@@ -53,10 +56,19 @@ export function chooseCat(form, lookup) {
     const ticket = ++revision;
     const room = code?.value.trim().toUpperCase();
     if (!room || room.length !== 4) return;
+    if (closed?.room === room) {
+      error.textContent = closed.error.message;
+      return;
+    }
     let status;
     try {
-      status = await lookup(room);
-    } catch {
+      const request = lookup(room);
+      pending = { room, request };
+      status = await request;
+    } catch (err) {
+      if (err.message !== noRoom) return;
+      closed = { room, error: err };
+      if (ticket === revision && form.isConnected) error.textContent = err.message;
       return;
     }
     if (ticket !== revision || !form.isConnected || !form.closest("dialog").open) return;
@@ -98,7 +110,23 @@ export function chooseCat(form, lookup) {
     draw(false);
     trigger.focus({ preventScroll: true });
   };
+  // Enter on a refused code keeps the message in view instead of jumping to the name field.
+  code?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && closed?.room === code.value.trim().toUpperCase()) e.preventDefault();
+  });
   draw(false);
   refresh();
-  return { choice: () => ({ cat, automatic }), refresh };
+  return {
+    choice: () => ({ cat, automatic }),
+    refresh,
+    // Joining reuses the lookup's answer, so a bad code is only sent once.
+    async refusal(room) {
+      if (pending?.room === room) await pending.request.catch(() => {});
+      await null;
+      return closed?.room === room ? closed.error : null;
+    },
+    refuse(room, error) {
+      closed = { room, error };
+    },
+  };
 }

@@ -18,15 +18,26 @@ function crossed(centers, from, to) {
   return hits.sort((a, b) => a.t - b.t);
 }
 
-export function wireBoard(el, { onChange, onSubmit, onCancel }) {
+export function wireBoard(
+  el,
+  {
+    onChange,
+    onSubmit,
+    onCancel,
+    letters,
+    hidden = () => false,
+  },
+) {
   const tiles = [...el.querySelectorAll("button[data-i]")].sort(
     (a, b) => +a.dataset.i - +b.dataset.i,
   );
   const size = Math.sqrt(tiles.length);
+  letters ??= () => tiles.map((t) => t.textContent.toUpperCase());
   const path = [];
   const off = [];
   let stroke = null,
-    destroyed = false;
+    destroyed = false,
+    typed = null; // { key, text }: what the keyboard has spelled along this path
 
   function listen(target, event, fn) {
     target.addEventListener(event, fn, { passive: false });
@@ -59,6 +70,7 @@ export function wireBoard(el, { onChange, onSubmit, onCancel }) {
 
   function reset() {
     release();
+    typed = null;
     if (destroyed || !path.length) return;
     path.length = 0;
     onChange([]);
@@ -73,6 +85,7 @@ export function wireBoard(el, { onChange, onSubmit, onCancel }) {
   function submit() {
     release();
     if (destroyed || !path.length) return false;
+    typed = null;
     const word = path.splice(0);
     onSubmit(word);
     if (!destroyed) onChange([]);
@@ -81,10 +94,71 @@ export function wireBoard(el, { onChange, onSubmit, onCancel }) {
 
   function back() {
     release();
+    typed = null;
     if (destroyed || !path.length) return false;
     path.pop();
     onChange([...path]);
     return true;
+  }
+
+  // Find a path spelling `text`, staying on the current one as far as it can.
+  // The last tile may be only partly typed (Q of Qu); "*" matches any letter.
+  function spell(text) {
+    const faces = letters();
+    const next = [];
+    function step(at) {
+      if (at >= text.length) return true;
+      const k = next.length;
+      const order = [path[k], ...tiles.keys()].filter((i) => i !== undefined);
+      for (const i of order) {
+        const face = faces[i];
+        const fits = face === "*" || face.startsWith(text.slice(at, at + face.length));
+        if (!fits || tiles[i].disabled || next.includes(i) || hidden(i, next)) continue;
+        if (k && !adjacent(next[k - 1], i)) continue;
+        next.push(i);
+        if (step(at + (face === "*" ? 1 : face.length))) return true;
+        next.pop();
+      }
+      return false;
+    }
+    return step(0) ? next : null;
+  }
+
+  function type(letter) {
+    const faces = letters();
+    const spelled = path.map((i) => faces[i]).join("");
+    const text = (typed?.key === path.join() ? typed.text : spelled) + letter;
+    const partial = !spelled.includes("*") && spelled.startsWith(text);
+    const next = partial ? [...path] : spell(text);
+    if (!next) return false;
+    path.splice(0, path.length, ...next);
+    typed = { key: path.join(), text };
+    onChange([...path]);
+    return true;
+  }
+
+  // Typing works wherever focus is on the page; a dialog or field keeps its keys.
+  function typing(e) {
+    if (destroyed || !el.isConnected || stroke || e.defaultPrevented) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (e.target.closest?.("input, textarea, select")) return;
+    if (/^[a-z]$/i.test(e.key)) {
+      if (e.repeat) return;
+      if (type(e.key.toUpperCase())) focusTile(tiles[path.at(-1)], true);
+      else
+        el.parentElement.animate?.(
+          matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? []
+            : [{ translate: "-4px 0" }, { translate: "4px 0" }, { translate: "0 0" }],
+          140,
+        );
+    } else if (!path.length) return;
+    else if (e.key === "Backspace") back();
+    else if (e.key === "Escape") cancel();
+    else if (e.key === "Enter" && e.target === document.body) submit();
+    else return;
+    e.preventDefault();
   }
 
   function focusTile(tile, focus) {
@@ -209,6 +283,7 @@ export function wireBoard(el, { onChange, onSubmit, onCancel }) {
   listen(el, "contextmenu", (e) => e.preventDefault());
   listen(el, "dragstart", (e) => e.preventDefault());
   listen(el, "keydown", keydown);
+  listen(document, "keydown", typing);
   // A newly focused button can still activate on Space release in Chromium.
   listen(el, "keyup", (e) => {
     if (e.key === " ") e.preventDefault();

@@ -277,7 +277,7 @@ export function how() {
       "<p>Use each tile once per word. Swipe through neighboring tiles or tap them in order. Qu counts as two letters. When tapping, tap the last tile again to submit.</p>" +
       "<table><tr><th>Letters</th><td>3–4</td><td>5</td><td>6</td><td>7</td><td>8+</td></tr><tr><th>Points</th><td>1</td><td>2</td><td>3</td><td>5</td><td>11</td></tr></table>" +
       "<p>In <b>First Dibs</b>, the first person to claim a word keeps it.</p>" +
-      "<small>Keyboard play uses arrow keys to move, Space to select, Enter to submit, Backspace to undo and Escape to clear.</small>" +
+      "<small>On a keyboard, type the letters, or move with the arrow keys and select with Space. Enter submits, Backspace undoes a letter and Escape clears.</small>" +
       btn("close", "Got it", "btn primary"),
   );
   const el = $(".mini");
@@ -321,6 +321,8 @@ export function entry(kind, code = "", name = get("name")) {
           " players. Choose rules in the lobby.</small>"
         : ""),
   );
+  // The dialog would focus its Close button. Start on the next thing to fill in.
+  if (!host) $(code ? "#nickname" : ".code-input", modal).focus({ preventScroll: true });
 }
 export const invite = (code) => location.origin + "/?room=" + code;
 export function lobby(r) {

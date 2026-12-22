@@ -3,7 +3,7 @@ import { post } from "./api.js";
 import { accountKey, request, remember } from "./account.js";
 import { account, dailyAction, preview, leaders, invitation } from "./daily.js";
 import { arrive } from "./signin.js";
-import { chooseCat } from "./picker.js";
+import { chooseCat, noRoom } from "./picker.js";
 import { avatar } from "./avatars.js";
 import { createTheme } from "./manaburn/src/theme.mjs";
 import { syncThemeChrome } from "./theme-icons.js";
@@ -665,18 +665,23 @@ document.addEventListener("submit", async (e) => {
     const data = new FormData(form);
     const name = String(data.get("name")).trim();
     if (!name) throw new Error("Enter a name.");
+    const code = String(data.get("code") || "")
+      .trim()
+      .toUpperCase();
+    const refused = code && (await form.picker.refusal(code));
+    if (refused) throw refused;
     await enter(
       form.dataset.kind === "host" ? "create" : "join",
       name,
-      String(data.get("code") || "")
-        .trim()
-        .toUpperCase(),
+      code,
       undefined,
       form.picker.choice(),
     );
   } catch (err) {
     $(".error", form).textContent = message(err);
-    if (form.isConnected && err.denied) form.picker?.refresh();
+    if (err.message === noRoom)
+      form.picker.refuse($(".code-input", form).value.trim().toUpperCase(), err);
+    else if (form.isConnected && err.denied) form.picker?.refresh();
   } finally {
     button.disabled = false;
     button.innerHTML = old;

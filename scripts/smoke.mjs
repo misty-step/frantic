@@ -209,7 +209,7 @@ try {
         assert.equal(await page.locator("#archive .crossed b").textContent(), shared[0]);
         assert.equal(
           await page.locator(".word-tally").textContent(),
-          `This round · 2 found · ${answers.length - 2} missed`,
+          `This round · 2 of ${answers.length} words found`,
         );
         assert.deepEqual(await page.locator(".scores li > b").allTextContents(), [
           String(total),

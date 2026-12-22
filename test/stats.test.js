@@ -358,7 +358,6 @@ test("aggregateStats computes deep Tour, Daily, Multiplayer, Solo and Overview a
   assert.equal(stats.daily.bestScore, 38);
   assert.equal(stats.daily.avgScore, 31);
   assert.equal(stats.daily.longestWord.word, "TRACKING");
-  assert.equal(stats.daily.completionRate, 100);
   assert.equal(stats.daily.avgDiscovery, 20);
   assert.equal(stats.daily.bestStreak, 2);
 

@@ -1009,6 +1009,7 @@ function wire() {
   let n = 0,
     missed = false;
   board = wireBoard(grid, {
+    letters: () => letters(s),
     onChange(path) {
       if (sequence) stopShow();
       if (path.length > n) {

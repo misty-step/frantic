@@ -1,7 +1,6 @@
 import {
   bandLineupHtml,
   catPortrait,
-  emptyModeCard,
   fmtCompact,
   fmtNum,
   fmtPct,
@@ -18,12 +17,7 @@ import { badge } from "./tour-badges.js";
 import { cityInk, skyline } from "./tour-cities.js";
 import { $, btn, esc, icon, modal, playerPanel, toast } from "./ui.js";
 
-const MODE_META = {
-  tour: { label: "Tour", short: "Tour", icon: "bolt", rateLabel: "Clear" },
-  daily: { label: "Puzzles", short: "Puzzles", icon: "calendar", rateLabel: "Done" },
-  party: { label: "Multiplayer", short: "Multi", icon: "group", rateLabel: "Win" },
-  solo: { label: "Solo", short: "Solo", icon: "solo", rateLabel: "Board" },
-};
+const MODE_META = { tour: "Tour", daily: "Puzzles", party: "Multi", solo: "Solo" };
 
 const TABS = [
   { key: "overview", label: "Overview", icon: "table" },
@@ -36,6 +30,8 @@ const TABS = [
 const SEARCH_ICON =
   '<svg class="mb-search-ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>';
 
+// Search and filters earn their space once there is enough to sift.
+const FILTERS_AT = 6;
 const DEFAULT_LIMIT = 20;
 const PAGE_STEP = 25;
 
@@ -92,32 +88,41 @@ function rateTone(rate) {
   return "low";
 }
 
+// Only modes you have played get a tab. One game needs no tabs at all.
+function visibleTabs(dashboard) {
+  if (dashboard.overview.totalGames < 2) return [];
+  return TABS.filter((t) => t.key === "overview" || tabCount(t.key, dashboard) > 0);
+}
+
 function modeSwitcher(dashboard) {
-  return `<div class="mb-tabs" role="tablist" aria-label="Stats sections">${TABS.map((t) => {
+  const tabs = visibleTabs(dashboard);
+  if (!tabs.length) return "";
+  return `<div class="mb-tabs" role="tablist" aria-label="Stats sections">${tabs.map((t) => {
     const active = state.tab === t.key;
     const count = tabCount(t.key, dashboard);
     return `<button type="button" role="tab" class="mb-tab${active ? " is-active" : ""}" data-action="mb-tab" data-tab="${t.key}" aria-selected="${active}" tabindex="${active ? "0" : "-1"}">${icon(t.icon, 16)}<span class="mb-tab-label">${t.label}</span><span class="mb-tab-count">${fmtCompact(count)}</span></button>`;
   }).join("")}</div>`;
 }
 
-function wordLengthSection(buckets = [], totalWords = 0, heading = "Word-Length Profile") {
+function wordLengthSection(buckets = [], heading = "Word-Length Profile") {
   const sum = buckets.reduce((acc, b) => acc + b.count, 0);
-  const stackSegments = sum
-    ? buckets
-        .map((b, idx) =>
-          b.count > 0
-            ? `<span class="mb-len-seg mb-seg-${idx}" style="flex:${b.count} 0 0" title="${esc(b.label)} letters: ${fmtNum(b.count)} (${b.pct}%)"></span>`
-            : "",
-        )
-        .join("")
-    : `<span class="mb-len-seg mb-seg-empty"></span>`;
+  if (!sum) return "";
+  const stackSegments = buckets
+    .map((b, idx) =>
+      b.count > 0
+        ? `<span class="mb-len-seg mb-seg-${idx}" style="flex:${b.count} 0 0" title="${esc(b.label)} letters: ${fmtNum(b.count)} (${b.pct}%)"></span>`
+        : "",
+    )
+    .join("");
 
   const rows = buckets
-    .map(
-      (b, idx) => `<div class="mb-len-row">
+    .map((b, idx) =>
+      !b.count
+        ? ""
+        : `<div class="mb-len-row">
         <span class="mb-len-key"><i class="mb-len-dot mb-seg-${idx}" aria-hidden="true"></i>${esc(b.label)}L</span>
-        <span class="mb-bar-track"><span class="mb-bar-fill mb-seg-${idx}" style="width:${sum ? Math.max(b.count ? 4 : 0, b.bar) : 0}%"></span></span>
-        <span class="mb-len-val"><b>${fmtNum(b.count)}</b><small>${sum ? b.pct + "%" : "—"}</small></span>
+        <span class="mb-bar-track"><span class="mb-bar-fill mb-seg-${idx}" style="width:${Math.max(4, b.bar)}%"></span></span>
+        <span class="mb-len-val"><b>${fmtNum(b.count)}</b><small>${b.pct}%</small></span>
       </div>`,
     )
     .join("");
@@ -125,11 +130,10 @@ function wordLengthSection(buckets = [], totalWords = 0, heading = "Word-Length 
   return `<section class="mb-panel mb-lengths">
     <div class="mb-panel-head">
       <h3 class="mb-sec-title">${esc(heading)}</h3>
-      <span class="mb-head-meta">${sum ? qty(sum, "word") : totalWords ? qty(totalWords, "word") : "No splits yet"}</span>
+      <span class="mb-head-meta">${qty(sum, "word")}</span>
     </div>
     <div class="mb-len-stack" role="img" aria-label="Word length distribution across 3, 4, 5, 6 and 7+ letter words">${stackSegments}</div>
     <div class="mb-len-rows">${rows}</div>
-    ${!sum ? `<p class="mb-inline-note">Length buckets fill automatically on newly completed games.</p>` : ""}
   </section>`;
 }
 
@@ -265,7 +269,7 @@ function historySection(history, tab, heading = "Recent Match History") {
       <h3 class="mb-sec-title">${esc(heading)}</h3>
       <span class="mb-head-meta mb-history-count">${historyCountText(filtered.length, baseRuns.length)}</span>
     </div>
-    ${historyFilterBar(tab, baseRuns)}
+    ${baseRuns.length >= FILTERS_AT ? historyFilterBar(tab, baseRuns) : ""}
     <div class="mb-history-list">${historyListHtml(filtered, baseRuns.length)}</div>
   </section>`;
 }
@@ -275,21 +279,19 @@ function renderOverview(dashboard) {
   const avgWords = overview.totalGames
     ? (overview.totalWords / overview.totalGames).toFixed(1).replace(/\.0$/, "")
     : "0";
-  const longKind = overview.longestWord.kind
-    ? MODE_META[overview.longestWord.kind]?.short || ""
-    : "";
+  const longKind = MODE_META[overview.longestWord.kind] || "";
   const longestSub = overview.longestWord.length
     ? `${overview.longestWord.length} letters${longKind ? " · " + longKind : ""}`
     : "No words yet";
-  const winSub = overview.decided
-    ? `${fmtNum(overview.wins)}W of ${fmtNum(overview.decided)}`
-    : "Tour & Multi";
   const gamesSub =
     overview.dailyStreak > 0
       ? `${overview.dailyStreak}d daily streak`
       : overview.tourStreak > 0
         ? `${overview.tourStreak} tour streak`
-        : "Across 4 modes";
+        : "";
+
+  // A first visit with nothing played is just the invitation below.
+  if (!overview.totalGames) return historySection(history, "overview", "Your games");
 
   const banner = `<section class="mb-banner mb-banner-overview" aria-label="Career summary">
     <div class="mb-kpi">
@@ -297,73 +299,36 @@ function renderOverview(dashboard) {
       <strong class="mb-kpi-val">${fmtNum(overview.totalGames)}</strong>
       <small class="mb-kpi-sub">${esc(gamesSub)}</small>
     </div>
-    <div class="mb-kpi">
+    ${
+      overview.totalWords
+        ? `<div class="mb-kpi">
       <span class="mb-kpi-label">Total Words</span>
       <strong class="mb-kpi-val" title="${fmtNum(overview.totalWords)} words">${fmtCompact(overview.totalWords)}</strong>
-      <small class="mb-kpi-sub">${avgWords} avg / game</small>
-    </div>
-    <div class="mb-kpi mb-kpi-accent">
+      ${overview.totalGames > 1 ? `<small class="mb-kpi-sub">${avgWords} avg / game</small>` : ""}
+    </div>`
+        : ""
+    }
+    ${
+      overview.decided
+        ? `<div class="mb-kpi mb-kpi-accent">
       <span class="mb-kpi-label">Win Rate</span>
       <strong class="mb-kpi-val">${fmtPct(overview.winRate)}</strong>
-      <small class="mb-kpi-sub">${esc(winSub)}</small>
-    </div>
-    <div class="mb-kpi mb-kpi-word">
+      <small class="mb-kpi-sub">${fmtNum(overview.wins)}W of ${fmtNum(overview.decided)}</small>
+    </div>`
+        : ""
+    }
+    ${
+      overview.longestWord.length
+        ? `<div class="mb-kpi mb-kpi-word">
       <span class="mb-kpi-label">Longest Word</span>
       <strong class="mb-kpi-val mb-word-val">${esc(longestLabel(overview.longestWord))}</strong>
       <small class="mb-kpi-sub">${esc(longestSub)}</small>
-    </div>
+    </div>`
+        : ""
+    }
   </section>`;
 
-  const matrixRows = overview.modes
-    .map((m) => {
-      const meta = MODE_META[m.key];
-      const played = m.games > 0;
-      const bestText = played && m.bestScore > 0 ? fmtCompact(m.bestScore) : "—";
-      const avgText = played && m.avgScore > 0 ? fmtCompact(m.avgScore) : "—";
-      const rateVal = m.winRate;
-      const rateBar = rateVal !== null && rateVal !== undefined && rateVal > 0 ? Math.max(4, Math.min(100, rateVal)) : 0;
-      const longText = longestLabel(m.longest);
-      return `<button type="button" class="mb-mx-row${played ? "" : " is-empty"}" data-action="mb-tab" data-tab="${m.key}" aria-label="Open ${meta.label} stats">
-        <span class="mb-mx-cell mb-mx-mode">
-          <span class="mb-mx-ico">${icon(meta.icon, 17)}</span>
-          <span class="mb-mx-name">${meta.label}</span>
-        </span>
-        <span class="mb-mx-cell mb-mx-num" data-col="Played"><b>${fmtNum(m.games)}</b></span>
-        <span class="mb-mx-cell mb-mx-rate" data-col="${meta.rateLabel} %">
-          <span class="mb-mx-rate-top"><b>${fmtPct(rateVal)}</b><small>${meta.rateLabel}</small></span>
-          <span class="mb-mini-track"><span class="mb-mini-fill mb-tone-${rateTone(rateVal)}" style="width:${rateBar}%"></span></span>
-        </span>
-        <span class="mb-mx-cell mb-mx-num" data-col="Best"><b>${bestText}</b></span>
-        <span class="mb-mx-cell mb-mx-num" data-col="Avg"><b>${avgText}</b></span>
-        <span class="mb-mx-cell mb-mx-long" data-col="Longest"><b>${esc(longText)}</b></span>
-        <span class="mb-mx-cell mb-mx-hi">
-          <span class="mb-hi-tag">${esc(m.primary)}</span>
-          <span class="mb-mx-chev">${icon("chevron", 15)}</span>
-        </span>
-      </button>`;
-    })
-    .join("");
-
-  const matrix = `<section class="mb-panel mb-matrix-wrap">
-    <div class="mb-panel-head">
-      <h3 class="mb-sec-title">Cross-Mode Box Score</h3>
-      <span class="mb-head-meta">Click any mode to inspect</span>
-    </div>
-    <div class="mb-matrix">
-      <div class="mb-mx-head" aria-hidden="true">
-        <span>Mode</span>
-        <span class="mb-col-r">Played</span>
-        <span>Win / Clear %</span>
-        <span class="mb-col-r">Best</span>
-        <span class="mb-col-r">Avg</span>
-        <span>Longest</span>
-        <span class="mb-col-r">Highlight</span>
-      </div>
-      <div class="mb-mx-body">${matrixRows}</div>
-    </div>
-  </section>`;
-
-  return banner + matrix + historySection(history, "overview", "Recent Match History");
+  return banner + historySection(history, "overview", "Your games");
 }
 
 function renderCityRow(c, expanded) {
@@ -425,14 +390,14 @@ function renderRivalsPanel(tour) {
   const citiesBlock = showCities
     ? `<div class="mb-surv-group">
         ${lens === "both" ? `<div class="mb-subhead"><span>Cities (1–8)</span><small>Clear</small></div>` : ""}
-        <div class="mb-surv-list">${tour.cities.map((c) => renderCityRow(c, expanded)).join("")}</div>
+        <div class="mb-surv-list">${tour.cities.filter((c) => c.faced).map((c) => renderCityRow(c, expanded)).join("")}</div>
       </div>`
     : "";
 
   const bossesBlock = showHeadliners
     ? `<div class="mb-surv-group">
         ${lens === "both" ? `<div class="mb-subhead"><span>Headliners (8)</span><small>Clear</small></div>` : ""}
-        <div class="mb-surv-list">${tour.headliners.map((b) => renderHeadlinerRow(b, expanded)).join("")}</div>
+        <div class="mb-surv-list">${tour.headliners.filter((b) => b.faced).map((b) => renderHeadlinerRow(b, expanded)).join("") || `<p class="mb-inline-note">No headliners faced yet.</p>`}</div>
       </div>`
     : "";
 
@@ -450,16 +415,6 @@ function renderRivalsPanel(tour) {
 
 function renderTour(dashboard) {
   const { tour, history } = dashboard;
-  if (!tour.played) {
-    return emptyModeCard(
-      "No tours on the books",
-      "Take a band from Seattle to Brooklyn to track city clear rates, headliner splits, record words, and cat win rates.",
-      "tour-start",
-      "Start a Tour",
-      "bolt",
-    );
-  }
-
   const ribbon = `<section class="mb-ribbon mb-ribbon-6" aria-label="Tour box-score summary">
     <div class="mb-cell"><span>Tours</span><b>${fmtNum(tour.played)}</b></div>
     <div class="mb-cell${tour.completed ? " is-hot" : ""}"><span>Brooklyn Clears</span><b>${fmtNum(tour.completed)}</b></div>
@@ -515,7 +470,7 @@ function renderTour(dashboard) {
     <div class="mb-col-left">
       ${wordStamp}
       ${recStrip}
-      ${wordLengthSection(tour.wordLengths, tour.totalWords, "Word-Length Distribution")}
+      ${wordLengthSection(tour.wordLengths, "Word-Length Distribution")}
     </div>
     <div class="mb-col-right">
       ${renderRivalsPanel(tour)}
@@ -648,15 +603,9 @@ function renderTour(dashboard) {
 
 function renderDaily(dashboard) {
   const { daily, history } = dashboard;
-  if (!daily.played) {
-    return emptyModeCard(
-      "No Daily puzzles yet",
-      "Same board for everyone every day, plus a 5×5 Big Board on Saturdays. Play today’s puzzle to start your streak.",
-      "daily",
-      "Open Daily puzzle",
-      "calendar",
-    );
-  }
+  const counted = history.filter((r) => r.kind === "daily" && r.possible > 0);
+  const found = counted.reduce((n, r) => n + r.count, 0);
+  const possible = counted.reduce((n, r) => n + r.possible, 0);
 
   const banner = `<section class="mb-banner mb-banner-5" aria-label="Daily puzzle stats">
     <div class="mb-kpi">
@@ -664,11 +613,15 @@ function renderDaily(dashboard) {
       <strong class="mb-kpi-val">${fmtNum(daily.played)}</strong>
       <small class="mb-kpi-sub">${daily.currentStreak}d cur · ${daily.bestStreak}d best</small>
     </div>
-    <div class="mb-kpi mb-kpi-accent">
-      <span class="mb-kpi-label">Completion</span>
-      <strong class="mb-kpi-val">${fmtPct(daily.completionRate)}</strong>
-      <small class="mb-kpi-sub">${fmtNum(daily.completed)}/${fmtNum(daily.played)} scored</small>
-    </div>
+    ${
+      possible
+        ? `<div class="mb-kpi mb-kpi-accent">
+      <span class="mb-kpi-label">Words Found</span>
+      <strong class="mb-kpi-val">${fmtNum(found)}</strong>
+      <small class="mb-kpi-sub">of ${fmtNum(possible)} possible</small>
+    </div>`
+        : ""
+    }
     <div class="mb-kpi">
       <span class="mb-kpi-label">Best Score</span>
       <strong class="mb-kpi-val">${fmtNum(daily.bestScore)}</strong>
@@ -693,32 +646,29 @@ function renderDaily(dashboard) {
 
   const breakdown = `<section class="mb-panel">
     <div class="mb-panel-head">
-      <h3 class="mb-sec-title">4×4 vs Saturday 5×5</h3>
+      <h3 class="mb-sec-title">${std.played && big.played ? "4×4 vs Saturday 5×5" : "Your boards"}</h3>
       <span class="mb-head-meta">${fmtNum(daily.totalWords)} total words</span>
     </div>
     <div class="mb-board-compare">
-      <div class="mb-board-row">
+      ${[
+        ["4×4 Standard", std, ""],
+        ["5×5 Saturday Big", big, " mb-bar-violet"],
+      ]
+        .filter(([, board]) => board.played)
+        .map(
+          ([label, board, ink]) => `<div class="mb-board-row">
         <div class="mb-board-top">
-          <strong>4×4 Standard</strong>
-          <span>${qty(std.played, "board")}</span>
+          <strong>${label}</strong>
+          <span>${qty(board.played, "board")}</span>
         </div>
-        <span class="mb-bar-track"><span class="mb-bar-fill" style="width:${std.best ? Math.max(6, Math.round((std.best * 100) / peakBest)) : 0}%"></span></span>
+        <span class="mb-bar-track"><span class="mb-bar-fill${ink}" style="width:${board.best ? Math.max(6, Math.round((board.best * 100) / peakBest)) : 0}%"></span></span>
         <div class="mb-board-nums">
-          <span>Best <b>${std.played ? fmtNum(std.best) : "—"}</b></span>
-          <span>Avg <b>${std.played ? std.avg : "—"}</b></span>
+          <span>Best <b>${fmtNum(board.best)}</b></span>
+          <span>Avg <b>${board.avg}</b></span>
         </div>
-      </div>
-      <div class="mb-board-row">
-        <div class="mb-board-top">
-          <strong>5×5 Saturday Big</strong>
-          <span>${qty(big.played, "board")}</span>
-        </div>
-        <span class="mb-bar-track"><span class="mb-bar-fill mb-bar-violet" style="width:${big.best ? Math.max(6, Math.round((big.best * 100) / peakBest)) : 0}%"></span></span>
-        <div class="mb-board-nums">
-          <span>Best <b>${big.played ? fmtNum(big.best) : "—"}</b></span>
-          <span>Avg <b>${big.played ? big.avg : "—"}</b></span>
-        </div>
-      </div>
+      </div>`,
+        )
+        .join("")}
     </div>
     <div class="mb-meter-card">
       <div class="mb-meter-top">
@@ -732,23 +682,13 @@ function renderDaily(dashboard) {
 
   return (
     banner +
-    `<div class="mb-split-2up">${breakdown}${wordLengthSection(daily.wordLengths, daily.totalWords, "Word-Length Distribution")}</div>` +
+    `<div class="mb-split-2up">${breakdown}${wordLengthSection(daily.wordLengths, "Word-Length Distribution")}</div>` +
     historySection(history, "daily", "Daily Puzzle Ledger")
   );
 }
 
 function renderParty(dashboard) {
   const { party, history } = dashboard;
-  if (!party.played) {
-    return emptyModeCard(
-      "No Multiplayer matches yet",
-      "Host a room or join friends with a 4-letter code to track wins, draws, losses, and uncontested word accuracy.",
-      "host",
-      "Host a room",
-      "group",
-    );
-  }
-
   const decided = party.wins + party.losses + party.draws;
   const wld = `${party.wins}–${party.losses}–${party.draws}`;
   const banner = `<section class="mb-banner mb-banner-5" aria-label="Multiplayer stats">
@@ -819,23 +759,13 @@ function renderParty(dashboard) {
 
   return (
     banner +
-    `<div class="mb-split-2up">${breakdown}${wordLengthSection(party.wordLengths, party.totalWords, "Word-Length Distribution")}</div>` +
+    `<div class="mb-split-2up">${breakdown}${wordLengthSection(party.wordLengths, "Word-Length Distribution")}</div>` +
     historySection(history, "party", "Multiplayer Match Ledger")
   );
 }
 
 function renderSolo(dashboard) {
   const { solo, history } = dashboard;
-  if (!solo.played) {
-    return emptyModeCard(
-      "No Solo rounds yet",
-      "Practice against the clock on any board size to track your discovery rate, best score, and favorite grid.",
-      "classic",
-      "Start Solo practice",
-      "solo",
-    );
-  }
-
   const banner = `<section class="mb-banner mb-banner-5" aria-label="Solo practice stats">
     <div class="mb-kpi">
       <span class="mb-kpi-label">Rounds</span>
@@ -887,7 +817,7 @@ function renderSolo(dashboard) {
 
   return (
     banner +
-    `<div class="mb-split-2up">${breakdown}${wordLengthSection(solo.wordLengths, solo.totalWords, "Word-Length Distribution")}</div>` +
+    `<div class="mb-split-2up">${breakdown}${wordLengthSection(solo.wordLengths, "Word-Length Distribution")}</div>` +
     historySection(history, "solo", "Solo Round Ledger")
   );
 }
@@ -968,17 +898,18 @@ function wireRootEvents(root) {
       return;
     }
     e.preventDefault();
-    const idx = TABS.findIndex((t) => t.key === tabBtn.dataset.tab);
+    const tabs = visibleTabs(state.ctx.dashboard);
+    const idx = tabs.findIndex((t) => t.key === tabBtn.dataset.tab);
     if (idx < 0) return;
     const nextIdx =
       e.key === "ArrowRight"
-        ? (idx + 1) % TABS.length
+        ? (idx + 1) % tabs.length
         : e.key === "ArrowLeft"
-          ? (idx - 1 + TABS.length) % TABS.length
+          ? (idx - 1 + tabs.length) % tabs.length
           : e.key === "Home"
             ? 0
-            : TABS.length - 1;
-    const nextTab = TABS[nextIdx].key;
+            : tabs.length - 1;
+    const nextTab = tabs[nextIdx].key;
     state.tab = nextTab;
     resetFilters();
     patchRoot(`[data-action="mb-tab"][data-tab="${nextTab}"]`);
@@ -1054,11 +985,9 @@ export function moneyballAction(id, button) {
   if (id === "mb-tab") {
     const nextTab = button.dataset.tab;
     if (!nextTab || !TABS.some((t) => t.key === nextTab)) return;
-    const fromMatrix = button.classList.contains("mb-mx-row");
     state.tab = nextTab;
     resetFilters();
     patchRoot(`[data-action="mb-tab"][data-tab="${nextTab}"]`);
-    if (fromMatrix) modal.scrollTop = 0;
     return;
   }
 

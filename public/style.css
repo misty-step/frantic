@@ -1346,7 +1346,7 @@ li strong {
   flex-wrap: wrap;
 }
 .tools {
-  min-height: 48px;
+  height: 48px;
 }
 .tools .ib {
   border: 0;
@@ -1697,7 +1697,7 @@ li strong {
     font-size: 39px;
   }
   .game {
-    width: min(100%, max(276px, calc(100svh - 273px)));
+    width: min(100%, max(276px, calc(100svh - 342px)));
   }
 }
 @media (max-width: 365px) {
@@ -1868,10 +1868,16 @@ li strong {
 #list .find:not(:first-child) {
   animation: none;
 }
+/* Finds keep a fixed space, so the controls below never move mid-round. */
 #list {
-  max-height: 150px;
+  height: 66px;
+  align-content: flex-start;
   overflow: auto;
   overscroll-behavior: contain;
+}
+.playing #perks {
+  min-height: 18px;
+  margin-top: 8px;
 }
 #list .find {
   overflow-wrap: anywhere;
@@ -1882,6 +1888,19 @@ li strong {
   }
   .meter {
     --racer: 34px;
+  }
+  .playing main {
+    padding-bottom: 8px;
+  }
+  #list {
+    height: 30px;
+    flex-wrap: nowrap;
+  }
+  #list .find {
+    flex: none;
+  }
+  #finish .text {
+    margin: 2px auto;
   }
   .extras .toggle {
     gap: 7px;

@@ -638,7 +638,6 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
   let dailyPoints = 0;
   let dailyBest = 0;
   let dailyWords = 0;
-  let dailyCompleted = 0;
   let dailyDiscoverySum = 0;
   let dailyDiscoveryCount = 0;
   let dailyLongest = { word: "", length: 0, kind: "daily" };
@@ -651,7 +650,6 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
     dailyPoints += r.points;
     dailyWords += r.count;
     if (r.points > dailyBest) dailyBest = r.points;
-    if (r.count > 0) dailyCompleted++;
     if (r.discoveryPct !== null) {
       dailyDiscoverySum += r.discoveryPct;
       dailyDiscoveryCount++;
@@ -670,8 +668,6 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
   const bestDailyStreak = Math.max(dailyStreak, computeBestDailyStreak(dailyRuns.map((r) => r.day)));
   const daily = {
     played: dailyRuns.length,
-    completed: dailyCompleted,
-    completionRate: pct(dailyCompleted, dailyRuns.length),
     avgDiscovery: avg(dailyDiscoverySum, dailyDiscoveryCount, 1),
     hasDiscovery: dailyDiscoveryCount > 0,
     currentStreak: dailyStreak,
@@ -831,56 +827,6 @@ export function aggregateStats(rawRuns = [], { dailyStreak = 0, activeTour = nul
     bestTourStreak: tourBestStreak,
     longestWord: allLongest,
     bestTourWord,
-    modes: [
-      {
-        key: "tour",
-        label: "Tour",
-        games: tour.played,
-        words: tour.totalWords,
-        bestScore: tour.bestTotal,
-        avgScore: avg(tourRuns.reduce((s, r) => s + r.points, 0), tourRuns.length, 0),
-        winRate: tour.winRate,
-        longest: tour.longestWord,
-        primary: tour.completed ? `${tour.completed} clear${tour.completed === 1 ? "" : "s"}` : tour.farthestCity ? tour.farthestCityName : "No tours",
-      },
-      {
-        key: "daily",
-        label: "Puzzles",
-        games: daily.played,
-        words: daily.totalWords,
-        bestScore: daily.bestScore,
-        avgScore: daily.avgScore,
-        winRate: daily.completionRate,
-        longest: daily.longestWord,
-        primary: daily.currentStreak ? `${daily.currentStreak}d streak` : daily.bestScore ? `${daily.bestScore} best` : "No puzzles",
-      },
-      {
-        key: "party",
-        label: "Multiplayer",
-        games: party.played,
-        words: party.totalWords,
-        bestScore: party.bestScore,
-        avgScore: party.avgScore,
-        winRate: party.winRate,
-        longest: party.longestWord,
-        primary: partyDecided
-          ? `${party.wins}-${party.losses}${party.draws ? "-" + party.draws : ""}`
-          : party.played
-            ? `${party.played} ${party.played === 1 ? "match" : "matches"}`
-            : "No matches",
-      },
-      {
-        key: "solo",
-        label: "Solo",
-        games: solo.played,
-        words: solo.totalWords,
-        bestScore: solo.bestScore,
-        avgScore: solo.avgScore,
-        winRate: solo.hasDiscovery ? Math.round(solo.avgDiscovery) : null,
-        longest: solo.longestWord,
-        primary: solo.bestScore ? `${solo.bestScore} best` : "No rounds",
-      },
-    ],
   };
 
   return { overview, tour, daily, party, solo, history: groupedHistory };

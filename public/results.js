@@ -50,69 +50,27 @@ function stageCats(r, a) {
   );
 }
 
-export function dailyHighlights(r, counts) {
+export function dailyHighlights(r) {
   const finds = r.words || [];
-  if (!finds.length) return [];
   const best = (values, weight) => values.slice().sort((a, b) => weight(b) - weight(a))[0];
-  const entries = [];
-
-  // Highlight 1: Standout word (longest, breaking ties by highest points)
-  const prize = best(finds, (w) => w.word.length * 1000 + (w.points || 0));
-  if (prize) {
-    entries.push({
-      title: "Galaxy Brain",
-      kind: "galaxy",
-      seats: [prize.seat],
-      text: prize.word,
-      sub: `${prize.word.length} letters · +${prize.points} ${prize.points === 1 ? "pt" : "pts"}`,
-      word: prize,
-    });
-  }
-
-  // Highlight 2: Rarest distinct word if earned, otherwise signature Daily persona title
+  const card = (title, kind, w) => ({
+    title,
+    kind,
+    seats: [w.seat],
+    text: w.word,
+    sub: `${w.word.length} letters · +${w.points} ${w.points === 1 ? "pt" : "pts"}`,
+    word: w,
+  });
+  const longest = best(finds, (w) => w.word.length * 1000 + (w.points || 0));
+  if (!longest) return [];
   const rare = best(
-    finds.filter((w) => w !== prize),
+    finds.filter((w) => w !== longest),
     (w) => rarity(w.word),
   );
-  if (rare && rarity(rare.word) > 50) {
-    entries.push({
-      title: "Lexicon Goblin",
-      kind: "goblin",
-      seats: [rare.seat],
-      text: rare.word,
-      sub: `Rarest find · +${rare.points} ${rare.points === 1 ? "pt" : "pts"}`,
-      word: rare,
-    });
-  } else {
-    const found = counts?.found ?? finds.length;
-    const total = counts?.possible ?? found;
-    const pct = total > 0 ? Math.round((found * 100) / total) : 0;
-    const seconds = Math.max(1, r.settings?.seconds || 120);
-    const wpm = ((found * 60) / seconds).toFixed(1).replace(/\.0$/, "");
-    let persona = "Word Hunter";
-    let sub = `${found} of ${total} words (${pct}%)`;
-    if (pct >= 35) {
-      persona = "Board Sweeper";
-      sub = `${pct}% of all board words`;
-    } else if (prize && prize.word.length >= 7) {
-      persona = "Word Architect";
-      sub = `${prize.word.length}-letter centerpiece`;
-    } else if (found >= 15) {
-      persona = "Speed Scribe";
-      sub = `${wpm} words per minute`;
-    } else if (pct >= 12) {
-      persona = "Sharp Eye";
-      sub = `${pct}% of ${total} possible words`;
-    }
-    entries.push({
-      title: "Daily Persona",
-      kind: "speed",
-      seats: [0],
-      text: persona,
-      sub,
-    });
-  }
-  return entries.slice(0, 2);
+  return [
+    card("Longest word", "galaxy", longest),
+    ...(rare && rarity(rare.word) > 50 ? [card("Rarest word", "goblin", rare)] : []),
+  ];
 }
 
 export function highlights(r) {
@@ -144,18 +102,18 @@ export function highlights(r) {
   const prize = best(unique, (w) => w.word.length);
   if (prize)
     entries.push({
-      title: "Galaxy Brain",
+      title: "Longest word",
       kind: "galaxy",
       seats: [prize.seat],
       text: prize.word,
-      sub: p(prize) + " · Longest scoring word",
+      sub: p(prize) + " · " + prize.word.length + " letters",
       word: prize,
     });
   const collisions = (m) => finds.filter((w) => w.seat === m.seat && w.clash).length;
   if (duplicates.length) {
     const a = best(players, collisions);
     entries.push({
-      title: "Hive Mind",
+      title: "Most clashes",
       kind: "hive",
       seats: [a.seat],
       text: a.name,
@@ -168,17 +126,17 @@ export function highlights(r) {
   );
   if (rare && rare !== prize && rarity(rare.word) > 50)
     entries.push({
-      title: "Lexicon Goblin",
+      title: "Rarest word",
       kind: "goblin",
       seats: [rare.seat],
       text: rare.word,
-      sub: p(rare) + " · Rarest scoring word",
+      sub: p(rare) + " · Nobody else found it",
       word: rare,
     });
   const speed = best(players, (m) => m.count);
   if (speed?.count && players.length > 1)
     entries.push({
-      title: "Speed Demon",
+      title: "Most words",
       kind: "speed",
       seats: [speed.seat],
       text: speed.name,
@@ -282,6 +240,14 @@ function group(r) {
   const missed = [...combos]
     .filter(([w]) => !found.has(w))
     .sort(([a], [b]) => b.length - a.length || a.localeCompare(b));
+  // The best misses score most; among equals, prefer words people know.
+  const top = missed
+    .slice()
+    .sort(
+      ([a], [b]) => b.length - a.length || rarity(a) - rarity(b) || a.localeCompare(b),
+    )
+    .slice(0, 5)
+    .map(([word]) => word);
   wordSet = [
     ...r.words,
     ...missed.map(([word, path]) => ({
@@ -291,59 +257,85 @@ function group(r) {
       quaked: path.map((i) => r.originalBoard[i]).join("") !== word,
     })),
   ];
-  return { found: found.size, missed: missed.length };
+  return { found: found.size, missed: missed.length, top };
+}
+const chip = (w, index) =>
+  btn(
+    "inspect-" + index,
+    "<b>" + w.word + "</b>" + (w.clash ? " ×" : w.miss ? "" : " +" + w.points),
+    "chip " + (w.clash ? "crossed" : ""),
+  );
+// Missed words by letter count, longest first.
+function lengthGroups(entries) {
+  const groups = new Map();
+  for (const [w, index] of entries) {
+    if (!groups.has(w.word.length)) groups.set(w.word.length, []);
+    groups.get(w.word.length).push(chip(w, index));
+  }
+  return [...groups]
+    .map(
+      ([length, chips]) =>
+        '<details class="word-group" open><summary>' +
+        length +
+        " letters<span>" +
+        chips.length +
+        (chips.length === 1 ? " word" : " words") +
+        "</span>" +
+        icon("chevron", 16) +
+        '</summary><div class="chips">' +
+        chips.join("") +
+        "</div></details>",
+    )
+    .join("");
+}
+function missedWords(solo, top) {
+  const entries = wordSet.map((w, index) => [w, index]).filter(([w]) => w.miss);
+  if (!entries.length) return "";
+  const best = top.map((word) => entries.find(([w]) => w.word === word));
+  const rest = entries.filter(([w]) => !top.includes(w.word));
+  return (
+    '<h2 class="label">' +
+    (solo ? "Best words you missed" : "Best words nobody found") +
+    '</h2><div class="chips">' +
+    best.map(([w, index]) => chip(w, index)).join("") +
+    "</div><small>Tap a word for its path and meaning.</small>" +
+    (rest.length
+      ? '<details class="more-missed"><summary>' +
+        rest.length +
+        " more missed " +
+        (rest.length === 1 ? "word" : "words") +
+        icon("chevron", 16) +
+        "</summary>" +
+        lengthGroups(rest) +
+        "</details>"
+      : "")
+  );
 }
 function words(r) {
   const tabs = [
     ["all", "Found", "check"],
     ...(r.players.length > 1 ? [["mine", "Yours", "solo"]] : []),
-    ["missed", "Missed", "book"],
   ];
   const seen = new Set(),
-    groups = new Map();
+    chips = [];
   for (const [index, w] of wordSet.entries()) {
-    if (tab === "missed" ? !w.miss : w.miss || (tab === "mine" && w.seat !== r.me)) continue;
-    if (seen.has(w.word)) continue;
+    if (w.miss || (tab === "mine" && w.seat !== r.me) || seen.has(w.word)) continue;
     seen.add(w.word);
-    const key = w.miss ? w.word.length : 0;
-    if (!groups.has(key)) groups.set(key, []);
-    groups
-      .get(key)
-      .push(
-        btn(
-          "inspect-" + index,
-          "<b>" + w.word + "</b>" + (w.clash ? " ×" : w.miss ? "" : " +" + w.points),
-          "chip " + (w.clash ? "crossed" : ""),
-        ),
-      );
+    chips.push(chip(w, index));
   }
-  const results = [...groups].map(([length, chips]) => {
-    const body = '<div class="chips">' + chips.join("") + "</div>";
-    if (!length) return body;
-    return (
-      '<details class="word-group" open><summary>' +
-      length +
-      " letters<span>" +
-      chips.length +
-      (chips.length === 1 ? " word" : " words") +
-      "</span>" +
-      icon("chevron", 16) +
-      "</summary>" +
-      body +
-      "</details>"
-    );
-  });
   $("#archive").innerHTML =
-    '<div class="segments">' +
-    tabs
-      .map(([v, k, symbol]) =>
-        btn("filter-" + v, icon(symbol, 16) + k, "opt", 'aria-pressed="' + (tab === v) + '"'),
-      )
-      .join("") +
-    "</div><small>" +
-    (results.length ? "Tap a word for its path and meaning." : "No words here yet.") +
-    "</small>" +
-    results.join("");
+    (tabs.length > 1
+      ? '<div class="segments">' +
+        tabs
+          .map(([v, k, symbol]) =>
+            btn("filter-" + v, icon(symbol, 16) + k, "opt", 'aria-pressed="' + (tab === v) + '"'),
+          )
+          .join("") +
+        "</div>"
+      : '<h2 class="label">Your words</h2>') +
+    (chips.length
+      ? '<div class="chips">' + chips.join("") + "</div>"
+      : "<small>No words here yet.</small>");
 }
 let lastCounts = null;
 export function results(r, show) {
@@ -354,7 +346,7 @@ export function results(r, show) {
     stopResults();
     shown = r.roundId;
     tab = "all";
-    const { found, missed } = group(r);
+    const { found, missed, top } = group(r);
     lastCounts = { found, missed, possible: found + missed };
     const players = r.players.filter((a) => a.playing).sort((a, b) => b.total - a.total);
     const winners = players.filter((p) => p.total === players[0]?.total);
@@ -385,21 +377,16 @@ export function results(r, show) {
         '<div class="daily-tally-row">' +
         '<div class="word-tally"><strong>' +
         found +
-        " found</strong> · " +
-        missed +
-        " missed</div>" +
-        '<span class="daily-tally-pct">' +
-        pct +
-        "% of " +
+        " of " +
         totalPossible +
-        "</span></div>" +
+        "</strong> words found</div></div>" +
         '<div class="daily-tally-bar" aria-hidden="true"><span style="width:' +
         fillPct +
         '%"></span></div>' +
         '<div id="daily-metrics"></div>' +
         "</div>" +
         '<div id="awards" class="daily-highlights"></div>' +
-        '<div id="again"></div><div id="bonus"></div><div id="archive"></div></section>';
+        '<div id="again"></div><div id="bonus"></div><div id="archive"></div><div id="missed"></div></section>';
     } else {
       $("main").innerHTML =
         '<section class="panel results"><div id="spot"></div><div class="score-title">' +
@@ -416,9 +403,9 @@ export function results(r, show) {
         (solo ? "" : "This round · ") +
         "<strong>" +
         found +
-        " found</strong> · " +
-        missed +
-        " missed</div></div></div>" +
+        " of " +
+        (found + missed) +
+        "</strong> words found</div></div></div>" +
         '<ul class="scores">' +
         players
           .map(
@@ -433,16 +420,17 @@ export function results(r, show) {
           )
           .join("") +
         "</ul>" +
-        '<div id="again"></div><div id="bonus"></div><div id="archive"></div><div id="awards"></div></section>';
+        '<div id="again"></div><div id="bonus"></div><div id="archive"></div><div id="missed"></div><div id="awards"></div></section>';
     }
     words(r);
+    $("#missed").innerHTML = missedWords(solo, top);
     if (r.bountyWord)
       $("#bonus").innerHTML = btn(
         "inspect-" + wordSet.findIndex((w) => w.word === r.bountyWord),
         icon("bolt") + " Bounty · " + r.bountyWord,
         "text",
       );
-    entries = daily ? dailyHighlights(r, lastCounts) : highlights(r);
+    entries = daily ? dailyHighlights(r) : highlights(r);
     if (daily) {
       $("#awards").innerHTML = entries.length
         ? '<div class="daily-hi-grid">' +

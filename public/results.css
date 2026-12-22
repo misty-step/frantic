@@ -114,11 +114,6 @@
   margin-top: 0;
   font-variant-numeric: tabular-nums;
 }
-.daily-tally-pct {
-  font: 600 12px/1 var(--mb-mono);
-  color: var(--detail);
-  font-variant-numeric: tabular-nums;
-}
 .daily-tally-bar {
   height: 6px;
   margin: 0 14px 10px;
@@ -147,6 +142,9 @@
   gap: 10px;
   border-top: 0;
   padding: 0;
+}
+.daily-hi-card:only-child {
+  grid-column: 1 / -1;
 }
 .daily-hi-card {
   display: flex;
@@ -398,4 +396,20 @@
   100% {
     transform: scale(1) rotate(0);
   }
+}
+
+#missed {
+  margin: 20px 0;
+}
+#missed > h2,
+#archive > h2 {
+  margin-bottom: 10px;
+}
+#missed > small {
+  display: block;
+  margin: 10px 0;
+}
+.more-missed > summary {
+  min-height: 48px;
+  border-top: 1px solid var(--hair);
 }

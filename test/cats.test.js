@@ -31,8 +31,9 @@ test("every Parlor seat has its own portrait, including the last seat", () => {
     sprite.split("-")[1].split(".")[0],
   );
   assert.ok(strip.length < 160000);
+  // Home shows no portrait, so preloading the strip only earns a console warning.
   assert.ok(
-    readFileSync(new URL("../public/index.html", import.meta.url), "utf8").includes(sprite),
+    !readFileSync(new URL("../public/index.html", import.meta.url), "utf8").includes(sprite),
   );
   assert.equal(parseSeatIndex(MAX_SEATS).ok, false);
   assert.equal(allocateSeat(seats).error.capacity, MAX_SEATS);

@@ -229,11 +229,3 @@ export function matchRow(g) {
       ${highlights}
     </div></details>`;
 }
-
-export function emptyModeCard(title, detail, actionId, actionLabel, iconName = "bolt") {
-  return `<div class="mb-empty">
-    <strong>${esc(title)}</strong>
-    <p>${esc(detail)}</p>
-    ${actionId ? btn(actionId, icon(iconName, 17) + actionLabel + icon("arrow", 16), "btn primary mb-empty-cta") : ""}
-  </div>`;
-}

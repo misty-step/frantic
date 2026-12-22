@@ -204,6 +204,13 @@ export function play(r, now, submit) {
       seen = r.words.length;
       if (!spectate)
         handler = wireBoard(grid, {
+          hidden: (i, prefix) =>
+            fog.includes(i) &&
+            !prefix.some(
+              (j) =>
+                Math.abs((i % r.settings.size) - (j % r.settings.size)) <= 1 &&
+                Math.abs(Math.floor(i / r.settings.size) - Math.floor(j / r.settings.size)) <= 1,
+            ),
           onChange: change,
           onCancel: () => cue("back"),
           onSubmit: async (p) => {
@@ -323,7 +330,11 @@ export function play(r, now, submit) {
         ? r.settings.mode === "dibs"
           ? "Claimed words"
           : "Your words"
-        : "Swipe or tap · " + r.settings.min + "+ letters";
+        : (matchMedia("(hover: hover) and (pointer: fine)").matches
+            ? "Type, swipe or tap · "
+            : "Swipe or tap · ") +
+          r.settings.min +
+          "+ letters";
   update($("#hint"), hint);
   const listKey = [r.roundId, r.me, r.words.length, r.words.at(-1)?.word].join(":");
   if (fresh || lastClaim !== listKey) {

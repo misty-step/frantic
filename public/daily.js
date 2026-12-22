@@ -277,9 +277,11 @@ export function leaders(day, circle = false) {
 }
 
 export function dailyMetrics(r) {
+  const longest = Math.max(0, ...r.words.map((w) => w.word.length));
   return stats(
-    stat("#" + r.place, "Of " + r.participants),
-    stat(Math.max(0, ...r.words.map((w) => w.word.length)), "Longest"),
+    // A rank means nothing until someone else has played this board.
+    ...(r.participants > 1 ? [stat("#" + r.place, "Of " + r.participants)] : []),
+    ...(longest ? [stat(longest, "Longest")] : []),
     stat(r.streak, "Day streak"),
   );
 }

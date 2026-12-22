@@ -127,8 +127,9 @@ try {
   assert.equal(await page.locator("#points").textContent(), String(score(played)));
   await tap("finish");
   await tap("end");
-  await tap("filter-missed");
-  await page.locator("#archive").evaluate((e) => e.scrollIntoView({ block: "start" }));
+  const best = await page.locator("#missed > .chips b").allTextContents();
+  await page.locator(".more-missed > summary").tap();
+  await page.locator("#missed").evaluate((e) => e.scrollIntoView({ block: "start" }));
   await snap("missed");
   const groups = await page.locator(".word-group").evaluateAll((nodes) =>
     nodes.map((node) => ({
@@ -136,16 +137,19 @@ try {
       words: [...node.querySelectorAll(".chip b")].map((n) => n.textContent),
     })),
   );
-  const expected = [...answers.keys()]
+  const missed = [...answers.keys()]
     .filter((w) => w !== played)
     .sort((a, b) => b.length - a.length || a.localeCompare(b));
+  assert.equal(best.length, Math.min(5, missed.length));
+  assert.equal(best[0].length, missed[0].length);
+  const expected = missed.filter((w) => !best.includes(w));
   assert.deepEqual(
     groups.flatMap((g) => g.words),
     expected,
   );
   assert.equal(
     await page.locator(".word-tally").textContent(),
-    `1 found · ${expected.length} missed`,
+    `1 of ${answers.size} words found`,
   );
   for (const g of groups) assert(g.words.every((w) => w.length === g.count));
   const first = page.locator(".word-group").first();
@@ -185,7 +189,7 @@ try {
     points: score(played),
     start,
     end,
-    missed: expected.length,
+    missed: missed.length,
     lengths: groups.map((g) => g.count),
     replayed: expected[0],
   });

@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.10.0 — 2026-12-22
+
+- Type board letters to spell on a keyboard, including in Tour; Enter, Backspace, Escape, arrows and Space work as before.
+- Join a game starts in the room code field and sends one request for a code with no open room.
+- Keep Finish round still while spelling and finding words on phones.
+- Results read “N of M words found”, show the five best misses with the rest folded away, and use plain highlight names. A Daily rank shows only once someone else has played.
+- My games drops the duplicate box score, empty rows, and tabs and filters with nothing to sift.
+- Match the passkey buttons and remove an unused image preload.
+
 ## v1.9.0 — 2026-12-21
 
 - Replace the hand-rolled WebAuthn sessions with Better Auth on Cloudflare D1 (emailed one-time links and passkeys). Existing passkeys are imported on first use under the same ID, so accounts keep their history. Signed-in players must sign in once more.

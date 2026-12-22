@@ -80,8 +80,8 @@ try {
     assert.equal(await p.locator("[data-action=again]").count(), 0);
   }
   const total = solve(letters).size;
-  assert.equal(await a.locator(".word-tally").textContent(), `1 found · ${total - 1} missed`);
-  assert.equal(await b.locator(".word-tally").textContent(), `0 found · ${total} missed`);
+  assert.equal(await a.locator(".word-tally").textContent(), `1 of ${total} words found`);
+  assert.equal(await b.locator(".word-tally").textContent(), `0 of ${total} words found`);
   await snap(a, "result");
   await tap(a, "daily-share");
   await a.locator("#download:visible").waitFor();
