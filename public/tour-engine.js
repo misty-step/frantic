@@ -262,9 +262,10 @@ function refresh(s, redraw = false) {
   if (!hunt && !(redraw && s.boss === 4)) return;
   const found = [...solve(letters(s))].filter(([w]) => common(w) && !s.words.includes(w));
   const roll = series(s, "marks" + s.shakes);
+  // Never claim every common word on a sparse or Stage Crew-rescued board.
   if (redraw && s.boss === 4)
     s.marks = shuffle(found, roll)
-      .slice(0, 8)
+      .slice(0, Math.min(8, Math.max(0, found.length - 1)))
       .map(([w]) => w);
   if (hunt) {
     const options = found.filter(([w]) => !s.marks.includes(w) && w.length >= 4 && w.length <= 6);
@@ -944,17 +945,25 @@ export function next(s) {
   logAction(s, ["n"]);
   return true;
 }
+export const maxTourReplayActions = 2500;
 // Deterministically replay a recorded Tour action log from its canonical seed code.
 // Returns the authoritative replayed state, or null if any input or move is illegal.
 export function verifyTourReplay(seedCode, log) {
   const setup = parseCode(seedCode);
-  if (!setup || !Array.isArray(log) || log.length > 800) return null;
+  if (!setup || !Array.isArray(log) || log.length > maxTourReplayActions) return null;
   const s = run(setup.seed, setup);
   for (const entry of log) {
-    if (!Array.isArray(entry) || typeof entry[0] !== "string") return null;
+    if (
+      !Array.isArray(entry) ||
+      entry.length < 1 ||
+      entry.length > 3 ||
+      typeof entry[0] !== "string"
+    )
+      return null;
     const [op, a, b] = entry;
     if (op === "p") {
       if (
+        entry.length !== 2 ||
         !Array.isArray(a) ||
         a.length < 2 ||
         a.length > s.board.length ||
@@ -964,6 +973,7 @@ export function verifyTourReplay(seedCode, log) {
       if (!play(s, a)) return null;
     } else if (op === "k") {
       if (
+        entry.length !== 2 ||
         !Array.isArray(a) ||
         a.length > 4 ||
         new Set(a).size !== a.length ||
@@ -974,25 +984,34 @@ export function verifyTourReplay(seedCode, log) {
       if (!shake(s)) return null;
     } else if (op === "u") {
       if (
+        entry.length !== 3 ||
         !Number.isInteger(a) ||
         !Array.isArray(b) ||
+        b.length < 1 ||
+        b.length > 2 ||
         !b.every((n) => Number.isInteger(n) && n >= 0 && n < s.board.length)
       )
         return null;
       if (!use(s, a, b)) return null;
     } else if (op === "d") {
-      if (!Number.isInteger(a) || !discard(s, a)) return null;
+      if (entry.length !== 2 || !Number.isInteger(a) || !discard(s, a)) return null;
     } else if (op === "r") {
-      if (!reroll(s)) return null;
+      if (entry.length !== 1 || !reroll(s)) return null;
     } else if (op === "b") {
-      if (!Number.isInteger(a) || (b !== undefined && !Number.isInteger(b))) return null;
+      if (
+        (entry.length !== 2 && entry.length !== 3) ||
+        !Number.isInteger(a) ||
+        (b !== undefined && !Number.isInteger(b))
+      )
+        return null;
       if (!buy(s, a, b)) return null;
     } else if (op === "m") {
-      if (!Number.isInteger(a) || !Number.isInteger(b) || !move(s, a, b)) return null;
+      if (entry.length !== 3 || !Number.isInteger(a) || !Number.isInteger(b) || !move(s, a, b))
+        return null;
     } else if (op === "s") {
-      if (!Number.isInteger(a) || !sell(s, a)) return null;
+      if (entry.length !== 2 || !Number.isInteger(a) || !sell(s, a)) return null;
     } else if (op === "n") {
-      if (!next(s)) return null;
+      if (entry.length !== 1 || !next(s)) return null;
     } else {
       return null;
     }

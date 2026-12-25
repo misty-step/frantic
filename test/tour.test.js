@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { initialize, records } from "../records.js";
-import { solve, paths, quake } from "../public/rules.js";
+import { common, solve, paths, quake } from "../public/rules.js";
+import { tourCode } from "../public/tour-code.js";
 import {
   run,
   deal,
@@ -23,6 +25,8 @@ import {
   quakeFactors,
   target,
   estimateTier,
+  maxTourReplayActions,
+  verifyTourReplay,
 } from "../public/tour-engine.js";
 
 const red = [0, 1, 2],
@@ -731,4 +735,243 @@ test("Glass multiplies ×2 once per tile per word even when repeated by Echo Cat
   const est = estimateTier(s2, 5, "");
   assert(est.hints.some((h) => /Bounty Cat × Copycat: ×5\.25/.test(h)));
   assert(est.hints.some((h) => /Alley Cat/.test(h)));
+});
+
+test("Stage Crew rescuing a barren board under The Heckler (K7PQ2M) leaves at least one scoring word", () => {
+  const hecklerCity = bosses.findIndex((_, i) => headliner("K7PQ2M", i + 1) === 4) + 1;
+  assert.equal(hecklerCity, 6);
+
+  // Normal non-rescued Heckler board on K7PQ2M still claims the full 8 words.
+  const normal = run("K7PQ2M");
+  normal.city = hecklerCity;
+  normal.gig = 3;
+  deal(normal);
+  assert.equal(normal.boss, 4);
+  assert.equal(normal.swept, -1);
+  assert.equal(normal.marks.length, 8);
+
+  // Barren bag under The Heckler forces Stage Crew to reprint "BAND" onto row 0.
+  const s = run("K7PQ2M");
+  s.city = hecklerCity;
+  s.gig = 3;
+  s.bag.forEach((t) => {
+    t.letter = "X";
+    delete t.mod;
+  });
+  deal(s);
+  assert.equal(s.boss, 4);
+  assert.equal(s.swept, 0);
+  assert.equal(letters(s).slice(0, 4).join(""), "BAND");
+  const found = [...solve(letters(s))].filter(([w]) => common(w) && !s.words.includes(w));
+  assert(found.length > 0 && found.length < 8);
+  assert.equal(s.marks.length, found.length - 1);
+  assert.deepEqual(hecklerWords(s), s.marks);
+  const scoring = found.filter(([, p]) => (preview(s, p)?.total || 0) > 0);
+  assert(scoring.length >= 1, "Rescued Heckler board must leave at least one scoring word");
+  const copy = JSON.parse(JSON.stringify(s));
+  const res = play(s, scoring[0][1]);
+  const resCopy = play(copy, scoring[0][1]);
+  assert(res && !res.cancel && res.total > 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(s)), copy);
+  assert.deepEqual(res, resCopy);
+
+  // Late-turn rescue (only CATS left among fallback words) still spares a scoring word.
+  const late = run("K7PQ2M");
+  late.city = hecklerCity;
+  late.gig = 3;
+  late.bag.forEach((t) => {
+    t.letter = "X";
+    delete t.mod;
+  });
+  deal(late);
+  late.words = ["BAND", "SONG", "STAR", "SHOW"];
+  late.board.forEach((t) => {
+    t.letter = "X";
+  });
+  late.overlays = {};
+  assert(shake(late));
+  assert.equal(late.swept, 4);
+  assert.equal(letters(late).slice(0, 4).join(""), "CATS");
+  const lateFound = [...solve(letters(late))].filter(([w]) => common(w) && !late.words.includes(w));
+  assert(lateFound.length >= 1);
+  assert.equal(late.marks.length, lateFound.length - 1);
+  const lateScoring = lateFound.filter(([, p]) => (preview(late, p)?.total || 0) > 0);
+  assert(lateScoring.length >= 1, "Late rescued Heckler board must still score > 0");
+});
+
+test("verifyTourReplay accepts legitimate long Tour runs past 800 actions (ABCDEF) end-to-end", () => {
+  assert(maxTourReplayActions >= 2500);
+  const s = run("ABCDEF");
+  const bestPick = (st) =>
+    [...solve(letters(st))]
+      .filter(([w]) => !st.words.includes(w))
+      .map(([w, p]) => ({ w, p, sc: preview(st, p)?.total || 0 }))
+      .filter((x) => x.sc > 0)
+      .sort((a, b) => b.sc - a.sc)[0];
+
+  // Clear Opening Gig and hire two bandmates so band reordering is legal.
+  while (s.phase === "play") {
+    const pick = bestPick(s);
+    assert(pick && play(s, pick.p));
+  }
+  assert.equal(s.phase, "shop");
+  for (let i = 0; i < s.shop.items.length && s.band.length < 2; i++) {
+    const it = s.shop.items[i];
+    if (it.type === "cat" && !it.sold && it.cost <= s.cash) assert(buy(s, i));
+  }
+  assert(s.band.length >= 2);
+
+  // Exceed the old 800-action ceiling cleanly (805 actions) and advance into Gig 2.
+  while (s.log.length < 805) {
+    assert(move(s, 0, 1));
+    if (s.log.length < 805) assert(move(s, 1, -1));
+  }
+  assert(next(s));
+  const gig2 = bestPick(s);
+  assert(gig2 && play(s, gig2.p));
+  assert(s.log.length > 805);
+
+  const verified = verifyTourReplay("ABCDEF", s.log);
+  assert(verified, "Legitimate >800-action run must verify cleanly");
+  assert.equal(verified.total, s.total);
+  assert.equal(verified.best, s.best);
+  assert.equal(verified.count, s.count);
+  assert.equal(verified.city, s.city);
+  assert.equal(verified.gig, s.gig);
+  assert.deepEqual(
+    verified.band.map((c) => c.id),
+    s.band.map((c) => c.id),
+  );
+
+  // Verify end-to-end Tour share ticket minting accepts >800 actions and ignores spoofed fields.
+  const db = new DatabaseSync(":memory:");
+  const sql = {
+    exec(q, ...args) {
+      return q.includes("CREATE TABLE") ? db.exec(q) : db.prepare(q).all(...args);
+    },
+  };
+  initialize(sql);
+  const ticket = records(
+    sql,
+    "acct-abcdef",
+    {
+      type: "share",
+      kind: "tour",
+      token: "11111111-1111-4111-8111-111111111111",
+      seed: "ABCDEF",
+      log: s.log,
+      points: 999999999,
+      won: true,
+    },
+    1766700000000,
+  );
+  assert.match(ticket.id, /^[0-9a-f]{32}$/);
+  assert.equal(ticket.card.points, s.total);
+  assert.equal(ticket.card.city, s.city);
+  assert.equal(ticket.card.gig, s.gig);
+  assert.equal(ticket.card.won, false);
+
+  // Also verify exact boundary at maxTourReplayActions (2,500) succeeds.
+  while (s.log.length < maxTourReplayActions) {
+    assert(move(s, 0, 1));
+    if (s.log.length < maxTourReplayActions) assert(move(s, 1, -1));
+  }
+  assert.equal(s.log.length, maxTourReplayActions);
+  const atCap = verifyTourReplay("ABCDEF", s.log);
+  assert(atCap && atCap.total === s.total);
+});
+
+test("verifyTourReplay rejects DoS action floods past the cap and malformed log tuples", () => {
+  const s = run("ABCDEF");
+  const pick = [...solve(letters(s))]
+    .map(([w, p]) => ({ w, p, sc: preview(s, p)?.total || 0 }))
+    .filter((x) => x.sc > 0)
+    .sort((a, b) => b.sc - a.sc)[0];
+  assert(play(s, pick.p));
+  assert.equal(s.phase, "shop");
+  for (let i = 0; i < s.shop.items.length && s.band.length < 2; i++) {
+    const it = s.shop.items[i];
+    if (it.type === "cat" && !it.sold && it.cost <= s.cash) assert(buy(s, i));
+  }
+  while (s.log.length <= maxTourReplayActions) {
+    assert(move(s, 0, 1));
+    if (s.log.length <= maxTourReplayActions) assert(move(s, 1, -1));
+  }
+  assert.equal(s.log.length, maxTourReplayActions + 1);
+  assert.equal(verifyTourReplay("ABCDEF", s.log), null);
+
+  // Malformed / oversized tuple shapes must be rejected before applying actions.
+  const validPlay = s.log[0];
+  assert.equal(verifyTourReplay("ABCDEF", [[...validPlay, "extra"]]), null);
+  assert.equal(verifyTourReplay("ABCDEF", [validPlay, ["n", 1]]), null);
+  assert.equal(verifyTourReplay("ABCDEF", [validPlay, ["r", 0]]), null);
+  assert.equal(verifyTourReplay("ABCDEF", [["u", 0, [0, 1, 2]]]), null);
+  assert.equal(verifyTourReplay("ABCDEF", [[]]), null);
+});
+
+test("Deterministic multi-seed Tour runs keep 100% SHA-256 verifyTourReplay parity across headliners", () => {
+  const digest = (st) =>
+    createHash("sha256")
+      .update(
+        JSON.stringify({
+          seed: st.seed,
+          size: st.size,
+          remix: st.remix,
+          city: st.city,
+          gig: st.gig,
+          phase: st.phase,
+          score: st.score,
+          total: st.total,
+          best: st.best,
+          word: st.word,
+          count: st.count,
+          cash: st.cash,
+          marks: st.marks,
+          band: st.band,
+          board: st.board.map((t) => [t.id, t.letter, t.mod || null, !!t.cover, !!t.burn]),
+        }),
+      )
+      .digest("hex");
+
+  const setups = [
+    ["K7PQ2M", { size: 4, remix: false }],
+    ["ABCDEF", { size: 4, remix: false }],
+    ["FRANTC", { size: 4, remix: true }],
+    ["M3WJ5X", { size: 5, remix: false }],
+    ["M8TDFV", { size: 5, remix: true }],
+    ["Z7X4MN", { size: 4, remix: false }],
+  ];
+  for (const [seed, opts] of setups) {
+    const s = run(seed, opts);
+    let guard = 0;
+    while (s.phase !== "over" && s.city <= 3 && guard++ < 60) {
+      if (s.phase === "play") {
+        if (s.boss === 4 && s.swept === -1) assert.equal(s.marks.length, 8);
+        if (s.boss === 4 && s.shakes === 3) assert(shake(s));
+        const candidates = [...solve(letters(s))]
+          .filter(([w]) => !s.words.includes(w))
+          .sort((a, b) => b[0].length - a[0].length)
+          .slice(0, 10);
+        let best = null;
+        for (const [, p] of candidates) {
+          const r = preview(s, p);
+          if (r && (!best || r.total > best.total)) best = { p, total: r.total };
+        }
+        if (!best) break;
+        assert(play(s, best.p));
+      } else if (s.phase === "milestone") {
+        assert(next(s));
+      } else if (s.phase === "shop") {
+        const idx = s.shop.items.findIndex(
+          (it) => it.type === "cat" && !it.sold && it.cost <= s.cash && s.band.length < 5,
+        );
+        if (idx >= 0) assert(buy(s, idx));
+        else if (s.cash >= 4 && s.shop.rolls === 0) assert(reroll(s));
+        assert(next(s));
+      }
+    }
+    const replayed = verifyTourReplay(tourCode(s), s.log);
+    assert(replayed, `Replay failed for ${tourCode(s)}`);
+    assert.equal(digest(replayed), digest(s), `Digest desync for ${tourCode(s)}`);
+  }
 });
