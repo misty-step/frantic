@@ -264,7 +264,7 @@ function refresh(s, redraw = false) {
   const roll = series(s, "marks" + s.shakes);
   if (redraw && s.boss === 4)
     s.marks = shuffle(found, roll)
-      .slice(0, 8)
+      .slice(0, Math.min(8, Math.max(0, found.length - 1)))
       .map(([w]) => w);
   if (hunt) {
     const options = found.filter(([w]) => !s.marks.includes(w) && w.length >= 4 && w.length <= 6);
