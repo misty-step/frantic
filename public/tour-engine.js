@@ -253,6 +253,11 @@ export function deal(s) {
   refresh(s, true);
   sweep(s);
 }
+// The Print Bag shows permanent ink in bag order. Gig-only changes apply on draw.
+export function waitingTiles(s) {
+  const onStage = new Set(s.board.map((t) => t.id));
+  return s.bag.filter((t) => !onStage.has(t.id));
+}
 function draw(s, id) {
   return { ...s.bag.find((t) => t.id === id), ...s.overlays[id] };
 }

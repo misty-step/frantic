@@ -42,6 +42,7 @@ A word path is an array of distinct 0-based tile indices where consecutive tiles
 - \`POST /api/tour/runs\` — Start a run (\`{ seed?, size?: 4|5|6, remix?: false }\`). Returns \`201\` with \`run.token\`, canonical \`run.seed\`, \`run.board\`, \`run.waiting\` (all Print Bag tiles not on stage with \`id\`, \`letter\`, \`mod\`, \`display\` in bag-ID order), constraints (active Headliner, Heckler marks, Bounty target, upcoming bill), band, pocket, zines, and replay \`log\`.
 - \`GET /api/tour/runs\` — List your Tour runs.
 - \`GET /api/tour/runs/{token}\` — Inspect full Tour state including \`waiting\` Print Bag tiles (\`?includeLog=false&billDepth=8\`).
+  Each waiting tile shows its printed letters and permanent finish. Match \`mod\` to \`tour.finishes[].id\` in \`/api/catalog\` (\`null\` means plain type). Temporary gig effects apply when the tile returns to the board.
 - \`POST /api/tour/runs/{token}/preview\` — Non-mutating Balatro score breakdown for \`{ path }\`.
 - \`POST /api/tour/runs/{token}/actions\` — Apply one move (returns \`409\` once the run is finished):
   - \`{ action: "play", path }\` — Play a word path (returns Balatro step cascade + updated state).
@@ -57,8 +58,8 @@ A word path is an array of distinct 0-based tile indices where consecutive tiles
 
 ### 3. Daily Puzzle (\`POST /api/account\`)
 One global board per day (4×4 Sun–Fri, 5×5 Sat, 120s, 3-second server countdown):
-- \`{ type: "today", zone? }\` — Preview today's status, \`day\` (YYYY-MM-DD), streak, and settings (no board spoiler).
-- \`{ type: "start", day, zone? }\` — Start today's attempt; **\`day\` is required for a fresh start** and must match \`today.day\` from \`{ type: "today", zone? }\`. Wait until \`now >= starts\` (~3000ms).
+- \`{ type: "today", zone? }\` — Preview today's status, streak, and settings without starting the clock. Read \`room.day\` (YYYY-MM-DD) from the response.
+- \`{ type: "start", day, zone? }\` — **\`day\` is required for a fresh start.** Copy \`room.day\` from the \`today\` response and use the same \`zone\` (default UTC). If the day changed, preview again. Wait \`room.starts - room.now\` milliseconds (about 3 seconds) before syncing.
 - \`{ type: "sync", day?, zone? }\` — Fetch active board, timer, words, and score (\`day\` defaults to today in \`zone\`).
 - \`{ type: "word", day?, path }\` — Submit a tile path; server replays every move deterministically.
 - \`{ type: "finish", day? }\` — Lock score early; revealed response includes \`place\`, \`participants\`, \`streak\`, \`possible\`, and deterministic replay \`seed\`.
