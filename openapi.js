@@ -342,7 +342,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         },
         PartyRoomView: {
           type: "object",
-          required: ["code", "version", "now", "me", "host", "players", "roundId", "phase", "round", "settings", "board", "words"],
+          required: ["code", "version", "now", "me", "host", "players", "roundId", "phase", "round", "settings", "starts", "ends", "board", "words"],
           properties: {
             code: { type: "string", pattern: "^[A-Z0-9]{4}$" },
             version: { type: "integer" },
@@ -390,8 +390,21 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         AccountCommand: {
           type: "object",
           required: ["type"],
-          if: { properties: { type: { const: "start" } } },
-          then: { required: ["day"] },
+          allOf: [
+            {
+              if: { properties: { type: { const: "start" } } },
+              then: { required: ["day"] },
+            },
+            {
+              if: { properties: { type: { const: "record" } } },
+              then: {
+                oneOf: [
+                  ref("PartyRecordCommand"),
+                  { required: ["kind"], properties: { kind: { const: "tour" } } },
+                ],
+              },
+            },
+          ],
           properties: {
             key: { type: "string", description: "Guest UUID v4 or `member.<userId>` (or pass via X-Frantic-Key / Bearer)." },
             type: {
@@ -446,7 +459,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
             longest: { type: "integer", minimum: 0, maximum: 26, description: "Required for record (party/solo): longest word length." },
             size: { type: "integer", enum: [4, 5, 6], description: "Required for record (party/solo): board dimension." },
             place: { type: "integer", minimum: 1, maximum: 24, description: "Required for record (party/solo): 1-based round placement (1..players)." },
-            players: { type: "integer", minimum: 1, maximum: 24, description: "Required for record (party/solo): total players in the room (1-24)." },
+            players: { type: "integer", minimum: 1, maximum: 24, description: "Required for record (party/solo): number of players with playing=true (1-24)." },
             round: { type: "integer", minimum: 1, maximum: 5, description: "Required for record (party/solo): 1-based round index (1..rounds)." },
             rounds: { type: "integer", enum: [1, 3, 5], description: "Required for record (party/solo): total rounds in the match." },
             min: { type: "integer", enum: [3, 4, 5, 6], description: "Required for record (party/solo): minimum word length." },
@@ -496,19 +509,19 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         },
         PartyRecordCommand: {
           type: "object",
-          description: "Complete POST /api/account payload for persisting a completed Party or client-side Solo round into Moneyball history.",
+          description: "Save one completed Party or client-side Solo round. At Party reveal, find your seat in room.players using room.me. If playing is true, copy your points, count and total. Use room.round and take size, rounds, min, seconds and mode from room.settings.",
           required: ["type", "kind", "token", "points", "count", "longest", "size", "place", "players", "round", "rounds", "min", "seconds", "mode", "total"],
           properties: {
             key: { type: "string" },
             type: { type: "string", const: "record" },
             kind: { type: "string", enum: ["party", "solo"] },
-            token: { type: "string", pattern: "^[A-Za-z0-9-]{8,52}$" },
+            token: { type: "string", pattern: "^[A-Za-z0-9-]{8,52}$", description: "For Party use room.code + '-' + room.starts. Reuse it for retries." },
             points: { type: "integer", minimum: 0, maximum: 100000 },
             count: { type: "integer", minimum: 0, maximum: 10000 },
-            longest: { type: "integer", minimum: 0, maximum: 26 },
+            longest: { type: "integer", minimum: 0, maximum: 26, description: "Longest word length for your seat, including clashes, or 0 if none." },
             size: { type: "integer", enum: [4, 5, 6] },
-            place: { type: "integer", minimum: 1, maximum: 24 },
-            players: { type: "integer", minimum: 1, maximum: 24 },
+            place: { type: "integer", minimum: 1, maximum: 24, description: "One plus the number of participants with more round points than you." },
+            players: { type: "integer", minimum: 1, maximum: 24, description: "Count only entries in room.players with playing=true." },
             round: { type: "integer", minimum: 1, maximum: 5 },
             rounds: { type: "integer", enum: [1, 3, 5] },
             min: { type: "integer", enum: [3, 4, 5, 6] },
@@ -885,7 +898,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           operationId: "postAccountCommand",
           summary: "Daily puzzle, Moneyball stats/history, leaderboard, friends, profile, share tickets, and push reminders",
           description:
-            "Unified Ledger endpoint supporting Daily (today, start [requires day matching room.day from 'today'], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for all 13 required fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Calling { type: 'signout', device? } clears device reminders, revokes the active Better Auth session in D1, and returns Set-Cookie headers expiring session cookies (clients may also call POST /api/auth/sign-out with {}). Finished Daily responses include the deterministic seed and possible word count.",
+            "Unified Ledger endpoint supporting Daily (today, start [requires day matching room.day from 'today'], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for the token and 12 required result fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Calling { type: 'signout', device? } clears device reminders, revokes the active Better Auth session in D1, and returns Set-Cookie headers expiring session cookies (clients may also call POST /api/auth/sign-out with {}). Finished Daily responses include the deterministic seed and possible word count.",
           parameters: keyParameters,
           requestBody: {
             required: true,
