@@ -58,6 +58,8 @@ export function link(sql, userId, guest) {
 function merge(sql, guest, owner) {
   sql.exec("UPDATE OR IGNORE runs SET owner=? WHERE owner=?", owner, guest);
   sql.exec("UPDATE OR IGNORE tour_tickets SET owner=? WHERE owner=?", owner, guest);
+  sql.exec("UPDATE OR IGNORE solo_sessions SET owner=? WHERE owner=?", owner, guest);
+  sql.exec("UPDATE OR IGNORE tour_sessions SET owner=? WHERE owner=?", owner, guest);
   sql.exec("INSERT INTO merged VALUES(?,?)", guest, owner);
 }
 

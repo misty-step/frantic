@@ -11,7 +11,7 @@ Read `PRODUCT.md` for user-facing promises, `DESIGN.md` for visual craft, and `i
 
 ## Architecture boundaries
 
-- **Edge router & verified media (`worker.js`, `ticket.js`, `ticket-core.js`, `releases.js`, `legal.js`):** Serves static assets from `public/`, enforces rate limits, signs and renders verified Open Graph score/tour cards via `@resvg/resvg-wasm` (`/s/:id.png`, `/tour/:id.png`), handles `/releases` + `/releases.xml`, and exposes `/api/health` with the deployed `release` SHA.
+- **Edge router, Headless API & verified media (`worker.js`, `router.js`, `openapi.js`, `llms.js`, `catalog.js`, `solo-engine.js`, `tour-session.js`, `headless-sessions.js`, `ticket.js`, `ticket-core.js`, `releases.js`, `legal.js`):** Serves static assets from `public/`, exposes OpenAPI 3.1 (`/openapi.json`), `/llms.txt`, `/api/catalog`, full JSON gameplay endpoints for Solo (`/api/solo/runs*`), Tour (`/api/tour/runs*`), Daily & Account (`/api/account`), Party (`/api/table`), deterministic replay verification (`/api/replay/daily`, `/api/replay/tour`, `/api/replay/solo`), verified ticket JSON (`/api/tickets/daily/:id`, `/api/tickets/tour/:id`), signs and renders verified Open Graph score/tour cards via `@resvg/resvg-wasm` (`/s/:id.png`, `/tour/:id.png`), handles `/releases` + `/releases.xml`, and exposes `/api/health` with the deployed `release` SHA.
 - **Stateful Durable Objects (`game.js`, `records.js`, `identity.js`, `friends.js`, `reminders.js`, `score-push.js`):**
   - `Table` owns each live multiplayer room (built on vendored `vendor/parlor/core.ts`).
   - `Ledger` owns Daily puzzles, server-replayed rankings, account-to-history links (Better Auth on D1 lives in `auth.js`; guest merge in `identity.js`), private histories, friend graphs, and Web Push reminders. Preserve `Table` and `Ledger` bindings and SQLite migrations in `wrangler.jsonc`.
@@ -38,6 +38,7 @@ Run all checks without skips before pushing:
 
 ```sh
 npm test                                  # Unit, Daily replay, Tear statechart, Tour, telemetry, art tests
+node scripts/headless-play.mjs            # Zero-DOM full HTTP gameplay & parity proof (all 4 modes)
 node scripts/tour-cli.mjs new M3WJ5X      # Interactive headless Tour playtester
 node scripts/tour-audit.mjs               # 500-seed Monte Carlo sweep; exits 1 on any softlock
 node scripts/tour-audit.mjs --lab         # Controlled solo-cat & combo power matrix

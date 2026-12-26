@@ -1,43 +1,13 @@
-import { filmResponse, releaseResponse } from "./releases.js";
-import { legalResponse, notFoundResponse } from "./legal.js";
-import { deliver, initReminders, reminder, reminderHealth, schedule } from "./reminders.js";
 import { DurableObject } from "cloudflare:workers";
-import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
+import { deliver, initReminders, reminder, reminderHealth, schedule } from "./reminders.js";
 import { newRoom, move, availability } from "./game.js";
 import { initialize, records, profile } from "./records.js";
-import { initIdentity, expired, resolveOwner, link, legacyPasskey } from "./identity.js";
-import { authResponse, readSession, sessionToken } from "./auth.js";
-import { sharedPage } from "./ticket.js";
-import { browserEvent, enabled, failure, metric, source } from "./telemetry.js";
+import { initIdentity, resolveOwner, link, legacyPasskey } from "./identity.js";
+import { soloSession, tourSession } from "./headless-sessions.js";
+import { failure } from "./telemetry.js";
 import { RuleError } from "./public/round.js";
-
-const reply = (data, status = 200) =>
-  Response.json(data, {
-    status,
-    headers: { "Cache-Control": "no-store" },
-  });
-
-async function command(body, limit = 2048) {
-  const reader = body?.getReader();
-  if (!reader) return null;
-  const bytes = new Uint8Array(limit);
-  let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (size + value.length > bytes.length) {
-        await reader.cancel();
-        return null;
-      }
-      bytes.set(value, size);
-      size += value.length;
-    }
-    return JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
-  } catch {
-    return null;
-  }
-}
+import { sharedPage } from "./ticket.js";
+import { handleRequest } from "./router.js";
 
 export class Table extends DurableObject {
   async alarm() {
@@ -164,245 +134,34 @@ export class Ledger extends DurableObject {
       throw e;
     }
   }
-}
 
-const guestKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+  async solo(proof, cmd) {
+    const db = this.ctx.storage;
+    try {
+      return db.transactionSync(() =>
+        soloSession(db.sql, resolveOwner(db.sql, proof), cmd, Date.now()),
+      );
+    } catch (e) {
+      if (e instanceof RuleError) return { error: e.message };
+      throw e;
+    }
+  }
 
-// Static assets can return the entire MP4 even for Safari’s initial two-byte probe.
-async function trailer(request, assets) {
-  const file = await assets.fetch(request);
-  if (file.status !== 200 || file.headers.get("Content-Type") !== "video/mp4") return file;
-  const headers = new Headers(file.headers);
-  headers.set("Accept-Ranges", "bytes");
-  headers.set("Cache-Control", "public, max-age=31536000, immutable");
-  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
-  if (request.method !== "GET" || !range || (!range[1] && !range[2])) {
-    return new Response(file.body, { headers });
+  async tour(proof, cmd) {
+    const db = this.ctx.storage;
+    try {
+      return db.transactionSync(() =>
+        tourSession(db.sql, resolveOwner(db.sql, proof), cmd, Date.now()),
+      );
+    } catch (e) {
+      if (e instanceof RuleError) return { error: e.message };
+      throw e;
+    }
   }
-  // The local assets binding can omit Content-Length. Derive it from the bytes then.
-  const length = Number(headers.get("Content-Length"));
-  const stream = length && range[1] === "0" && !range[2];
-  const data = stream ? null : await file.arrayBuffer();
-  const size = data?.byteLength ?? length;
-  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
-  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
-  if (start > end) {
-    return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + size } });
-  }
-  headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
-  headers.set("Content-Length", String(end - start + 1));
-  const body = data ? new Uint8Array(data, start, end - start + 1) : file.body;
-  return new Response(body, { status: 206, headers });
-}
-
-async function digest(value) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
-}
-async function accountCall(request, env, ctx, cmd) {
-  const handle = /^member\.([a-zA-Z0-9_-]{16,96})$/.exec(cmd.key)?.[1];
-  if (!handle && !guestKey.test(cmd.key)) return reply({ error: "Start a new session." }, 400);
-  const linking = cmd.type === "link";
-  const account = handle || linking ? await readSession(request, env) : null;
-  const token = sessionToken(request);
-  const proof = {
-    session: token ? await digest("session:" + token) : "",
-    guest: handle ? "" : await digest("account:" + cmd.key),
-    handle,
-    userId: account?.userId,
-  };
-  delete cmd.key;
-  const db = env.LEDGER.getByName("frantic");
-  const answer = (result, status) => {
-    const response = reply(result, status);
-    for (const value of account?.cookies ?? []) response.headers.append("Set-Cookie", value);
-    return response;
-  };
-  if (linking) {
-    if (!account) return answer({ error: expired }, 401);
-    const who = await db.link(account.userId, proof.guest);
-    return answer({ room: { handle: account.userId, email: account.email, who } }, 200);
-  }
-  if (cmd.type === "signout")
-    return answer({ room: await db.signOut(proof.session, handle, cmd.device) }, 200);
-  const result = await db.request(proof, cmd);
-  if (!result.error && cmd.type === "start")
-    metric(env, ctx, "daily_start_accepted", result.room.settings.size, source(request));
-  if (!result.error && cmd.type === "share")
-    metric(env, ctx, "score_link_requested", undefined, source(request));
-  return answer(result, result.error === expired ? 401 : result.error ? 409 : 200);
 }
 
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const route = url.pathname.startsWith("/api/auth/")
-      ? "/api/auth"
-      : ["/api/account", "/api/table", "/api/telemetry"].includes(url.pathname)
-        ? url.pathname
-        : "page";
-    try {
-      const response = await game.fetch(proxied(request, env), env, ctx);
-      if (response.status >= 500)
-        failure(
-          env,
-          ctx,
-          route + " HTTP " + response.status,
-          undefined,
-          undefined,
-          source(request),
-        );
-      // People get a page for a dead address; API callers keep their JSON.
-      if (response.status === 404 && !url.pathname.startsWith("/api/"))
-        return notFoundResponse(request);
-      return response;
-    } catch (e) {
-      failure(env, ctx, route, e, undefined, source(request));
-      throw e;
-    }
-  },
-};
-
-// A preview proxy serves a different hostname than the Worker sees. ORIGIN is
-// never set in production.
-function proxied(request, env) {
-  if (!env.ORIGIN) return request;
-  const { pathname, search } = new URL(request.url);
-  return new Request(new URL(pathname + search, env.ORIGIN), request);
-}
-
-const game = {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const from = source(request);
-    if (url.pathname.startsWith("/media/")) return filmResponse(request, env.FILMS);
-    if (url.pathname.startsWith("/releases")) return releaseResponse(request);
-    if (
-      url.pathname === "/privacy" ||
-      url.pathname === "/privacy/" ||
-      url.pathname === "/terms" ||
-      url.pathname === "/terms/"
-    )
-      return legalResponse(request);
-    if (
-      url.pathname.startsWith("/tour/") ||
-      url.pathname.startsWith("/s/") ||
-      url.pathname.startsWith("/i/")
-    )
-      return sharedPage(request, env, ctx);
-    if (url.pathname.startsWith("/trailer/")) return trailer(request, env.ASSETS);
-    if (url.pathname === "/api/health") {
-      let reminders = null;
-      try {
-        reminders = await env.LEDGER.getByName("frantic").health();
-      } catch (e) {
-        failure(env, ctx, "health reminders", e, undefined, from);
-      }
-      return reply({ service: "frantic", status: "ok", release: env.RELEASE || "dev", reminders });
-    }
-    const account = url.pathname === "/api/account";
-    const telemetry = url.pathname === "/api/telemetry";
-    if (telemetry && request.method === "GET") return reply(enabled(env, from));
-    if (url.pathname.startsWith("/api/auth/")) {
-      const caller = request.headers.get("CF-Connecting-IP") || "local";
-      if (request.method === "POST" && !(await env.ENTRIES.limit({ key: "auth:" + caller })).success)
-        return reply({ message: "Please wait a minute." }, 429);
-      return authResponse(request, env);
-    }
-    if (!account && !telemetry && url.pathname !== "/api/table")
-      return reply({ error: "Not found." }, 404);
-    if (
-      request.method !== "POST" ||
-      request.headers.get("origin") !== url.origin ||
-      request.headers.get("content-type")?.split(";")[0].trim() !== "application/json"
-    ) {
-      return reply({ error: "Invalid request." }, 400);
-    }
-    const key = request.headers.get("CF-Connecting-IP") || "local";
-    if (telemetry) {
-      if (!enabled(env, from).errors) return new Response(null, { status: 204 });
-      if (!(await env.ENTRIES.limit({ key: "metrics:" + key })).success)
-        return new Response(null, { status: 429 });
-      const accepted = browserEvent(env, ctx, await command(request.body, 512), from);
-      return new Response(null, { status: accepted ? 204 : 400 });
-    }
-    if (!(await env.TRAFFIC.limit({ key })).success) {
-      return reply({ error: "Too many requests. Try again shortly." }, 429);
-    }
-    const cmd = await command(request.body, account ? 65536 : 2048);
-    if (
-      typeof cmd?.key !== "string" ||
-      (!account && !guestKey.test(cmd.key)) ||
-      typeof cmd.type !== "string"
-    ) {
-      return reply({ error: "Start a new session." }, 400);
-    }
-    if (account) {
-      if (
-        ![
-          "link",
-          "signout",
-          "today",
-          "start",
-          "sync",
-          "word",
-          "finish",
-          "history",
-          "leaders",
-          "record",
-          "restore",
-          "share",
-          "friends",
-          "rotateLink",
-          "invite",
-          "accept",
-          "decline",
-          "cancelInvite",
-          "removeFriend",
-          "profile",
-          "resetProfile",
-          "reminder",
-          "setReminder",
-          "disableReminder",
-          "testPush",
-        ].includes(cmd.type)
-      )
-        return reply({ error: "Unknown puzzle command." }, 400);
-      if (cmd.type === "invite" && !(await env.ENTRIES.limit({ key: "invite:" + key })).success)
-        return reply({ error: "Too many requests. Try again in a minute." }, 429);
-      if (!["sync", "word"].includes(cmd.type) && !(await env.PREVIEWS.limit({ key })).success)
-        return reply({ error: "Please wait a moment." }, 429);
-      return accountCall(request, env, ctx, cmd);
-    }
-    if (["join", "create"].includes(cmd.type) && !(await env.ENTRIES.limit({ key })).success) {
-      return reply({ error: "Too many tries. Wait one minute." }, 429);
-    }
-    if (cmd.type === "cats" && !(await env.PREVIEWS.limit({ key })).success) {
-      return reply({ error: "Too many previews. Try again shortly." }, 429);
-    }
-    const secret = cmd.key;
-    delete cmd.key;
-    for (let retry = 0; retry < 5; retry++) {
-      const code =
-        cmd.type === "create"
-          ? roomCodeFromBytes(crypto.getRandomValues(new Uint8Array(4)))
-          : parseRoomCode(cmd.code);
-      if (!code.ok) return reply({ error: "Check the four-character room code." }, 400);
-      // A room only stores a per-room digest. The client capability never
-      // appears in the room log, saved state or any command response.
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(code.value + ":" + secret),
-      );
-      const playerId = btoa(String.fromCharCode(...new Uint8Array(digest)));
-      const table = env.ROOMS.getByName(code.value);
-      const result = await table.play(code.value, playerId, cmd);
-      if (!result.collision) {
-        if (!result.error && ["create", "join"].includes(cmd.type))
-          metric(env, ctx, cmd.type === "create" ? "room_created" : "room_joined", undefined, from);
-        return reply(result, result.error ? 409 : 200);
-      }
-    }
-    return reply({ error: "Could not open a room. Try again." }, 503);
+    return handleRequest(request, env, ctx, { sharedPage });
   },
 };
