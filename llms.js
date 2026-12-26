@@ -1,3 +1,11 @@
+// Shared by the client guide and both OpenAPI operations.
+export const signOutSteps = `Send both requests in order using \`Content-Type: application/json\` and the same cookie jar you used to sign in. Apply every \`Set-Cookie\` header after each response to clear both the session token and cached session data.
+
+1. \`POST /api/account\` with \`{"type":"signout"}\` and the session cookie. Include the reminder device UUID as \`device\` if available. This asks Frantic to stop this device’s reminders and revoke the current session.
+2. \`POST /api/auth/sign-out\` with \`{}\` even if step 1 returned \`{"room":{"signedOut":true}}\`. Better Auth ends any remaining session for that cookie. This call is safe if the session has already ended.
+
+Forget the saved member key. To verify sign-out, \`GET /api/auth/get-session\` with the updated cookie jar should return JSON \`null\`.`;
+
 // Agent-first plain-text guide served at /llms.txt.
 export function llmsText(origin = "https://frantic.mistystep.io") {
   return `# Frantic
@@ -18,10 +26,13 @@ Every gameplay and account endpoint accepts a player capability key without requ
 
 - **Guest session (zero-signup):** Generate any UUID v4 (e.g. \`550e8400-e29b-41d4-a716-446655440000\`).
 - **Signed-in account:** Authenticate via Better Auth (\`/api/auth/*\`), keep the session cookies (\`better-auth.session_token\` / \`better-auth.session_data\`), and send \`member.<userId>\` (or omit \`key\` on \`/api/solo/*\`, \`/api/tour/*\`, and \`/api/account { type: "signout" }\` when the session cookie is present).
-- **Signing out:** Call \`POST /api/account\` with \`{ type: "signout", device? }\` (clears device reminders, revokes the Better Auth session in D1, and returns \`Set-Cookie\` headers expiring the session cookies). Clients should honor the returned \`Set-Cookie\` headers (or clear their stored cookies) and may also call \`POST /api/auth/sign-out\` with \`{}\` (as the web client does; both steps together are idempotent).
 - **Where to pass \`key\`:** JSON request body \`{ "key": "..." }\`, or \`X-Frantic-Key: <key>\` header, or \`Authorization: Bearer <key>\` header.
 - **Browser CSRF invariant:** When an \`Origin\` header is present it must match \`${origin}\`; cross-site \`Sec-Fetch-Site\` requests are rejected. Non-browser HTTP clients (SwiftUI, curl, agents) may omit \`Origin\`.
 - **QA analytics hygiene:** Automated QA clients should include \`MistyStep-QA/1.0\` in \`User-Agent\`.
+
+### Signing out
+
+${signOutSteps}
 
 ## Tile Coordinates
 
@@ -90,7 +101,8 @@ One global board per day (4×4 Sun–Fri, 5×5 Sat, 120s, 3-second server countd
 - \`{ type: "profile", name, handle, cat, look }\` / \`{ type: "resetProfile" }\` — Manage signed-in public identity.
 - \`{ type: "friends" }\`, \`invite\`, \`accept\`, \`decline\`, \`cancelInvite\`, \`removeFriend\`, \`rotateLink\` — Friend circle & friend leaderboards.
 - \`{ type: "reminder" }\`, \`setReminder\`, \`disableReminder\`, \`testPush\` — Signed-in Web Push reminders.
-- \`{ type: "restore" }\`, \`{ type: "link" }\`, \`{ type: "signout", device? }\` — Account recovery, guest-to-account merge, and full sign-out (revokes Better Auth session, returns clearing \`Set-Cookie\` headers, and removes device reminders; \`POST /api/auth/sign-out\` with \`{}\` is also supported).
+- \`{ type: "restore" }\` and \`{ type: "link" }\` — Recover an account or merge guest play into it.
+- \`{ type: "signout", device? }\` — Follow both steps under “Signing out” above.
 `;
 }
 

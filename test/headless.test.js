@@ -63,6 +63,18 @@ test("OpenAPI 3.1 contract, /llms.txt, /api/catalog, and /api/health cover all p
       assert.ok(llms.includes(marker), `/llms.txt documents ${marker}`);
     }
 
+    for (const guide of [
+      llms,
+      spec.paths["/api/account"].post.description,
+      spec.paths["/api/auth/{route}"].post.description,
+    ]) {
+      const first = guide.indexOf("POST /api/account");
+      const second = guide.indexOf("POST /api/auth/sign-out");
+      assert.ok(first >= 0 && second > first, "Document account sign-out before Better Auth sign-out");
+      assert.ok(guide.includes("Set-Cookie"));
+      assert.ok(guide.includes("GET /api/auth/get-session", second));
+    }
+
     const catRes = await h.fetch("/api/catalog");
     assert.equal(catRes.status, 200);
     const cat = await catRes.json();
@@ -726,7 +738,7 @@ test("POST /api/account { type: 'signout' } revokes Better Auth session and imme
     assert.equal(beforeHistory.status, 200);
     assert.equal(authDb.prepare('SELECT count(*) AS n FROM "session"').get().n, 1);
 
-    // 4. Sign out using ONLY the documented /api/account { type: "signout" } command
+    // 4. The first step already revokes the session and expires the cookies.
     const signOutRes = await h.fetch("/api/account", {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieHeader() },
@@ -759,13 +771,19 @@ test("POST /api/account { type: 'signout' } revokes Better Auth session and imme
     });
     assert.equal(afterRawToken.status, 401);
 
-    // 6. Calling /api/auth/sign-out afterwards (as the browser does in leave()) remains idempotent
+    // 6. Finish signing out with the same cookie jar as the web client.
     const authSignOut = await h.fetch("/api/auth/sign-out", {
       method: "POST",
-      headers: { Origin: h.origin, "Content-Type": "application/json" },
+      headers: { Origin: h.origin, "Content-Type": "application/json", Cookie: cookieHeader() },
       body: "{}",
     });
     assert.equal(authSignOut.status, 200);
+    applySetCookies(authSignOut);
+    const session = await h.fetch("/api/auth/get-session", {
+      headers: { Cookie: cookieHeader() },
+    });
+    assert.equal(session.status, 200);
+    assert.equal(await session.json(), null);
   } finally {
     h.close();
     authDb.close();
@@ -818,7 +836,6 @@ test("Party record contract, Daily required day, and Tour waiting Print Bag matc
 
     // Verify Daily fresh start requires day from today, and llms.txt marks day required
     assert.ok(llms.includes('{ type: "start", day, zone? }'));
-    assert.ok(llms.includes("/api/auth/sign-out"));
     assert.ok(llms.includes("run.waiting"));
     const freshNoDay = await h.fetch("/api/account", {
       method: "POST",

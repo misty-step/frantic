@@ -1,6 +1,7 @@
 // Complete OpenAPI 3.1.0 specification for Frantic's Headless-by-Default JSON HTTP API.
 // Covers all four game modes (Solo, Daily, Tour, Party 2P-24P), deterministic replays,
 // verified score tickets, Moneyball stats, leaderboards, friends, profile, auth, and reminders.
+import { signOutSteps } from "./llms.js";
 import { dailyVersion } from "./daily-replay.js";
 import { soloVersion } from "./solo-engine.js";
 import { maxTourReplayActions } from "./public/tour-engine.js";
@@ -882,7 +883,8 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           operationId: "postAccountCommand",
           summary: "Daily puzzle, Moneyball stats/history, leaderboard, friends, profile, share tickets, and push reminders",
           description:
-            "Unified Ledger endpoint supporting Daily (today, start [requires day matching today.day], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for all 13 required fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Calling { type: 'signout', device? } clears device reminders, revokes the active Better Auth session in D1, and returns Set-Cookie headers expiring session cookies (clients may also call POST /api/auth/sign-out with {}). Finished Daily responses include the deterministic seed and possible word count.",
+            "Unified Ledger endpoint supporting Daily (today, start [requires day matching today.day], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for all 13 required fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Finished Daily responses include the deterministic seed and possible word count.\n\n**Signing out**\n\n" +
+            signOutSteps,
           parameters: keyParameters,
           requestBody: {
             required: true,
@@ -1079,6 +1081,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         post: {
           tags: ["Account"],
           operationId: "postAuthRoute",
+          description: "**Signing out**\n\n" + signOutSteps,
           summary: "Better Auth POST routes (sign-in/magic-link, passkey verify, sign-out)",
           parameters: [
             {
