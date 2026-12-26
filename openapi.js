@@ -389,6 +389,8 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         AccountCommand: {
           type: "object",
           required: ["type"],
+          if: { properties: { type: { const: "start" } } },
+          then: { required: ["day"] },
           properties: {
             key: { type: "string", description: "Guest UUID v4 or `member.<userId>` (or pass via X-Frantic-Key / Bearer)." },
             type: {
@@ -424,7 +426,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
             day: {
               type: "string",
               pattern: "^\\d{4}-\\d{2}-\\d{2}$",
-              description: "Puzzle date (YYYY-MM-DD). REQUIRED for a fresh Daily start (must match today.day from { type: 'today', zone? }); optional for sync, word, finish, leaders, and share (defaults to today in zone).",
+              description: "Puzzle date (YYYY-MM-DD). Required for a fresh Daily start. Copy room.day from the 'today' response and use the same zone. For sync, word, finish, leaders, and share, day defaults to today in that zone.",
             },
             zone: { type: "string", description: "IANA time zone (defaults to UTC)." },
             path: ref("TilePath"),
@@ -882,7 +884,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           operationId: "postAccountCommand",
           summary: "Daily puzzle, Moneyball stats/history, leaderboard, friends, profile, share tickets, and push reminders",
           description:
-            "Unified Ledger endpoint supporting Daily (today, start [requires day matching today.day], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for all 13 required fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Calling { type: 'signout', device? } clears device reminders, revokes the active Better Auth session in D1, and returns Set-Cookie headers expiring session cookies (clients may also call POST /api/auth/sign-out with {}). Finished Daily responses include the deterministic seed and possible word count.",
+            "Unified Ledger endpoint supporting Daily (today, start [requires day matching room.day from 'today'], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for all 13 required fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Calling { type: 'signout', device? } clears device reminders, revokes the active Better Auth session in D1, and returns Set-Cookie headers expiring session cookies (clients may also call POST /api/auth/sign-out with {}). Finished Daily responses include the deterministic seed and possible word count.",
           parameters: keyParameters,
           requestBody: {
             required: true,

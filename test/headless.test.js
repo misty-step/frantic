@@ -816,8 +816,13 @@ test("Party record contract, Daily required day, and Tour waiting Print Bag matc
     assert.equal(saveParty.status, 200);
     assert.deepEqual((await saveParty.json()).room, { saved: true });
 
-    // Verify Daily fresh start requires day from today, and llms.txt marks day required
-    assert.ok(llms.includes('{ type: "start", day, zone? }'));
+    // Only Daily start requires the date from the preview.
+    const account = spec.components.schemas.AccountCommand;
+    assert.ok(!account.required.includes("day"));
+    assert.deepEqual(account.if, { properties: { type: { const: "start" } } });
+    assert.ok(account.then.required.includes("day"));
+    const startGuide = llms.split("\n").find((line) => line.includes('{ type: "start", day, zone? }'));
+    assert.match(startGuide, /`day` is required.*`room\.day`/);
     assert.ok(llms.includes("/api/auth/sign-out"));
     assert.ok(llms.includes("run.waiting"));
     const freshNoDay = await h.fetch("/api/account", {
@@ -834,6 +839,7 @@ test("Party record contract, Daily required day, and Tour waiting Print Bag matc
         body: JSON.stringify({ type: "today" }),
       })
     ).json();
+    assert.equal(todayRes.room.state, "fresh");
     const freshWithDay = await h.fetch("/api/account", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
