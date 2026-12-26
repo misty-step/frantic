@@ -1,10 +1,14 @@
 // Shared by the client guide and both OpenAPI operations.
-export const signOutSteps = `Send both requests in order using \`Content-Type: application/json\` and the same cookie jar you used to sign in. Apply every \`Set-Cookie\` header after each response to clear both the session token and cached session data.
+export function signOutSteps(origin) {
+  return `Send both requests in order with \`Content-Type: application/json\` and \`Origin: ${origin}\`. Browsers set the origin automatically. Native clients, curl and agents should set it explicitly. Use the same cookie jar throughout and apply every \`Set-Cookie\` header after each response.
 
 1. \`POST /api/account\` with \`{"type":"signout"}\` and the session cookie. Include the reminder device UUID as \`device\` if available. This asks Frantic to stop this device’s reminders and revoke the current session.
-2. \`POST /api/auth/sign-out\` with \`{}\` even if step 1 returned \`{"room":{"signedOut":true}}\`. Better Auth ends any remaining session for that cookie. This call is safe if the session has already ended.
+2. \`POST /api/auth/sign-out\` with \`{}\` even if step 1 returned \`{"room":{"signedOut":true}}\`. This ends any remaining Better Auth session for that cookie and is safe if the session has already ended.
 
-Forget the saved member key. To verify sign-out, \`GET /api/auth/get-session\` with the updated cookie jar should return JSON \`null\`.`;
+If step 2 returns \`403\`, the session may still be active. Check that \`Origin\` matches the API origin and retry step 2. A matching origin is required when sending any cookie, even an unrelated one.
+
+After success, forget the saved member key. To verify sign-out, \`GET /api/auth/get-session\` with the updated cookie jar should return JSON \`null\`.`;
+}
 
 // Agent-first plain-text guide served at /llms.txt.
 export function llmsText(origin = "https://frantic.mistystep.io") {
@@ -22,17 +26,17 @@ export function llmsText(origin = "https://frantic.mistystep.io") {
 
 ## Identity & Authentication
 
-Every gameplay and account endpoint accepts a player capability key without requiring browser DOM or an Origin header:
+Use a player key for gameplay and account requests.
 
 - **Guest session (zero-signup):** Generate any UUID v4 (e.g. \`550e8400-e29b-41d4-a716-446655440000\`).
 - **Signed-in account:** Authenticate via Better Auth (\`/api/auth/*\`), keep the session cookies (\`better-auth.session_token\` / \`better-auth.session_data\`), and send \`member.<userId>\` (or omit \`key\` on \`/api/solo/*\`, \`/api/tour/*\`, and \`/api/account { type: "signout" }\` when the session cookie is present).
 - **Where to pass \`key\`:** JSON request body \`{ "key": "..." }\`, or \`X-Frantic-Key: <key>\` header, or \`Authorization: Bearer <key>\` header.
-- **Browser CSRF invariant:** When an \`Origin\` header is present it must match \`${origin}\`; cross-site \`Sec-Fetch-Site\` requests are rejected. Non-browser HTTP clients (SwiftUI, curl, agents) may omit \`Origin\`.
+- **Origin header:** For \`POST /api/auth/*\` with cookies, send \`Origin: ${origin}\`. Non-browser clients can omit \`Origin\` for gameplay and \`/api/account\` requests. If present, it must match \`${origin}\`. Frantic rejects cross-site \`Sec-Fetch-Site\` requests.
 - **QA analytics hygiene:** Automated QA clients should include \`MistyStep-QA/1.0\` in \`User-Agent\`.
 
 ### Signing out
 
-${signOutSteps}
+${signOutSteps(origin)}
 
 ## Tile Coordinates
 

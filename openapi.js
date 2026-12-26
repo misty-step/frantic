@@ -900,7 +900,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           summary: "Daily puzzle, Moneyball stats/history, leaderboard, friends, profile, share tickets, and push reminders",
           description:
             "Unified Ledger endpoint supporting Daily (today, start [requires day matching room.day from 'today'], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for the token and 12 required result fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Finished Daily responses include the deterministic seed and possible word count.\n\n**Signing out**\n\n" +
-            signOutSteps,
+            signOutSteps(origin),
           parameters: keyParameters,
           requestBody: {
             required: true,
@@ -1097,9 +1097,16 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         post: {
           tags: ["Account"],
           operationId: "postAuthRoute",
-          description: "**Signing out**\n\n" + signOutSteps,
+          description: "**Signing out**\n\n" + signOutSteps(origin),
           summary: "Better Auth POST routes (sign-in/magic-link, passkey verify, sign-out)",
           parameters: [
+            {
+              name: "Origin",
+              in: "header",
+              description: "Required when sending any cookie, including on sign-out. Use the API origin without a path.",
+              schema: { type: "string", format: "uri" },
+              example: origin,
+            },
             {
               name: "route",
               in: "path",
@@ -1118,7 +1125,13 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           requestBody: { required: false, content: json({ type: "object" }) },
           responses: {
             200: { description: "Better Auth response." },
-            403: errorResponse("Fresh sign-in required for passkey registration."),
+            403: {
+              description: "Missing or invalid Origin for a request with cookies, or fresh sign-in required for passkey registration.",
+              content: json({
+                type: "object",
+                properties: { code: { type: "string" }, message: { type: "string" } },
+              }),
+            },
             404: errorResponse("Unknown auth route."),
             429: errorResponse("Rate limit exceeded."),
             503: errorResponse("Accounts unavailable in this environment."),
