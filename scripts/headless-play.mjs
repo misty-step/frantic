@@ -412,6 +412,8 @@ export async function runHeadlessProof({ baseUrl } = {}) {
     let tourState = tourCreate.data.run;
     assert.equal(tourState.seed, "M3WJ5X");
     assert.equal(tourState.phase, "play");
+    assert.equal(tourState.waiting.length, tourState.reserveCount);
+    assert.equal(tourState.board.length + tourState.waiting.length, tourState.bagCount);
 
     // Play highest-preview words until Opening Gig clears into Merch Table
     for (let turn = 0; turn < 5 && tourState.phase === "play"; turn++) {
@@ -478,8 +480,17 @@ export async function runHeadlessProof({ baseUrl } = {}) {
       body: { share: true },
     });
     assert.equal(tourFinish.status, 200);
+    assert.equal(tourFinish.data.run.phase, "over");
     assert.equal(tourFinish.data.run.recorded, true);
     assert.ok(tourFinish.data.ticket?.id);
+
+    // Finalized Tour runs are permanently locked against further actions
+    const postFinishAction = await requestJson(`/api/tour/runs/${tourState.token}/actions`, {
+      method: "POST",
+      key: playerA,
+      body: { action: "shake", pins: [] },
+    });
+    assert.equal(postFinishAction.status, 409);
 
     const tourTicket = await requestJson(`/api/tickets/tour/${tourFinish.data.ticket.id}`);
     assert.equal(tourTicket.status, 200);

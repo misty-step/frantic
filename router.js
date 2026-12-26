@@ -4,7 +4,7 @@ import { filmResponse, releaseResponse } from "./releases.js";
 import { legalResponse, notFoundResponse } from "./legal.js";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { expired } from "./identity.js";
-import { authResponse, readSession, sessionToken } from "./auth.js";
+import { authResponse, readSession, sessionToken, signOutSession } from "./auth.js";
 import { browserEvent, enabled, failure, metric, source } from "./telemetry.js";
 import { RuleError } from "./public/round.js";
 import { dailyVersion, replayDaily } from "./daily-replay.js";
@@ -129,7 +129,11 @@ function withCookies(response, account) {
 
 async function accountCall(request, env, ctx, cmd, key) {
   const linking = cmd.type === "link";
-  const resolved = await resolveProof(request, env, key, { linking });
+  const signingOut = cmd.type === "signout";
+  const resolved = await resolveProof(request, env, key, {
+    linking,
+    allowImplicitSession: signingOut,
+  });
   if (resolved.error) return reply({ error: resolved.error }, resolved.status);
   const { proof, account, handle } = resolved;
   delete cmd.key;
@@ -140,8 +144,13 @@ async function accountCall(request, env, ctx, cmd, key) {
     const who = await db.link(account.userId, proof.guest);
     return answer({ room: { handle: account.userId, email: account.email, who } }, 200);
   }
-  if (cmd.type === "signout")
-    return answer({ room: await db.signOut(proof.session, handle, cmd.device) }, 200);
+  if (signingOut) {
+    const out = await db.signOut(proof.session, handle, cmd.device);
+    const cleared = await signOutSession(request, env);
+    const res = reply({ room: out }, 200);
+    for (const value of cleared) res.headers.append("Set-Cookie", value);
+    return res;
+  }
   const result = await db.request(proof, cmd);
   if (!result.error && cmd.type === "start")
     metric(env, ctx, "daily_start_accepted", result.room.settings.size, source(request));
@@ -470,10 +479,11 @@ async function dispatch(request, env, ctx, hooks = {}) {
   }
   const cmd = await readJsonBody(request.body, account ? 65536 : 2048);
   const key = extractKey(request, cmd);
+  const implicitSignout = account && cmd?.type === "signout" && !key && !!sessionToken(request);
   if (
     !cmd ||
     typeof key !== "string" ||
-    !key ||
+    (!key && !implicitSignout) ||
     (!account && !guestKey.test(key)) ||
     typeof cmd.type !== "string"
   ) {

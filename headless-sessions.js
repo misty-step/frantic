@@ -13,6 +13,7 @@ import {
 import {
   applyTourAction,
   createTourSession,
+  finalizeTourSession,
   previewTourPath,
   tourRecordPayload,
   tourView,
@@ -251,11 +252,12 @@ export function tourSession(sql, owner, cmd, now) {
     const evaluation = previewTourPath(state, cmd.path);
     return {
       valid: Boolean(evaluation),
-      preview: evaluation,
+      preview: evaluation ?? null,
     };
   }
 
   if (type === "action") {
+    check(!row.recorded && state.phase !== "over", "This Tour run is already finished.");
     const { result } = applyTourAction(state, cmd);
     const recorded = recordTourIfNeeded(sql, owner, row, state, now, false);
     sql.exec(
@@ -274,6 +276,7 @@ export function tourSession(sql, owner, cmd, now) {
 
   if (type === "finish") {
     const recorded = recordTourIfNeeded(sql, owner, row, state, now, true);
+    finalizeTourSession(state);
     let ticket = null;
     if (cmd.share) {
       ticket = records(

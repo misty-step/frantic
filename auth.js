@@ -57,6 +57,17 @@ export async function readSession(request, env) {
   };
 }
 
+/** Revoke the active Better Auth session and return Set-Cookie clearing headers. */
+export async function signOutSession(request, env) {
+  if (!accountsReady(env) || !sessionToken(request)) return [];
+  const auth = await authFor(env, new URL(request.url).origin);
+  const { headers } = await auth.api.signOut({
+    headers: request.headers,
+    returnHeaders: true,
+  });
+  return headers.getSetCookie();
+}
+
 const base64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 
 // Passkeys saved before Better Auth live in the Ledger. Copy one into D1 the

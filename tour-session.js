@@ -188,6 +188,20 @@ export function tourView(s, { includeLog = true, billDepth = 3, recorded = false
     loot: s.loot || null,
     bagCount: s.bag?.length ?? 0,
     reserveCount: s.reserve?.length ?? 0,
+    waiting: (() => {
+      const onStage = new Set((s.board || []).map((t) => t.id));
+      return (s.bag || [])
+        .filter((t) => !onStage.has(t.id))
+        .map((t) => {
+          const merged = s.overlays?.[t.id] ? { ...t, ...s.overlays[t.id] } : t;
+          return {
+            id: merged.id,
+            letter: merged.letter,
+            mod: merged.mod ?? null,
+            display: tileDisplay(merged),
+          };
+        });
+    })(),
     stats: s.stats || null,
     logLength: s.log?.length ?? 0,
     recorded,
@@ -206,7 +220,15 @@ export function previewTourPath(s, path) {
   return preview(s, path);
 }
 
+export function finalizeTourSession(s) {
+  finalizeTourStats(s);
+  s.phase = "over";
+  s.shop = null;
+  return s;
+}
+
 export function applyTourAction(s, cmd) {
+  check(s.phase !== "over", "This Tour run is already finished.");
   check(cmd && typeof cmd === "object", "Provide an action object.");
   const action = cmd.action ?? cmd.type;
   check(typeof action === "string", "Specify an action.");

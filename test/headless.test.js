@@ -551,3 +551,296 @@ test("Tour HTTP API supports reroll, buy, move, sell, cutout use/discard, and Pa
     h.close();
   }
 });
+
+test("Tour finalization permanently locks the run (M3WJ5X CUD -> finish -> CUB rejected -> ticket and history both stay 28)", async () => {
+  const h = createLocalWorkerHarness();
+  const key = crypto.randomUUID();
+  try {
+    const created = await h.fetch("/api/tour/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ seed: "M3WJ5X", size: 4, remix: false }),
+    });
+    assert.equal(created.status, 201);
+    const { run } = await created.json();
+    assert.equal(run.bagCount, 32);
+    assert.equal(run.board.length, 16);
+    assert.equal(run.reserveCount, 16);
+    assert.equal(run.waiting.length, 16);
+    for (const tile of run.waiting) {
+      assert.equal(typeof tile.id, "number");
+      assert.equal(typeof tile.letter, "string");
+      assert.ok(tile.letter.length >= 1);
+      assert.ok(tile.mod === null || typeof tile.mod === "string");
+      assert.equal(typeof tile.display, "string");
+    }
+
+    const letters = run.board.map((t) => t.letter);
+    const solved = solve(letters);
+    const cudPath = solved.get("CUD");
+    const cubPath = solved.get("CUB");
+    assert.ok(cudPath, "M3WJ5X opening board contains CUD");
+    assert.ok(cubPath, "M3WJ5X opening board contains CUB");
+
+    // Play CUD (28 pts)
+    const playCud = await h.fetch(`/api/tour/runs/${run.token}/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ action: "play", path: cudPath }),
+    });
+    assert.equal(playCud.status, 200);
+    const afterCud = await playCud.json();
+    assert.equal(afterCud.result.word, "CUD");
+    assert.equal(afterCud.result.total, 28);
+    assert.equal(afterCud.run.total, 28);
+
+    // Finalize run without share first
+    const finished = await h.fetch(`/api/tour/runs/${run.token}/finish`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({}),
+    });
+    assert.equal(finished.status, 200);
+    const finishedBody = await finished.json();
+    assert.equal(finishedBody.run.phase, "over");
+    assert.equal(finishedBody.run.total, 28);
+    assert.equal(finishedBody.run.recorded, true);
+
+    // Attempting to play CUB after finish MUST be rejected with 409
+    const playCub = await h.fetch(`/api/tour/runs/${run.token}/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ action: "play", path: cubPath }),
+    });
+    assert.equal(playCub.status, 409);
+
+    // Preview on finished run returns valid: false
+    const previewCub = await h.fetch(`/api/tour/runs/${run.token}/preview`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ path: cubPath }),
+    });
+    assert.equal(previewCub.status, 200);
+    assert.deepEqual(await previewCub.json(), { valid: false, preview: null });
+
+    // Calling finish again with { share: true } is idempotent and mints a 28-point ticket (never 56)
+    const shared = await h.fetch(`/api/tour/runs/${run.token}/finish`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ share: true }),
+    });
+    assert.equal(shared.status, 200);
+    const sharedBody = await shared.json();
+    assert.equal(sharedBody.run.phase, "over");
+    assert.equal(sharedBody.run.total, 28);
+    assert.equal(sharedBody.run.words.length, 1);
+    assert.ok(sharedBody.ticket?.id);
+
+    const ticketRes = await h.fetch(`/api/tickets/tour/${sharedBody.ticket.id}`);
+    assert.equal(ticketRes.status, 200);
+    const ticket = await ticketRes.json();
+    assert.equal(ticket.card.points, 28);
+    assert.equal(ticket.card.count, 1);
+    assert.equal(ticket.card.seed, "M3WJ5X");
+
+    // History agrees with the ticket: exactly 28 points
+    const histRes = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ type: "history" }),
+    });
+    assert.equal(histRes.status, 200);
+    const hist = (await histRes.json()).room;
+    assert.equal(hist.items.length, 1);
+    assert.equal(hist.items[0].kind, "tour");
+    assert.equal(hist.items[0].points, 28);
+  } finally {
+    h.close();
+  }
+});
+
+test("POST /api/account { type: 'signout' } revokes Better Auth session and immediately blocks opening games", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { readFileSync } = await import("node:fs");
+  const authDb = new DatabaseSync(":memory:");
+  authDb.exec(readFileSync(new URL("../migrations/0001_auth.sql", import.meta.url), "utf8"));
+  const outbox = [];
+  const h = createLocalWorkerHarness();
+  h.env.DB = authDb;
+  h.env.BETTER_AUTH_SECRET = "s".repeat(40);
+  h.env.EMAIL_FROM = "frantic@example.test";
+  h.env.EMAIL = { send: async (mail) => outbox.push(mail) };
+
+  const guestKey = crypto.randomUUID();
+  try {
+    // 1. Play as guest and sign in via Better Auth magic link
+    const sendLinkRes = await h.fetch("/api/auth/sign-in/magic-link", {
+      method: "POST",
+      headers: { Origin: h.origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "agent-signout@example.test", callbackURL: "/?signed-in=1" }),
+    });
+    assert.equal(sendLinkRes.status, 200);
+    assert.equal(outbox.length, 1);
+    const verifyUrl = new URL(outbox[0].text.match(/https:\S+/)[0]);
+    const verifyRes = await h.fetch(verifyUrl.pathname + verifyUrl.search, {
+      headers: { Origin: h.origin },
+    });
+    assert.equal(verifyRes.status, 302);
+    const cookieJar = new Map();
+    const applySetCookies = (res) => {
+      for (const raw of res.headers.getSetCookie()) {
+        const [pair, ...attrs] = raw.split(";").map((p) => p.trim());
+        const eq = pair.indexOf("=");
+        const name = pair.slice(0, eq);
+        const val = pair.slice(eq + 1);
+        const expired = attrs.some((a) => /^max-age=0$/i.test(a)) || val === "";
+        if (expired) cookieJar.delete(name);
+        else cookieJar.set(name, val);
+      }
+    };
+    const cookieHeader = () =>
+      [...cookieJar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+
+    applySetCookies(verifyRes);
+    const sessionTokenCookie = [...cookieJar.entries()].find(([k]) =>
+      k.endsWith("better-auth.session_token"),
+    );
+    assert.ok(sessionTokenCookie, "Session cookie issued");
+    const rawTokenCookie = `${sessionTokenCookie[0]}=${sessionTokenCookie[1]}`;
+
+    // 2. Link guest to signed-in member account
+    const linkRes = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader() },
+      body: JSON.stringify({ type: "link", key: guestKey }),
+    });
+    assert.equal(linkRes.status, 200);
+    const memberKey = "member." + (await linkRes.json()).room.handle;
+
+    // 3. Signed-in history succeeds before sign-out
+    const beforeHistory = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader() },
+      body: JSON.stringify({ type: "history", key: memberKey }),
+    });
+    assert.equal(beforeHistory.status, 200);
+    assert.equal(authDb.prepare('SELECT count(*) AS n FROM "session"').get().n, 1);
+
+    // 4. Sign out using ONLY the documented /api/account { type: "signout" } command
+    const signOutRes = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader() },
+      body: JSON.stringify({ type: "signout", key: memberKey }),
+    });
+    assert.equal(signOutRes.status, 200);
+    assert.deepEqual((await signOutRes.json()).room, { signedOut: true });
+    assert.equal(authDb.prepare('SELECT count(*) AS n FROM "session"').get().n, 0);
+    assert.ok(
+      signOutRes.headers.getSetCookie().some((c) => c.includes("session_token=") && c.includes("Max-Age=0")),
+      "Sign-out clears session cookie",
+    );
+    applySetCookies(signOutRes);
+
+    // 5. Opening games MUST now fail with 401 — both with updated cookie jar AND with replayed raw session token
+    const afterJar = await h.fetch("/api/account", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(cookieHeader() ? { Cookie: cookieHeader() } : {}),
+      },
+      body: JSON.stringify({ type: "history", key: memberKey }),
+    });
+    assert.equal(afterJar.status, 401);
+
+    const afterRawToken = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: rawTokenCookie },
+      body: JSON.stringify({ type: "history", key: memberKey }),
+    });
+    assert.equal(afterRawToken.status, 401);
+
+    // 6. Calling /api/auth/sign-out afterwards (as the browser does in leave()) remains idempotent
+    const authSignOut = await h.fetch("/api/auth/sign-out", {
+      method: "POST",
+      headers: { Origin: h.origin, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(authSignOut.status, 200);
+  } finally {
+    h.close();
+    authDb.close();
+  }
+});
+
+test("Party record contract, Daily required day, and Tour waiting Print Bag match OpenAPI & llms.txt", async () => {
+  const h = createLocalWorkerHarness();
+  const key = crypto.randomUUID();
+  try {
+    const spec = await (await h.fetch("/openapi.json")).json();
+    const llms = await (await h.fetch("/llms.txt")).text();
+
+    // Verify /api/table oneOf uses distinct PartyRoomView, PartyCatAvailability, null (no catch-all object)
+    const tableOneOf = spec.paths["/api/table"].post.responses["200"].content["application/json"].schema.properties.room.oneOf;
+    assert.deepEqual(tableOneOf, [
+      { $ref: "#/components/schemas/PartyRoomView" },
+      { $ref: "#/components/schemas/PartyCatAvailability" },
+      { type: "null" },
+    ]);
+
+    // Verify PartyRecordCommand documents all 13 required fields and saving succeeds with them
+    const partyReq = spec.components.schemas.PartyRecordCommand.required;
+    for (const f of ["type", "kind", "token", "points", "count", "longest", "size", "place", "players", "round", "rounds", "min", "seconds", "mode", "total"]) {
+      assert.ok(partyReq.includes(f), `PartyRecordCommand requires ${f}`);
+    }
+    const saveParty = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({
+        type: "record",
+        kind: "party",
+        token: "ROOM-1-12345678",
+        points: 12,
+        count: 5,
+        longest: 6,
+        size: 4,
+        place: 1,
+        players: 2,
+        round: 1,
+        rounds: 1,
+        min: 3,
+        seconds: 30,
+        mode: "classic",
+        total: 12,
+      }),
+    });
+    assert.equal(saveParty.status, 200);
+    assert.deepEqual((await saveParty.json()).room, { saved: true });
+
+    // Verify Daily fresh start requires day from today, and llms.txt marks day required
+    assert.ok(llms.includes('{ type: "start", day, zone? }'));
+    assert.ok(llms.includes("/api/auth/sign-out"));
+    assert.ok(llms.includes("run.waiting"));
+    const freshNoDay = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ type: "start" }),
+    });
+    assert.equal(freshNoDay.status, 409);
+
+    const todayRes = await (
+      await h.fetch("/api/account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+        body: JSON.stringify({ type: "today" }),
+      })
+    ).json();
+    const freshWithDay = await h.fetch("/api/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify({ type: "start", day: todayRes.room.day }),
+    });
+    assert.equal(freshWithDay.status, 200);
+  } finally {
+    h.close();
+  }
+});
