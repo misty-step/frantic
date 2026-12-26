@@ -414,6 +414,8 @@ export async function runHeadlessProof({ baseUrl } = {}) {
     assert.equal(tourState.phase, "play");
     assert.equal(tourState.waiting.length, tourState.reserveCount);
     assert.equal(tourState.board.length + tourState.waiting.length, tourState.bagCount);
+    assert.equal(tourState.waiting.map((tile) => tile.letter).join(""), "AEEEIIOODGLNNSTT");
+    assert.ok(tourState.waiting.every((tile) => tile.mod === null));
 
     // Play highest-preview words until Opening Gig clears into Merch Table
     for (let turn = 0; turn < 5 && tourState.phase === "play"; turn++) {

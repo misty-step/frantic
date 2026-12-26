@@ -189,8 +189,9 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           required: ["id", "letter", "mod", "display"],
           properties: {
             id: { type: "integer", minimum: 0 },
-            letter: { type: "string", description: "Uppercase letter(s) waiting in the Print Bag (in bag-ID order, not draw order)." },
+            letter: { type: "string", description: "Letter or linked letters printed on the tile." },
             mod: {
+              description: "Permanent finish ID from tour.finishes in /api/catalog, or null for plain type.",
               type: ["string", "null"],
               enum: ["foil", "hot", "glass", "lead", "wild", "mosh", null],
             },
@@ -279,7 +280,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
             waiting: {
               type: "array",
               items: ref("TourWaitingTile"),
-              description: "All tiles currently waiting in the Print Bag (not on stage), in bag-ID order with letters and finishes (never leaking draw order).",
+              description: "Off-stage tiles as shown in the Print Bag, in bag-ID order. Excludes temporary gig effects and reveals no draw order.",
             },
             stats: { type: ["object", "null"] },
             logLength: { type: "integer", minimum: 0, maximum: maxTourReplayActions },
@@ -342,7 +343,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         },
         PartyRoomView: {
           type: "object",
-          required: ["code", "version", "now", "me", "host", "players", "roundId", "phase", "round", "settings", "board", "words"],
+          required: ["code", "version", "now", "me", "host", "players", "roundId", "phase", "round", "settings", "starts", "ends", "board", "words"],
           properties: {
             code: { type: "string", pattern: "^[A-Z0-9]{4}$" },
             version: { type: "integer" },
@@ -390,6 +391,21 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         AccountCommand: {
           type: "object",
           required: ["type"],
+          allOf: [
+            {
+              if: { properties: { type: { const: "start" } } },
+              then: { required: ["day"] },
+            },
+            {
+              if: { properties: { type: { const: "record" } } },
+              then: {
+                oneOf: [
+                  ref("PartyRecordCommand"),
+                  { required: ["kind"], properties: { kind: { const: "tour" } } },
+                ],
+              },
+            },
+          ],
           properties: {
             key: { type: "string", description: "Guest UUID v4 or `member.<userId>` (or pass via X-Frantic-Key / Bearer)." },
             type: {
@@ -425,7 +441,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
             day: {
               type: "string",
               pattern: "^\\d{4}-\\d{2}-\\d{2}$",
-              description: "Puzzle date (YYYY-MM-DD). REQUIRED for a fresh Daily start (must match today.day from { type: 'today', zone? }); optional for sync, word, finish, leaders, and share (defaults to today in zone).",
+              description: "Puzzle date (YYYY-MM-DD). Required for a fresh Daily start. Copy room.day from the 'today' response and use the same zone. For sync, word, finish, leaders, and share, day defaults to today in that zone.",
             },
             zone: { type: "string", description: "IANA time zone (defaults to UTC)." },
             path: ref("TilePath"),
@@ -444,7 +460,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
             longest: { type: "integer", minimum: 0, maximum: 26, description: "Required for record (party/solo): longest word length." },
             size: { type: "integer", enum: [4, 5, 6], description: "Required for record (party/solo): board dimension." },
             place: { type: "integer", minimum: 1, maximum: 24, description: "Required for record (party/solo): 1-based round placement (1..players)." },
-            players: { type: "integer", minimum: 1, maximum: 24, description: "Required for record (party/solo): total players in the room (1-24)." },
+            players: { type: "integer", minimum: 1, maximum: 24, description: "Required for record (party/solo): number of players with playing=true (1-24)." },
             round: { type: "integer", minimum: 1, maximum: 5, description: "Required for record (party/solo): 1-based round index (1..rounds)." },
             rounds: { type: "integer", enum: [1, 3, 5], description: "Required for record (party/solo): total rounds in the match." },
             min: { type: "integer", enum: [3, 4, 5, 6], description: "Required for record (party/solo): minimum word length." },
@@ -494,19 +510,19 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
         },
         PartyRecordCommand: {
           type: "object",
-          description: "Complete POST /api/account payload for persisting a completed Party or client-side Solo round into Moneyball history.",
+          description: "Save one completed Party or client-side Solo round. At Party reveal, find your seat in room.players using room.me. If playing is true, copy your points, count and total. Use room.round and take size, rounds, min, seconds and mode from room.settings.",
           required: ["type", "kind", "token", "points", "count", "longest", "size", "place", "players", "round", "rounds", "min", "seconds", "mode", "total"],
           properties: {
             key: { type: "string" },
             type: { type: "string", const: "record" },
             kind: { type: "string", enum: ["party", "solo"] },
-            token: { type: "string", pattern: "^[A-Za-z0-9-]{8,52}$" },
+            token: { type: "string", pattern: "^[A-Za-z0-9-]{8,52}$", description: "For Party use room.code + '-' + room.starts. Reuse it for retries." },
             points: { type: "integer", minimum: 0, maximum: 100000 },
             count: { type: "integer", minimum: 0, maximum: 10000 },
-            longest: { type: "integer", minimum: 0, maximum: 26 },
+            longest: { type: "integer", minimum: 0, maximum: 26, description: "Longest word length for your seat, including clashes, or 0 if none." },
             size: { type: "integer", enum: [4, 5, 6] },
-            place: { type: "integer", minimum: 1, maximum: 24 },
-            players: { type: "integer", minimum: 1, maximum: 24 },
+            place: { type: "integer", minimum: 1, maximum: 24, description: "One plus the number of participants with more round points than you." },
+            players: { type: "integer", minimum: 1, maximum: 24, description: "Count only entries in room.players with playing=true." },
             round: { type: "integer", minimum: 1, maximum: 5 },
             rounds: { type: "integer", enum: [1, 3, 5] },
             min: { type: "integer", enum: [3, 4, 5, 6] },
@@ -883,7 +899,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           operationId: "postAccountCommand",
           summary: "Daily puzzle, Moneyball stats/history, leaderboard, friends, profile, share tickets, and push reminders",
           description:
-            "Unified Ledger endpoint supporting Daily (today, start [requires day matching today.day], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for all 13 required fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Finished Daily responses include the deterministic seed and possible word count.\n\n**Signing out**\n\n" +
+            "Unified Ledger endpoint supporting Daily (today, start [requires day matching room.day from 'today'], sync, word, finish, leaders, share), private stats & history (history, record [see PartyRecordCommand for the token and 12 required result fields on party/solo]), profiles (profile, resetProfile), friends (friends, rotateLink, invite, accept, decline, cancelInvite, removeFriend), reminders (reminder, setReminder, disableReminder, testPush), and account linking (restore, link, signout). Finished Daily responses include the deterministic seed and possible word count.\n\n**Signing out**\n\n" +
             signOutSteps,
           parameters: keyParameters,
           requestBody: {

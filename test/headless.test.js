@@ -1,4 +1,5 @@
 import test from "node:test";
+import Ajv2020 from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
 import { createLocalWorkerHarness, runHeadlessProof } from "../scripts/headless-play.mjs";
 import { dealSolo, replaySolo, soloBoard } from "../solo-engine.js";
@@ -564,6 +565,45 @@ test("Tour HTTP API supports reroll, buy, move, sell, cutout use/discard, and Pa
   }
 });
 
+test("Tour Print Bag shows printed finishes even when a temporary wild leaves the stage", async () => {
+  const h = createLocalWorkerHarness();
+  const headers = { "Content-Type": "application/json", "X-Frantic-Key": crypto.randomUUID() };
+  async function post(path, body) {
+    const res = await h.fetch(path, { method: "POST", headers, body: JSON.stringify(body) });
+    assert.ok(res.ok);
+    return (await res.json()).run;
+  }
+  try {
+    const start = await post("/api/tour/runs", { seed: "M3WJ5X-4R" });
+    assert.deepEqual(start.waiting.filter((t) => t.mod).map((t) => [t.id, t.letter, t.mod, t.display]), [
+      [9, "O", "mosh", "O↻"],
+      [15, "D", "foil", "D+"],
+      [18, "G", "wild", "*★"],
+      [24, "N", "hot", "N×"],
+    ]);
+
+    const url = `/api/tour/runs/${start.token}`;
+    const act = (body) => post(url + "/actions", body);
+    await act({ action: "play", path: [3, 6, 5, 2, 7, 11, 15] }); // AMIDOLS
+    const { shop } = await act({ action: "play", path: [4, 8, 5, 10, 11, 15, 14] }); // BAFFLER
+    await act({ action: "buy", index: shop.items.find((item) => item.name === "Wite-Out").index });
+    const gig = await act({ action: "next" });
+    const { id, letter, mod, display } = gig.board[0];
+    const used = await act({ action: "use", slot: 0, targets: [0] });
+    assert.equal(used.board[0].mod, "wild");
+
+    const shaken = await act({ action: "shake" });
+    assert.deepEqual(shaken.waiting.find((t) => t.id === id), { id, letter, mod, display });
+    const inspected = await h.fetch(url + "?includeLog=false", { headers });
+    assert.deepEqual((await inspected.json()).run.waiting, shaken.waiting);
+    const redrawn = await act({ action: "shake" });
+    assert.equal(redrawn.board.find((t) => t.id === id).mod, "wild");
+    assert.ok(!redrawn.waiting.some((t) => t.id === id));
+  } finally {
+    h.close();
+  }
+});
+
 test("Tour finalization permanently locks the run (M3WJ5X CUD -> finish -> CUB rejected -> ticket and history both stay 28)", async () => {
   const h = createLocalWorkerHarness();
   const key = crypto.randomUUID();
@@ -790,52 +830,100 @@ test("POST /api/account { type: 'signout' } revokes Better Auth session and imme
   }
 });
 
-test("Party record contract, Daily required day, and Tour waiting Print Bag match OpenAPI & llms.txt", async () => {
+function compileSchema(spec, content) {
+  const ajv = new Ajv2020({ strict: false, validateFormats: false });
+  return ajv.compile({ components: spec.components, ...content["application/json"].schema });
+}
+
+test("Party responses and the round saved from reveal match the published endpoint schemas", async (t) => {
+  const h = createLocalWorkerHarness();
+  t.after(() => h.close());
+  const spec = await (await h.fetch("/openapi.json")).json();
+  const guide = await (await h.fetch("/llms.txt")).text();
+  const table = spec.paths["/api/table"].post.responses[200].content;
+  assert.deepEqual(table["application/json"].schema.properties.room.oneOf, [
+    { $ref: "#/components/schemas/PartyRoomView" },
+    { $ref: "#/components/schemas/PartyCatAvailability" },
+    { type: "null" },
+  ]);
+  const validTable = compileSchema(spec, table);
+  const validAccount = compileSchema(spec, spec.paths["/api/account"].post.requestBody.content);
+  assert.equal(validTable({ room: {} }), false);
+  const host = crypto.randomUUID();
+  const guest = crypto.randomUUID();
+  async function post(path, key, command) {
+    const response = await h.fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify(command),
+    });
+    assert.equal(response.status, 200, command.type);
+    const body = await response.json();
+    if (path === "/api/table") assert.ok(validTable(body), JSON.stringify(validTable.errors));
+    return body.room;
+  }
+
+  const lobby = await post("/api/table", host, {
+    type: "create", name: "Host", settings: { seconds: 30, rounds: 1 },
+  });
+  assert.equal(lobby.phase, "lobby");
+  const { code } = lobby;
+  await post("/api/table", guest, { type: "cats", code });
+  await post("/api/table", guest, { type: "join", code, name: "Guest" });
+  const start = await post("/api/table", host, { type: "start", code, roundId: lobby.roundId });
+  h.advanceClock(start.starts - start.now);
+  const play = await post("/api/table", guest, { type: "sync", code });
+  const [path] = solve(play.board, play.settings.min).values();
+  await post("/api/table", guest, { type: "word", code, roundId: play.roundId, path });
+  h.advanceClock(play.ends - play.now);
+  const room = await post("/api/table", guest, { type: "sync", code });
+  assert.equal(room.phase, "reveal");
+  assert.equal(await post("/api/table", host, { type: "leave", code }), null);
+
+  const players = room.players.filter((p) => p.playing);
+  const me = players.find((p) => p.seat === room.me);
+  const words = room.words.filter((w) => w.seat === room.me);
+  const { size, rounds, min, seconds, mode } = room.settings;
+  const record = {
+    type: "record", kind: "party", token: code + "-" + room.starts,
+    points: me.points, count: me.count, total: me.total,
+    longest: Math.max(0, ...words.map((w) => w.word.length)),
+    players: players.length, place: 1 + players.filter((p) => p.points > me.points).length,
+    round: room.round, size, rounds, min, seconds, mode,
+  };
+  assert.ok(validAccount(record), JSON.stringify(validAccount.errors));
+  const instructions = guide.split("\n").find((line) => line.includes('kind: "party"|"solo"'));
+  assert.ok(instructions, "account guide lists the Party record command");
+  for (const field of Object.keys(record)) {
+    assert.ok(spec.components.schemas.PartyRecordCommand.required.includes(field), field);
+    assert.match(instructions, new RegExp(`\\b${field}\\b`));
+    const incomplete = { ...record };
+    delete incomplete[field];
+    assert.equal(validAccount(incomplete), false, `missing ${field}`);
+  }
+  assert.ok(validAccount({ type: "history" }));
+  assert.deepEqual(await post("/api/account", guest, record), { saved: true });
+  await post("/api/account", guest, record); // Retry with the same round token.
+  const { items } = await post("/api/account", guest, { type: "history" });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].kind, "party");
+  assert.equal(items[0].points, score(words[0].word));
+  assert.equal(items[0].longest, words[0].word.length);
+});
+
+test("Daily required day and Tour waiting Print Bag match OpenAPI & llms.txt", async () => {
   const h = createLocalWorkerHarness();
   const key = crypto.randomUUID();
   try {
-    const spec = await (await h.fetch("/openapi.json")).json();
     const llms = await (await h.fetch("/llms.txt")).text();
 
-    // Verify /api/table oneOf uses distinct PartyRoomView, PartyCatAvailability, null (no catch-all object)
-    const tableOneOf = spec.paths["/api/table"].post.responses["200"].content["application/json"].schema.properties.room.oneOf;
-    assert.deepEqual(tableOneOf, [
-      { $ref: "#/components/schemas/PartyRoomView" },
-      { $ref: "#/components/schemas/PartyCatAvailability" },
-      { type: "null" },
-    ]);
-
-    // Verify PartyRecordCommand documents all 13 required fields and saving succeeds with them
-    const partyReq = spec.components.schemas.PartyRecordCommand.required;
-    for (const f of ["type", "kind", "token", "points", "count", "longest", "size", "place", "players", "round", "rounds", "min", "seconds", "mode", "total"]) {
-      assert.ok(partyReq.includes(f), `PartyRecordCommand requires ${f}`);
-    }
-    const saveParty = await h.fetch("/api/account", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
-      body: JSON.stringify({
-        type: "record",
-        kind: "party",
-        token: "ROOM-1-12345678",
-        points: 12,
-        count: 5,
-        longest: 6,
-        size: 4,
-        place: 1,
-        players: 2,
-        round: 1,
-        rounds: 1,
-        min: 3,
-        seconds: 30,
-        mode: "classic",
-        total: 12,
-      }),
-    });
-    assert.equal(saveParty.status, 200);
-    assert.deepEqual((await saveParty.json()).room, { saved: true });
-
-    // Verify Daily fresh start requires day from today, and llms.txt marks day required
-    assert.ok(llms.includes('{ type: "start", day, zone? }'));
+    // Only Daily start requires the date from the preview.
+    const spec = await (await h.fetch("/openapi.json")).json();
+    const validAccount = compileSchema(spec, spec.paths["/api/account"].post.requestBody.content);
+    assert.ok(validAccount({ type: "today" }));
+    assert.equal(validAccount({ type: "start" }), false);
+    const startGuide = llms.split("\n").find((line) => line.includes('{ type: "start", day, zone? }'));
+    assert.match(startGuide, /`day` is required.*`room\.day`/);
     assert.ok(llms.includes("run.waiting"));
     const freshNoDay = await h.fetch("/api/account", {
       method: "POST",
@@ -851,6 +939,8 @@ test("Party record contract, Daily required day, and Tour waiting Print Bag matc
         body: JSON.stringify({ type: "today" }),
       })
     ).json();
+    assert.equal(todayRes.room.state, "fresh");
+    assert.ok(validAccount({ type: "start", day: todayRes.room.day }));
     const freshWithDay = await h.fetch("/api/account", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Frantic-Key": key },

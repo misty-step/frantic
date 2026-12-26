@@ -53,6 +53,7 @@ A word path is an array of distinct 0-based tile indices where consecutive tiles
 - \`POST /api/tour/runs\` — Start a run (\`{ seed?, size?: 4|5|6, remix?: false }\`). Returns \`201\` with \`run.token\`, canonical \`run.seed\`, \`run.board\`, \`run.waiting\` (all Print Bag tiles not on stage with \`id\`, \`letter\`, \`mod\`, \`display\` in bag-ID order), constraints (active Headliner, Heckler marks, Bounty target, upcoming bill), band, pocket, zines, and replay \`log\`.
 - \`GET /api/tour/runs\` — List your Tour runs.
 - \`GET /api/tour/runs/{token}\` — Inspect full Tour state including \`waiting\` Print Bag tiles (\`?includeLog=false&billDepth=8\`).
+  Each waiting tile shows its printed letters and permanent finish. Match \`mod\` to \`tour.finishes[].id\` in \`/api/catalog\` (\`null\` means plain type). Temporary gig effects apply when the tile returns to the board.
 - \`POST /api/tour/runs/{token}/preview\` — Non-mutating Balatro score breakdown for \`{ path }\`.
 - \`POST /api/tour/runs/{token}/actions\` — Apply one move (returns \`409\` once the run is finished):
   - \`{ action: "play", path }\` — Play a word path (returns Balatro step cascade + updated state).
@@ -68,8 +69,8 @@ A word path is an array of distinct 0-based tile indices where consecutive tiles
 
 ### 3. Daily Puzzle (\`POST /api/account\`)
 One global board per day (4×4 Sun–Fri, 5×5 Sat, 120s, 3-second server countdown):
-- \`{ type: "today", zone? }\` — Preview today's status, \`day\` (YYYY-MM-DD), streak, and settings (no board spoiler).
-- \`{ type: "start", day, zone? }\` — Start today's attempt; **\`day\` is required for a fresh start** and must match \`today.day\` from \`{ type: "today", zone? }\`. Wait until \`now >= starts\` (~3000ms).
+- \`{ type: "today", zone? }\` — Preview today's status, streak, and settings without starting the clock. Read \`room.day\` (YYYY-MM-DD) from the response.
+- \`{ type: "start", day, zone? }\` — **\`day\` is required for a fresh start.** Copy \`room.day\` from the \`today\` response and use the same \`zone\` (default UTC). If the day changed, preview again. Wait \`room.starts - room.now\` milliseconds (about 3 seconds) before syncing.
 - \`{ type: "sync", day?, zone? }\` — Fetch active board, timer, words, and score (\`day\` defaults to today in \`zone\`).
 - \`{ type: "word", day?, path }\` — Submit a tile path; server replays every move deterministically.
 - \`{ type: "finish", day? }\` — Lock score early; revealed response includes \`place\`, \`participants\`, \`streak\`, \`possible\`, and deterministic replay \`seed\`.
@@ -83,7 +84,11 @@ One global board per day (4×4 Sun–Fri, 5×5 Sat, 120s, 3-second server countd
 - Players: \`{ type: "sync", code }\` once \`now >= starts\`, submit \`{ type: "word", code, roundId, path, quaked? }\`.
 - Reveal: Once \`now >= ends\` (or \`finish\` in a 1-player room), Classic mode cancels duplicate words across players (\`clash: true, points: 0\`); First Dibs awards each word only to the first claimant.
 - Host: \`{ type: "next", code, roundId }\` for next round, \`{ type: "rematch", code, roundId }\` to reset, \`{ type: "remove", code, seat }\` in lobby. Any player: \`{ type: "leave", code }\` (returns \`{ room: null }\`).
-- Saving a finished Party round to Moneyball history: call \`POST /api/account\` with \`{ type: "record", kind: "party", token, points, count, longest, size, place, players, round, rounds, min, seconds, mode, total }\` (all 13 fields required; optional Moneyball fields: \`ended\`, \`bestWord\`, \`bestPoints\`, \`longestWord\`, \`topWords\`, \`lengths\`, \`possible\`, \`uniqueCount\`, \`clashCount\`, \`outcome\`, \`matchOutcome\`, \`matchPlace\`).
+- At \`phase: "reveal"\`, save your round to Moneyball history with \`POST /api/account\` and your player key. Send \`{ type: "record", kind: "party", token, points, count, longest, size, place, players, round, rounds, min, seconds, mode, total }\`.
+  - Use \`room.code + "-" + room.starts\` as the token. Retry with the same token to avoid duplicates.
+  - Find your entry in \`room.players\` by \`seat === room.me\`. Only save if \`playing\` is true. Set \`players\` to the number of entries with \`playing: true\`. Copy your \`points\`, \`count\` and \`total\`. Your \`place\` is 1 plus the number of participants with more round points.
+  - Set \`longest\` to the greatest word length in \`room.words\` for your seat, including clashes, or 0 if none. Copy \`room.round\` and take \`size\`, \`rounds\`, \`min\`, \`seconds\` and \`mode\` from \`room.settings\`.
+  - Optional Moneyball fields include \`ended\`, \`bestWord\`, \`bestPoints\`, \`longestWord\`, \`topWords\`, \`lengths\`, \`possible\`, \`uniqueCount\`, \`clashCount\`, \`outcome\`, \`matchOutcome\` and \`matchPlace\`.
 
 ## Deterministic Replay, Verification & Tickets
 
@@ -96,7 +101,7 @@ One global board per day (4×4 Sun–Fri, 5×5 Sat, 120s, 3-second server countd
 ## Stats, Profiles, Friends & Reminders (\`POST /api/account\`)
 
 - \`{ type: "history", page? }\` — Account overview, paginated run list, active Daily runs, streak, and full Moneyball \`dashboard\` (\`overview\`, \`tour\`, \`daily\`, \`party\`, \`solo\`).
-- \`{ type: "record", kind: "party"|"solo", token, points, count, longest, size, place, players, round, rounds, min, seconds, mode, total, ... }\` — Persist a completed Party or client-side Solo round (all 13 fields required; see \`PartyRecordCommand\` in \`/openapi.json\`).
+- \`{ type: "record", kind: "party"|"solo", token, points, count, longest, size, place, players, round, rounds, min, seconds, mode, total, ... }\` — Persist a completed Party or client-side Solo round with a token and all 12 result fields. See \`PartyRecordCommand\` in \`/openapi.json\`.
 - \`{ type: "record", kind: "tour", token, seed, city, gig, word, best, points, count, won, ... }\` — Persist a completed client-side Tour run.
 - \`{ type: "profile", name, handle, cat, look }\` / \`{ type: "resetProfile" }\` — Manage signed-in public identity.
 - \`{ type: "friends" }\`, \`invite\`, \`accept\`, \`decline\`, \`cancelInvite\`, \`removeFriend\`, \`rotateLink\` — Friend circle & friend leaderboards.

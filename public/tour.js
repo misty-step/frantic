@@ -27,6 +27,7 @@ import {
   estimateTier,
   cutouts,
   finishes,
+  waitingTiles,
   run,
   newSeed,
   target,
@@ -483,13 +484,13 @@ const finish = (t) => finishes[t.mod];
 const glyph = (t) => (t.mod === "wild" ? "★" : t.letter);
 function bag() {
   inspector = null;
-  const shown = s.board.map((t) => t.id);
+  const waiting = waitingTiles(s);
   const group = (list) =>
     `<div class="type-case">${list.map((t) => `<b class="ink-${t.mod || "plain"}">${glyph(t)}<sup>${finish(t)?.[2] || ""}</sup></b>`).join("")}</div>`;
   popup(
     "Print Bag · " + s.bag.length,
     `<div class="bag-top">${art("bag", 0, 60)}<div>${format(s)}<strong>${s.board.length} on stage</strong></div></div>${group(s.board)}
- <h3>Waiting · ${s.bag.length - s.board.length}</h3>${group(s.bag.filter((t) => !shown.includes(t.id)))}
+ <h3>Waiting · ${waiting.length}</h3>${group(waiting)}
  ${Object.entries(finishes)
    .map(
      ([id, [name, desc, symbol]]) => `<p><b class="ink-${id}">${symbol} ${name}</b> · ${desc}</p>`,
