@@ -144,6 +144,16 @@ export function initialize(sql) {
       snapshot TEXT NOT NULL, card TEXT NOT NULL, created INTEGER NOT NULL,
       UNIQUE(owner,token,snapshot)
     );
+    CREATE TABLE IF NOT EXISTS solo_sessions (
+      token TEXT PRIMARY KEY, owner TEXT NOT NULL, state TEXT NOT NULL,
+      recorded INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS solo_sessions_owner ON solo_sessions(owner, updated DESC);
+    CREATE TABLE IF NOT EXISTS tour_sessions (
+      token TEXT PRIMARY KEY, owner TEXT NOT NULL, state TEXT NOT NULL,
+      recorded INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS tour_sessions_owner ON tour_sessions(owner, updated DESC);
   `);
   if (![...sql.exec("PRAGMA table_info(runs)")].some((c) => c.name === "rulesetVersion"))
     sql.exec("ALTER TABLE runs ADD COLUMN rulesetVersion INTEGER NOT NULL DEFAULT 1");
@@ -695,6 +705,14 @@ export function records(sql, owner, cmd, now) {
     players: [
       { ...who, seat: 0, playing: true, count: run.count, points: run.points, total: run.points },
     ],
-    ...(complete() ? { place: rank(run.points), participants: total(), streak: streak(day) } : {}),
+    ...(complete()
+      ? {
+          place: rank(run.points),
+          participants: total(),
+          streak: streak(day),
+          ...(seed ? { seed } : {}),
+          possible: puzzlePossibleCount(puzzle.board, settings.min),
+        }
+      : {}),
   };
 }

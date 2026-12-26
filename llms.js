@@ -1,0 +1,106 @@
+// Agent-first plain-text guide served at /llms.txt.
+export function llmsText(origin = "https://frantic.mistystep.io") {
+  return `# Frantic
+
+> Find the words your friends miss. Headless-by-Default JSON HTTP API for Frantic's four word-game modes (Classic Solo, Daily Puzzle, Tour Roguelike, and 2P–24P Party Rooms) — powering AI agents, UAT, the web app, and future native iOS SwiftUI clients on one deterministic contract.
+
+## Machine-Readable Contracts
+
+- OpenAPI 3.1 specification: ${origin}/openapi.json
+- Static game catalog (cats, Tour bandmates, bosses, cutouts, finishes, rules, scoring): ${origin}/api/catalog
+- Service health & deployed release SHA: ${origin}/api/health
+- Engineering & product skill guide: ${origin}/SKILL.md
+- Word glossary by initial letter: ${origin}/glossary/{A-Z}.json
+
+## Identity & Authentication
+
+Every gameplay and account endpoint accepts a player capability key without requiring browser DOM or an Origin header:
+
+- **Guest session (zero-signup):** Generate any UUID v4 (e.g. \`550e8400-e29b-41d4-a716-446655440000\`).
+- **Signed-in account:** Authenticate via Better Auth (\`/api/auth/*\`), keep the \`better-auth.session_token\` cookie, and send \`member.<userId>\` (or omit \`key\` on \`/api/solo/*\` and \`/api/tour/*\` when the cookie is present).
+- **Where to pass \`key\`:** JSON request body \`{ "key": "..." }\`, or \`X-Frantic-Key: <key>\` header, or \`Authorization: Bearer <key>\` header.
+- **Browser CSRF invariant:** When an \`Origin\` header is present it must match \`${origin}\`; cross-site \`Sec-Fetch-Site\` requests are rejected. Non-browser HTTP clients (SwiftUI, curl, agents) may omit \`Origin\`.
+- **QA analytics hygiene:** Automated QA clients should include \`MistyStep-QA/1.0\` in \`User-Agent\`.
+
+## Tile Coordinates
+
+Boards are flattened row-major arrays of length \`size * size\` (\`4x4 = 16\`, \`5x5 = 25\`, \`6x6 = 36\`).
+A word path is an array of distinct 0-based tile indices where consecutive tiles are 8-way adjacent (horizontal, vertical, or diagonal). \`QU\` tiles count as 2 letters.
+
+## Gameplay Loops
+
+### 1. Classic Solo (\`/api/solo/runs\`)
+- \`POST /api/solo/runs\` — Start a solo run (\`{ settings?, seed?, countdownMs?: 0 }\`). Returns \`201\` with \`run.token\`, \`run.board\`, \`run.constraints\`, and timer state.
+- \`GET /api/solo/runs\` — List your solo runs.
+- \`GET /api/solo/runs/{token}\` — Inspect board, remaining time, quake state, and scored words.
+- \`POST /api/solo/runs/{token}/words\` — Submit \`{ path, quaked? }\`. Server validates adjacency, lexicon, golden/bounty bonuses, and clock.
+- \`POST /api/solo/runs/{token}/finish\` — Settle early (or after timeout), reveal \`seed\`, \`bountyWord\`, and \`possible\` word count, and auto-record to Moneyball stats.
+
+### 2. Tour Roguelike (\`/api/tour/runs\`)
+8 cities × 3 gigs (+ Encore) with no clock, 5-cat Band synergies, Cutouts, word-length Zines, and Headliner boss rules:
+- \`POST /api/tour/runs\` — Start a run (\`{ seed?, size?: 4|5|6, remix?: false }\`). Returns \`201\` with \`run.token\`, canonical \`run.seed\`, board, constraints (active Headliner, Heckler marks, Bounty target, upcoming bill), band, pocket, zines, and replay \`log\`.
+- \`GET /api/tour/runs\` — List your Tour runs.
+- \`GET /api/tour/runs/{token}\` — Inspect full Tour state (\`?includeLog=false&billDepth=8\`).
+- \`POST /api/tour/runs/{token}/preview\` — Non-mutating Balatro score breakdown for \`{ path }\`.
+- \`POST /api/tour/runs/{token}/actions\` — Apply one move:
+  - \`{ action: "play", path }\` — Play a word path (returns Balatro step cascade + updated state).
+  - \`{ action: "shake", pins }\` — Reroll unpinned tiles (pin up to 4 indices).
+  - \`{ action: "use", slot, targets }\` — Use a pocket Cutout on 1–2 board tile indices.
+  - \`{ action: "discard", slot }\` — Discard a pocket Cutout.
+  - \`{ action: "buy", index, pick? }\` — Buy a Merch Table item (\`pick\` required for Type Pack).
+  - \`{ action: "reroll" }\` — Reroll the Merch Table.
+  - \`{ action: "move", slot, dir }\` — Reorder Band cats (scores left to right).
+  - \`{ action: "sell", slot }\` — Sell a Band cat for half cost.
+  - \`{ action: "next" }\` — Advance from shop/milestone to the next gig.
+- \`POST /api/tour/runs/{token}/finish\` — Finalize/record Tour into Moneyball stats; pass \`{ share: true }\` to verify the full log via \`verifyTourReplay\` and mint a \`/tour/{id}\` ticket.
+
+### 3. Daily Puzzle (\`POST /api/account\`)
+One global board per day (4×4 Sun–Fri, 5×5 Sat, 120s, 3-second server countdown):
+- \`{ type: "today", zone? }\` — Preview today's status, streak, and settings (no board spoiler).
+- \`{ type: "start", day?, zone? }\` — Start today's attempt; wait until \`now >= starts\` (~3000ms).
+- \`{ type: "sync", day?, zone? }\` — Fetch active board, timer, words, and score.
+- \`{ type: "word", day?, path }\` — Submit a tile path; server replays every move deterministically.
+- \`{ type: "finish", day? }\` — Lock score early; revealed response includes \`place\`, \`participants\`, \`streak\`, \`possible\`, and deterministic replay \`seed\`.
+- \`{ type: "leaders", day?, scope?: "everyone"|"friends" }\` — Inspect ranked leaderboard.
+- \`{ type: "share", day? }\` — Mint a verified \`/s/{id}\` Daily score ticket.
+
+### 4. Party Multiplayer Rooms (2P–24P, \`POST /api/table\`)
+- Host: \`{ type: "create", name, cat?, settings? }\` -> returns 4-char \`room.code\`.
+- Guest: \`{ type: "cats", code }\` (check taken cats), then \`{ type: "join", code, name, cat? }\`.
+- Host: \`{ type: "settings", code, settings }\` (lobby only), \`{ type: "start", code, roundId }\` (3s synchronized countdown).
+- Players: \`{ type: "sync", code }\` once \`now >= starts\`, submit \`{ type: "word", code, roundId, path, quaked? }\`.
+- Reveal: Once \`now >= ends\` (or \`finish\` in a 1-player room), Classic mode cancels duplicate words across players (\`clash: true, points: 0\`); First Dibs awards each word only to the first claimant.
+- Host: \`{ type: "next", code, roundId }\` for next round, \`{ type: "rematch", code, roundId }\` to reset, \`{ type: "remove", code, seat }\` in lobby. Any player: \`{ type: "leave", code }\`.
+
+## Deterministic Replay, Verification & Tickets
+
+- \`POST /api/replay/daily\` — Replay \`{ seed, inputs: [{ path, elapsed }], rulesetVersion? }\` and verify exact points.
+- \`POST /api/replay/tour\` — Replay \`{ seed, log }\` via \`verifyTourReplay\` and return canonical state + SHA-256 hash.
+- \`POST /api/replay/solo\` — Replay \`{ seed, settings?, inputs: [{ path, elapsed?, quaked? }] }\` and verify exact points.
+- \`GET /api/tickets/daily/{id}\` — Read verified Daily score card JSON.
+- \`GET /api/tickets/tour/{id}\` — Read verified Tour score card JSON (including canonical replay \`seed\`).
+
+## Stats, Profiles, Friends & Reminders (\`POST /api/account\`)
+
+- \`{ type: "history", page? }\` — Account overview, paginated run list, active Daily runs, streak, and full Moneyball \`dashboard\` (\`overview\`, \`tour\`, \`daily\`, \`party\`, \`solo\`).
+- \`{ type: "record", kind: "solo"|"party"|"tour", ... }\` — Persist a completed client-side run into history.
+- \`{ type: "profile", name, handle, cat, look }\` / \`{ type: "resetProfile" }\` — Manage signed-in public identity.
+- \`{ type: "friends" }\`, \`invite\`, \`accept\`, \`decline\`, \`cancelInvite\`, \`removeFriend\`, \`rotateLink\` — Friend circle & friend leaderboards.
+- \`{ type: "reminder" }\`, \`setReminder\`, \`disableReminder\`, \`testPush\` — Signed-in Web Push reminders.
+- \`{ type: "restore" }\`, \`link\`, \`signout\` — Account recovery, guest-to-account merge, and sign-out.
+`;
+}
+
+export function llmsResponse(request) {
+  if (request.method !== "GET" && request.method !== "HEAD")
+    return new Response("Method not allowed.\n", { status: 405, headers: { Allow: "GET, HEAD" } });
+  const origin = new URL(request.url).origin;
+  return new Response(llmsText(origin), {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
