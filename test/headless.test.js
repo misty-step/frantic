@@ -552,6 +552,45 @@ test("Tour HTTP API supports reroll, buy, move, sell, cutout use/discard, and Pa
   }
 });
 
+test("Tour Print Bag shows printed finishes even when a temporary wild leaves the stage", async () => {
+  const h = createLocalWorkerHarness();
+  const headers = { "Content-Type": "application/json", "X-Frantic-Key": crypto.randomUUID() };
+  async function post(path, body) {
+    const res = await h.fetch(path, { method: "POST", headers, body: JSON.stringify(body) });
+    assert.ok(res.ok);
+    return (await res.json()).run;
+  }
+  try {
+    const start = await post("/api/tour/runs", { seed: "M3WJ5X-4R" });
+    assert.deepEqual(start.waiting.filter((t) => t.mod).map((t) => [t.id, t.letter, t.mod, t.display]), [
+      [9, "O", "mosh", "O↻"],
+      [15, "D", "foil", "D+"],
+      [18, "G", "wild", "*★"],
+      [24, "N", "hot", "N×"],
+    ]);
+
+    const url = `/api/tour/runs/${start.token}`;
+    const act = (body) => post(url + "/actions", body);
+    await act({ action: "play", path: [3, 6, 5, 2, 7, 11, 15] }); // AMIDOLS
+    const { shop } = await act({ action: "play", path: [4, 8, 5, 10, 11, 15, 14] }); // BAFFLER
+    await act({ action: "buy", index: shop.items.find((item) => item.name === "Wite-Out").index });
+    const gig = await act({ action: "next" });
+    const { id, letter, mod, display } = gig.board[0];
+    const used = await act({ action: "use", slot: 0, targets: [0] });
+    assert.equal(used.board[0].mod, "wild");
+
+    const shaken = await act({ action: "shake" });
+    assert.deepEqual(shaken.waiting.find((t) => t.id === id), { id, letter, mod, display });
+    const inspected = await h.fetch(url + "?includeLog=false", { headers });
+    assert.deepEqual((await inspected.json()).run.waiting, shaken.waiting);
+    const redrawn = await act({ action: "shake" });
+    assert.equal(redrawn.board.find((t) => t.id === id).mod, "wild");
+    assert.ok(!redrawn.waiting.some((t) => t.id === id));
+  } finally {
+    h.close();
+  }
+});
+
 test("Tour finalization permanently locks the run (M3WJ5X CUD -> finish -> CUB rejected -> ticket and history both stay 28)", async () => {
   const h = createLocalWorkerHarness();
   const key = crypto.randomUUID();

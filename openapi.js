@@ -188,8 +188,9 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
           required: ["id", "letter", "mod", "display"],
           properties: {
             id: { type: "integer", minimum: 0 },
-            letter: { type: "string", description: "Uppercase letter(s) waiting in the Print Bag (in bag-ID order, not draw order)." },
+            letter: { type: "string", description: "Letter or linked letters printed on the tile." },
             mod: {
+              description: "Permanent finish ID from tour.finishes in /api/catalog, or null for plain type.",
               type: ["string", "null"],
               enum: ["foil", "hot", "glass", "lead", "wild", "mosh", null],
             },
@@ -278,7 +279,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
             waiting: {
               type: "array",
               items: ref("TourWaitingTile"),
-              description: "All tiles currently waiting in the Print Bag (not on stage), in bag-ID order with letters and finishes (never leaking draw order).",
+              description: "Off-stage tiles as shown in the Print Bag, in bag-ID order. Excludes temporary gig effects and reveals no draw order.",
             },
             stats: { type: ["object", "null"] },
             logLength: { type: "integer", minimum: 0, maximum: maxTourReplayActions },
