@@ -26,6 +26,7 @@ import {
   tier,
   use,
   verifyTourReplay,
+  waitingTiles,
 } from "./public/tour-engine.js";
 
 const cityLabel = (city) =>
@@ -188,20 +189,12 @@ export function tourView(s, { includeLog = true, billDepth = 3, recorded = false
     loot: s.loot || null,
     bagCount: s.bag?.length ?? 0,
     reserveCount: s.reserve?.length ?? 0,
-    waiting: (() => {
-      const onStage = new Set((s.board || []).map((t) => t.id));
-      return (s.bag || [])
-        .filter((t) => !onStage.has(t.id))
-        .map((t) => {
-          const merged = s.overlays?.[t.id] ? { ...t, ...s.overlays[t.id] } : t;
-          return {
-            id: merged.id,
-            letter: merged.letter,
-            mod: merged.mod ?? null,
-            display: tileDisplay(merged),
-          };
-        });
-    })(),
+    waiting: waitingTiles(s).map((t) => ({
+      id: t.id,
+      letter: t.letter,
+      mod: t.mod ?? null,
+      display: tileDisplay(t),
+    })),
     stats: s.stats || null,
     logLength: s.log?.length ?? 0,
     recorded,
