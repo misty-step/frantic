@@ -1,4 +1,5 @@
 import test from "node:test";
+import Ajv2020 from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
 import { createLocalWorkerHarness, runHeadlessProof } from "../scripts/headless-play.mjs";
 import { dealSolo, replaySolo, soloBoard } from "../solo-engine.js";
@@ -772,49 +773,83 @@ test("POST /api/account { type: 'signout' } revokes Better Auth session and imme
   }
 });
 
-test("Party record contract, Daily required day, and Tour waiting Print Bag match OpenAPI & llms.txt", async () => {
+test("Party responses and the round saved from reveal match the published endpoint schemas", async (t) => {
+  const h = createLocalWorkerHarness();
+  t.after(() => h.close());
+  const spec = await (await h.fetch("/openapi.json")).json();
+  const guide = await (await h.fetch("/llms.txt")).text();
+  const ajv = new Ajv2020({ strict: false, validateFormats: false });
+  const compile = (content) =>
+    ajv.compile({ components: spec.components, ...content["application/json"].schema });
+  const validTable = compile(spec.paths["/api/table"].post.responses[200].content);
+  const validAccount = compile(spec.paths["/api/account"].post.requestBody.content);
+  assert.equal(validTable({ room: {} }), false);
+  const host = crypto.randomUUID();
+  const guest = crypto.randomUUID();
+  async function post(path, key, command) {
+    const response = await h.fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
+      body: JSON.stringify(command),
+    });
+    assert.equal(response.status, 200, command.type);
+    const body = await response.json();
+    if (path === "/api/table") assert.ok(validTable(body), ajv.errorsText(validTable.errors));
+    return body.room;
+  }
+
+  const lobby = await post("/api/table", host, {
+    type: "create", name: "Host", settings: { seconds: 30, rounds: 1 },
+  });
+  assert.equal(lobby.phase, "lobby");
+  const { code } = lobby;
+  await post("/api/table", guest, { type: "cats", code });
+  await post("/api/table", guest, { type: "join", code, name: "Guest" });
+  const start = await post("/api/table", host, { type: "start", code, roundId: lobby.roundId });
+  h.advanceClock(start.starts - start.now);
+  const play = await post("/api/table", guest, { type: "sync", code });
+  const [path] = solve(play.board, play.settings.min).values();
+  await post("/api/table", guest, { type: "word", code, roundId: play.roundId, path });
+  h.advanceClock(play.ends - play.now);
+  const room = await post("/api/table", guest, { type: "sync", code });
+  assert.equal(room.phase, "reveal");
+  assert.equal(await post("/api/table", host, { type: "leave", code }), null);
+
+  const players = room.players.filter((p) => p.playing);
+  const me = players.find((p) => p.seat === room.me);
+  const words = room.words.filter((w) => w.seat === room.me);
+  const { size, rounds, min, seconds, mode } = room.settings;
+  const record = {
+    type: "record", kind: "party", token: code + "-" + room.starts,
+    points: me.points, count: me.count, total: me.total,
+    longest: Math.max(0, ...words.map((w) => w.word.length)),
+    players: players.length, place: 1 + players.filter((p) => p.points > me.points).length,
+    round: room.round, size, rounds, min, seconds, mode,
+  };
+  assert.ok(validAccount(record), ajv.errorsText(validAccount.errors));
+  const instructions = guide.split("\n").find((line) => line.includes('kind: "party"|"solo"'));
+  assert.ok(instructions, "account guide lists the Party record command");
+  for (const field of Object.keys(record)) {
+    assert.match(instructions, new RegExp(`\\b${field}\\b`));
+    const incomplete = { ...record };
+    delete incomplete[field];
+    assert.equal(validAccount(incomplete), false, `missing ${field}`);
+  }
+  assert.ok(validAccount({ type: "history" }));
+  assert.deepEqual(await post("/api/account", guest, record), { saved: true });
+  await post("/api/account", guest, record); // Retry with the same round token.
+  const { items } = await post("/api/account", guest, { type: "history" });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].kind, "party");
+  assert.equal(items[0].points, score(words[0].word));
+  assert.equal(items[0].longest, words[0].word.length);
+});
+
+test("Daily required day and Tour waiting Print Bag match OpenAPI & llms.txt", async () => {
   const h = createLocalWorkerHarness();
   const key = crypto.randomUUID();
   try {
-    const spec = await (await h.fetch("/openapi.json")).json();
     const llms = await (await h.fetch("/llms.txt")).text();
-
-    // Verify /api/table oneOf uses distinct PartyRoomView, PartyCatAvailability, null (no catch-all object)
-    const tableOneOf = spec.paths["/api/table"].post.responses["200"].content["application/json"].schema.properties.room.oneOf;
-    assert.deepEqual(tableOneOf, [
-      { $ref: "#/components/schemas/PartyRoomView" },
-      { $ref: "#/components/schemas/PartyCatAvailability" },
-      { type: "null" },
-    ]);
-
-    // Verify PartyRecordCommand documents all 13 required fields and saving succeeds with them
-    const partyReq = spec.components.schemas.PartyRecordCommand.required;
-    for (const f of ["type", "kind", "token", "points", "count", "longest", "size", "place", "players", "round", "rounds", "min", "seconds", "mode", "total"]) {
-      assert.ok(partyReq.includes(f), `PartyRecordCommand requires ${f}`);
-    }
-    const saveParty = await h.fetch("/api/account", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Frantic-Key": key },
-      body: JSON.stringify({
-        type: "record",
-        kind: "party",
-        token: "ROOM-1-12345678",
-        points: 12,
-        count: 5,
-        longest: 6,
-        size: 4,
-        place: 1,
-        players: 2,
-        round: 1,
-        rounds: 1,
-        min: 3,
-        seconds: 30,
-        mode: "classic",
-        total: 12,
-      }),
-    });
-    assert.equal(saveParty.status, 200);
-    assert.deepEqual((await saveParty.json()).room, { saved: true });
 
     // Verify Daily fresh start requires day from today, and llms.txt marks day required
     assert.ok(llms.includes('{ type: "start", day, zone? }'));
