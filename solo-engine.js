@@ -1,6 +1,7 @@
 // Pure deterministic Classic Solo gameplay engine (zero DOM, zero timers, zero I/O).
 // Mirrors public/round.js rules so headless HTTP, native clients, and browser solo
 // produce identical boards, constraints, and scores.
+import { blood } from "./public/blood.js";
 import { advance, check, defaults, settingsFor, settle, submit } from "./public/round.js";
 import { common, makeBoard, quake, solve } from "./public/rules.js";
 import { bucketForWords } from "./public/stats.js";
@@ -57,7 +58,7 @@ function seededBounty(board, min, shifts, rand) {
 export function soloBoard(seed, min = 3) {
   const { size, initial } = parseSoloSeed(seed);
   check([3, 4, 5, 6].includes(min), "Choose a minimum of 3–6 letters.");
-  return makeBoard(size, min, lcg(initial));
+  return blood?.round(size, min, initial).board ?? makeBoard(size, min, lcg(initial));
 }
 
 export function dealSolo(options = {}, { seed, now = Date.now(), countdownMs = 0, token } = {}) {
@@ -68,8 +69,9 @@ export function dealSolo(options = {}, { seed, now = Date.now(), countdownMs = 0
   );
   const resolvedSeed = seed ?? newSoloSeed(base.size);
   const { initial } = parseSoloSeed(resolvedSeed, base.size);
-  const rand = lcg(initial);
-  const board = makeBoard(base.size, base.min, rand);
+  const draw = blood?.round(base.size, base.min, initial);
+  const rand = lcg(draw?.state ?? initial);
+  const board = draw?.board ?? makeBoard(base.size, base.min, rand);
   const starts = now + countdownMs;
   const quakeAt = base.quake && base.seconds > 45 ? starts + 45000 : 0;
   const gold = base.golden ? Math.floor(rand() * board.length) : -1;

@@ -1,9 +1,10 @@
+import { blood } from "./blood.js";
 import buckets from "./words.js";
 
 // Words are grouped by the first three letters and sorted within each group.
 // Each tail ends with its two-digit ESDB tier. For instance CAT with a bucket
 // " 35 S50" is tier 35, CATS is tier 50. An exact tail sorts before extensions.
-// No separate prefix tree to allocate on every phone or Worker cold start.
+// The JS solver probes these buckets directly, including on browsers without WASM.
 function probe(word) {
   if (word.length < 3) return 0;
   const tails = buckets[word.slice(0, 3)];
@@ -28,6 +29,7 @@ export function common(word) {
 }
 
 export function score(word) {
+  if (blood) return blood.points(word.length);
   return [0, 0, 0, 1, 1, 2, 3, 5, 11][Math.min(8, word.length)];
 }
 
@@ -158,6 +160,8 @@ export function makeBoard(size = 4, min = 3, random = Math.random) {
   const target = targets[size]?.[min - 3];
   if (!Number.isInteger(size) || !Number.isInteger(min) || !target)
     throw new RangeError("Choose a board size of 4–6 and a minimum of 3–6 letters.");
+  if (blood && random === Math.random)
+    return blood.round(size, min, Math.floor(random() * 2 ** 32)).board;
   let best,
     high = -1;
   for (let attempt = 0; attempt < 10; attempt++) {

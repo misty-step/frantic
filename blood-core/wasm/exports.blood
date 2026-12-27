@@ -1,0 +1,130 @@
+namespace frantic
+
+@export("word_points")
+pub fn wordPoints(n: u32) -> u32 { points(n.to_u64()).to_u32() }
+
+// Return the exact next RNG state so Golden and Bounty draw from the same stream.
+@export("round_board")
+pub fn roundBoard(tree: [u32], width: u32, length: u32, seed: u32, mut out: [u8]) -> u32 {
+    let size = [Size.Four,Size.Five,Size.Six][width.to_u64()-4]
+    let min = [Minimum.Three,Minimum.Four,Minimum.Five,Minimum.Six][length.to_u64()-3]
+    let r = Dice { state: seed, kind: .Daily }
+    let b = dealRound(Lexicon { tree },size,min,mut r)
+    for i in 0..b.len() { out[i] = b.tile(i).letter + 0 }
+    r.state
+}
+
+priv fn finishCode(f: Finish) -> u8 {
+    match f { .Plain => 0, .Foil => 1, .Hot => 2, .Glass => 3, .Lead => 4, .Wild => 5, .Mosh => 6 }
+}
+
+// Opening stock is in serial order. Emit the bag followed by the deck permutation.
+@export("tour_start")
+pub fn tourStart(tree: [u32], code: [u8], mut out: [u8]) -> u32 {
+    let .Some(setup) = parse(std.text.from_utf8_lossy(code)) else { return 0 }
+    let s = start(Lexicon { tree },setup)
+    let n = s.bag.len()
+    for i in 0..n {
+        out[2*i] = s.bag[i].letter + 0
+        out[2*i+1] = finishCode(s.bag[i].ink)
+        let id = if i < s.gig.board.len() { s.gig.board.tile(i).id } else { s.gig.reserve[i-s.gig.board.len()] }
+        out[2*n+i] = id.to_u8()
+    }
+    s.goal().to_u32()
+}
+pub fn main() {}
+
+// A preview borrows one board, independent of how long the Tour has been running.
+// The host sends width, boss+1, shakes, chain, hunt, levels, band, tiles,
+// then length-prefixed played words and marks. The gesture is a separate slice.
+priv fn readIds(d: Lexicon, data: [u8], mut at: u64) -> Vec<u64> {
+    let ids: Vec<u64> = []
+    let n = data[at].to_u64()
+    at += 1
+    for i in 0..n {
+        let len = data[at].to_u64()
+        at += 1
+        let text = std.text.from_utf8_lossy(data[at..at+len])
+        ids.push(d.end(descend(d,0,text)))
+        at += len
+    }
+    ids
+}
+priv fn indices(data: [u8]) -> Vec<u64> {
+    let path: Vec<u64> = []
+    for i in data { path.push(i.to_u64()) }
+    path
+}
+priv fn output(text: str, mut out: [u8]) -> u32 {
+    for i in 0..text.len() { out[i] = text.byte(i) }
+    text.len().to_u32()
+}
+@export("tour_preview")
+pub fn tourPreview(tree: [u32], data: [u8], goal: u64, path: [u8], mut out: [u8]) -> u32 {
+    let d = Lexicon { tree }
+    let size = [Size.Four,Size.Five,Size.Six][data[0].to_u64()-4]
+    let bosses = [Boss.None,Boss.ShortCircuit,Boss.Censor,Boss.Quake,Boss.Scorched,
+                  Boss.Heckler,Boss.Metronome,Boss.StageFright,Boss.Blackout]
+    let s = Tour { seed: "", remix: false, serial: 0, bag: [], gig: Gig { board: fresh(size) } }
+    s.gig.shakes = [Shakes.None,Shakes.One,Shakes.Two,Shakes.Three][data[2].to_u64()]
+    if data[5] != 0 { s.gig.hunt = .Mark { index: data[4].to_u64(), length: data[5].to_u64() } }
+    for i in 0..5 { s.levels[i] = data[6+2*i].to_u64() + 256*data[7+2*i].to_u64() }
+    let at = 17u64
+    for i in 0..data[16].to_u64() {
+        s.band.push(Cat { id: BandId(data[at].to_u64()), power: Power(data[at+1].to_u64()) })
+        at += 2
+    }
+    let inks = [Finish.Plain,Finish.Foil,Finish.Hot,Finish.Glass,Finish.Lead,Finish.Wild,Finish.Mosh]
+    for i in 0..s.gig.board.len() {
+        let face = if data[at+2] == 0 { Face.Open } else { Face.Covered }
+        put(mut s.gig.board,i,Tile { id: i, letter: Glyph(data[at]), ink: inks[data[at+1].to_u64()], face })
+        at += 3
+    }
+    let t = snapshot(s,bosses[data[1].to_u64()],goal)
+    t.links = data[3].to_u64()
+    t.prior = readIds(d,data,mut at)
+    s.gig.marks = readIds(d,data,mut at)
+    let .Some(r) = resolve(d,s,t,indices(path)) else { return 0 }
+    output("${d.text(r.id)} ${amount(r.award)}",mut out)
+}
+
+// One complete replay per verification, never per pointer movement. The host
+// checks the public JSON shape before packing opcodes and bounded tile indices.
+@export("tour_replay")
+pub fn tourReplay(tree: [u32], code: [u8], actions: [u8], mut out: [u8]) -> u32 {
+    let .Some(setup) = parse(std.text.from_utf8_lossy(code)) else { return 0 }
+    let d = Lexicon { tree }
+    let s = start(d,setup)
+    let at = 0u64
+    let best = 0u64
+    let count = 0u64
+    while at < actions.len() {
+        if at+2 > actions.len() { return 0 }
+        let op = actions[at]
+        let n = actions[at+1].to_u64()
+        at += 2
+        if at+n > actions.len() { return 0 }
+        let a = indices(actions[at..at+n])
+        at += n
+        let ok = match op {
+            'p' => {
+                let .Some(r) = s.play(d,a) else { return 0 }
+                best = std.num.max(best,r.points)
+                count += 1
+                true
+            },
+            'k' => s.shake(d,a),
+            'u' => n >= 2 && s.useCutout(d,a[0],a[1..]),
+            'd' => n == 1 && s.discard(a[0]),
+            'r' => n == 0 && s.reroll(),
+            'b' => n == 2 && s.buy(a[0],a[1]),
+            'm' => n == 2 && s.reorder(a[0],a[1]),
+            's' => n == 1 && s.sell(a[0]),
+            'n' => n == 0 && s.next(d),
+            _ => false,
+        }
+        if !ok { return 0 }
+    }
+    let phase = match s.status() { .Playing => "play", .Lost => "over", .Shopping => "shop", .Milestone => "milestone" }
+    output("${s.city()} ${s.number()} $phase ${s.goal()} ${s.score()} ${s.total()} $best $count ${s.cash} ${left(s.gig.shakes)}",mut out)
+}

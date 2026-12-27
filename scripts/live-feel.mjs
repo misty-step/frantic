@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
+import { bloodPath } from "../public/blood.js";
+import { solve, score } from "../public/rules.js";
 import { CAT_SPRITE, BAND_SPRITE } from "../public/avatars.js";
 
 const origin = new URL(process.argv[2] || "http://localhost:8787").origin;
@@ -35,7 +37,7 @@ try {
     });
     page.setDefaultTimeout(10000);
     await page.goto(origin, { waitUntil: "networkidle" });
-    const load = await page.evaluate(() => {
+    const load = await page.evaluate((engine) => {
       const [nav] = performance.getEntriesByType("navigation");
       const resources = performance.getEntriesByType("resource");
       const find = (path) => resources.filter((r) => new URL(r.name).pathname === path);
@@ -45,12 +47,15 @@ try {
         covers: cover.length,
         coverStart: cover[0].startTime,
         appEnd: find("/app.js")[0].responseEnd,
+        engineStart: find(engine)[0].startTime,
+        dictionaryStart: find("/words.js")[0].startTime,
         font: document.querySelector('link[as="font"]').getAttribute("href"),
       };
-    });
+    }, bloodPath);
     assert.equal(load.covers, 1);
+    assert(load.engineStart <= load.dictionaryStart, "Engine should not wait for the word list");
     assert(load.coverStart < load.appEnd, "Cover must not wait for the module graph");
-    for (const path of [load.font, CAT_SPRITE, BAND_SPRITE]) {
+    for (const path of [load.font, CAT_SPRITE, BAND_SPRITE, bloodPath]) {
       const url = origin + path;
       const response = await page.request.get(url);
       assert.equal(response.status(), 200);
@@ -61,6 +66,7 @@ try {
       assert(etag);
       const check = await page.request.get(url, { headers: { "If-None-Match": etag } });
       assert.equal(check.status(), 304, path);
+      if (path === bloodPath) assert.equal(response.headers()["content-type"], "application/wasm");
     }
     const shot = async (label) => {
       await page.evaluate(() => document.fonts.ready);
@@ -115,13 +121,34 @@ try {
     await act("solo");
     await act("classic");
     await act("practice");
-    const tile = page.locator(".live .tile").first();
-    await tile.waitFor();
+    const cells = page.locator(".live .tile span");
+    await cells.nth(15).waitFor();
+    const [word, path] = solve((await cells.allTextContents()).map((l) => l.toUpperCase())).entries().next().value;
+    const engine = await page.evaluate(async () => {
+      const { blood, bloodPath } = await import("/blood.js");
+      const requests = performance.getEntriesByName(location.origin + bloodPath);
+      return { loaded: !!blood, requests: requests.length, ms: requests[0]?.duration };
+    });
+    assert(engine.loaded);
+    assert.equal(engine.requests, 1);
+    await page.evaluate(() => {
+      const y = scrollY;
+      window.maxJump = 0;
+      window.onscroll = () => { window.maxJump = Math.max(window.maxJump, Math.abs(scrollY - y)); };
+    });
     const finish = page.locator("#finish button");
     const before = await finish.boundingBox();
-    await (mobile ? tile.tap() : tile.click());
+    for (const i of [...path, path.at(-1)]) {
+      const tile = page.locator('.live [data-i="' + i + '"]');
+      await (mobile ? tile.tap() : tile.click());
+    }
+    await page.locator("#list").getByText(word, { exact: true }).waitFor();
+    assert.equal(await page.locator("#points").textContent(), String(score(word)));
     await shot("practice");
     assert.deepEqual(await finish.boundingBox(), before);
+    const spellingJump = await page.evaluate(() => window.maxJump);
+    console.log(width, { engine, spellingJump, documents });
+    assert.equal(spellingJump, 0);
     assert.equal(documents, 1);
     assert.deepEqual(errors, []);
     await page.close();

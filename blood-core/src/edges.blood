@@ -1,0 +1,179 @@
+namespace frantic
+
+// Synthetic fixtures mirror edges.mjs. Only the test adapter can arrange tiles,
+// marks and modifiers directly. The transition and preview are the real ones.
+priv fn fixture(d: Lexicon) -> Tour {
+    let setup = Setup { seed: "SXYVNV", size: .Four, remix: false }
+    let s = start(d,setup)
+    for i in 0..16 {
+        let t = s.gig.board.tile(i)
+        t.letter = Glyph("CATSSANDBOOKQUIZ".byte(i))
+        put(mut s.gig.board,i,t)
+    }
+    s
+}
+priv fn ink(mut s: Tour, i: u64, mod: Finish) {
+    let t = s.gig.board.tile(i)
+    t.ink = mod
+    put(mut s.gig.board,i,t)
+}
+priv fn scenario(d: Lexicon, id: u64) -> str {
+    let s = fixture(d)
+    let t = s.gig.board.tile(0)
+    match id {
+        1 => s.stage = 23,
+        2 => { s.stage = 17; s.gig.marks.push(d.end(descend(d,0,"CAT"))) },
+        3 => t.face = .Covered,
+        4 => t.face = .Burnt,
+        5 => t.ink = .Wild,
+        6 => { t.ink = .Wild; ink(mut s,1,.Wild) },
+        7 => t.letter = Glyph(96),
+        8 => t.letter = Glyph(94),
+        9 => t.letter = Glyph(91),
+        10 => t.letter = Glyph(93),
+        11 => s.stage = 5,
+        12 => s.stage = 11,
+        13 => s.stage = 14,
+        _ => {},
+    }
+    put(mut s.gig.board,0,t)
+    let paths: Vec<Vec<u64>> = [[],[0],[0,1],[0,1,0],[0,1,15],[0,16],[0,1,2],[0,1,2],
+        [0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,1,2]]
+    let out = "$id"
+    for path in paths {
+        let p = s.preview(d,path)
+        if s.play(d,path) is .Some(r) {
+            assert p is .Some(q) && q.word == r.word && q.points == r.points
+            out.push(" ${r.word}=${r.points}")
+        } else { assert p is .None; out.push(" -") }
+    }
+    let phase = match s.status() {
+        .Playing => "play", .Lost => "over", .Shopping => "shop", .Milestone => "milestone",
+    }
+    "$out ${s.score()} ${s.cash} $phase\n"
+}
+priv fn edges(d: Lexicon) -> str {
+    let out = ""
+    for code in ["SXYVNV-4C","sxyvnv","IO2345","234567-6","AAAAAA-7R","AAAAAA-5r",
+                 "ABCDEF-4R!", "ABCDEF-6R","ABCDEF","123456","ABCDEF-5C","ABCDEF-5R"] {
+        let valid = parse(code) is .Some(_)
+        out.push("$code $valid\n")
+    }
+    for word in ["A","AT","CAT","CATS","QUICK","QUARTZ","EPSILON","BOOKCASE","BOOKCASES",
+                 "ZYZZYVA","ZZZZZ","cat","ABCDEFGHIJKLMNOPQRSTUVWXYZ"] {
+        let tier = d.rarity(word)
+        out.push("$word ${points(word.len())} $tier ${tier > 0 && tier <= 50}\n")
+    }
+    let b = fixture(d).board()
+    let paths: Vec<Vec<u64>> = [[],[0],[0,5,2],[0,1,0],[3,4],[0,16],[0,15],[0,1,2,3]]
+    for path in paths {
+        let name = if path.len() == 0 { "-" } else { ids(path) }
+        let word = match b.trace(path) { .Some(w) => w.clone(), .None => "-" }
+        out.push("$name $word\n")
+    }
+    let s = start(d,Setup { seed: "SXYVNV", size: .Five, remix: true })
+    for city in [1u64,2,4,8,9,16,17,100] {
+        for gig in 1..4u64 {
+            s.stage = (city-1)*3+gig-1
+            out.push("$city $gig ${headliner(s.seed,city)} ${s.goal()}\n")
+        }
+    }
+    let cuts: [Cutout;5] = [.Swap,.Wild,.Copy,.Wash,.Razor]
+    for id in 0..5u64 {
+        let game = start(d,Setup { seed: "SXYVNV", size: .Four, remix: false })
+        game.pocket.push(cuts[id])
+        let p: Vec<u64> = if id == 0 || id == 2 { [0,1] } else { [0] }
+        assert game.useCutout(d,0,p)
+        out.push("$id ${game.bag.len()}")
+        for i in 0..16 { out.push(" ${stamp(game.gig.board.tile(i))}") }
+        out.push("\n")
+    }
+    for id in 0..14u64 { out.push(scenario(d,id)) }
+    for id in 0..12u64 {
+        let game = fixture(d)
+        ink(mut game,0,.Foil)
+        ink(mut game,1,.Mosh)
+        ink(mut game,2,.Hot)
+        ink(mut game,8,.Glass)
+        ink(mut game,9,.Hot)
+        ink(mut game,14,.Lead)
+        let hidden = game.gig.board.tile(15)
+        hidden.face = .Covered
+        hidden.ink = .Lead
+        put(mut game.gig.board,15,hidden)
+        game.gig.shakes = .None
+        game.band.push(Cat { id: BandId(id), power: 8 })
+        if id == 8 { game.band.push(Cat { id: 7, power: 8 }) }
+        if has(game,7) { game.gig.hunt = .Mark { index: 8, length: 4 } }
+        out.push("$id")
+        let tries: Vec<Vec<u64>> = [[0,1,2],[0,1,2,3],[8,9,10,11],[8,9,10,11]]
+        for k in 0..tries.len() {
+            if k == 3 { game.levels = [99;5] }
+            let .Some(r) = game.preview(d,tries[k]) else { assert false; continue }
+            out.push(" ${r.points}")
+        }
+        out.push("\n")
+    }
+    let game = start(d,Setup { seed: "SXYVNV", size: .Four, remix: false })
+    let .Some(r) = game.play(d,[8,9,4,5,10,7,11]) else { assert false; return "" }
+    assert game.status() == .Shopping
+    out.push("${game.seed} ${r.word} ${r.points} ${game.score()} ${game.total()} ${game.cash} shop\n")
+    let hired = [game.buy(0,0),game.buy(0,0),game.buy(1,0),game.reorder(1,0),game.reorder(0,0)]
+    for ok in hired { out.push("$ok ") }
+    out.push("${game.band[0].id+0} ${game.band[1].id+0} ${game.cash}\n")
+    let sold = [game.sell(0),game.sell(0),game.sell(0),game.buy(4,0),
+                game.discard(0),game.discard(0),game.reroll()]
+    for ok in sold { out.push("$ok ") }
+    out.push("${game.cash}\n")
+    let advanced = game.next(d)
+    let again = game.next(d)
+    assert game.status() == .Playing
+    out.push("$advanced $again ${game.score()} ${game.total()} ${game.cash} play\n")
+    for late in [false,true] {
+        let game = start(d,Setup { seed: "K7PQ2M", size: .Four, remix: false })
+        game.stage = 17
+        for i in 0..game.bag.len() { game.bag[i].letter = Glyph(88) }
+        deal(d,mut game)
+        if late {
+            let prior: [Receipt;4] = [Receipt { id: 1, award: .Heckled };4]
+            let words = ["BAND","SONG","STAR","SHOW"]
+            for i in 0..4 { prior[i].id = WordId(d.end(descend(d,0,words[i]))) }
+            game.gig.phase = .Play(.Four(prior))
+            game.gig.overlays = []
+            for i in 0..16 { put(mut game.gig.board,i,draw(game,game.gig.board.tile(i).id)) }
+            assert game.shake(d,[])
+        }
+        let .Play(h) = game.gig.phase else { assert false; continue }
+        assert game.gig.swept
+        out.push("${game.seed} ${count(h)} ")
+        for i in 0..16 { out.push(glyph(game.gig.board.tile(i).letter)) }
+        out.push(" ")
+        for i in 0..game.gig.marks.len() {
+            if i > 0 { out.push(",") }
+            out.push(d.text(game.gig.marks[i]))
+        }
+        let scoring = false
+        for hit in search(d,game.gig.board,true,std.u64.MAX) {
+            if d.tier(hit.id) <= 50 && game.preview(d,hit.path) is .Some(p) {
+                if p.points > 0 { scoring = true }
+                out.push(" ${p.word}=${p.points}")
+            }
+        }
+        assert scoring
+        out.push("\n")
+    }
+    let gestures: Vec<Vec<u64>> = [[8,9,4,5,10,7,11],[0,5,1,2,8,3,9],[6,1,7,13,20,27,22]]
+    for size in [Size.Four,Size.Five,Size.Six] {
+        let path = gestures[size.width()-4]
+        for remix in [false,true] {
+            let s = start(d,Setup { seed: "SXYVNV", size, remix })
+            let .Some(p) = s.preview(d,path) else { assert false; continue }
+            let .Some(r) = s.play(d,path) else { assert false; continue }
+            assert p.word == r.word && p.points == r.points
+            assert s.status() is .Shopping | .Playing
+            let phase = if s.status() == .Shopping { "shop" } else { "play" }
+            out.push("${size.width()} $remix ${ids(path)} ${r.word} ${r.points} ${s.goal()} ${s.cash} $phase\n")
+        }
+    }
+    out
+}

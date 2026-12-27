@@ -1,0 +1,31 @@
+namespace frantic
+
+// Read the packed prefix tree in place. Node 0 is the root and missing edge.
+// A terminal's address is its word ID. Letters and tiers occupy the low byte.
+@derive(Copy)
+pub struct Lexicon { priv tree: [u32] }
+pub fn Lexicon.child(d: Lexicon, node: u64, k: u64) -> u64 {
+    if d.tree[2*node+1] & 1 == 0 { return 0 }
+    let i = node+1
+    while i != 0 {
+        let c = (d.tree[2*i] & 255).to_u64()
+        if c == 65+k { return i }
+        if c > 65+k { return 0 }
+        i = (d.tree[2*i+1] >> 8).to_u64()
+    }
+    0
+}
+pub fn Lexicon.tier(d: Lexicon, id: u64) -> u64 { ((d.tree[2*id+1] & 255) >> 1).to_u64() }
+pub fn Lexicon.end(d: Lexicon, node: u64) -> u64 { if d.tier(node) == 0 { 0 } else { node } }
+pub fn Lexicon.text(d: Lexicon, id: u64) -> str {
+    let buf = [0u8;26]
+    let i = id
+    let pos = 26u64
+    while i != 0 {
+        pos -= 1
+        let v = d.tree[2*i]
+        buf[pos] = (v & 255).to_u8()
+        i = (v >> 8).to_u64()
+    }
+    std.text.from_utf8_lossy(buf[pos..])
+}

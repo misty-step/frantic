@@ -1,0 +1,71 @@
+namespace frantic
+
+// Tiny ESDB-style buckets keep the VM suite independent of the host filesystem.
+priv fn small() -> Lexicon {
+    lexicon("  \"CAT\": \" 35 S35\"\n  \"SAN\": \" D35\"\n  \"BOO\": \" K35\"\n  \"QUI\": \" Z35\"\n  \"BAN\": \" D35\"\n")
+}
+
+test "canonical codes only" {
+    for suffix in ["","-4R","-5C","-5R","-6C","-6R"] {
+        let code = "SXYVNV$suffix"
+        assert parse(code) is .Some(setup) && setup.code() == code
+    }
+    for code in ["","SXYVNV-4C","SXYVNV-7R","SXYVNV-5r","O0000I","ABCDEF-"] {
+        assert parse(code) is .None
+    }
+}
+
+test "perimeter is a permutation with a fixed interior" {
+    for size in [Size.Four,Size.Five,Size.Six] {
+        let b = fresh(size)
+        for i in 0..b.len() { put(mut b,i,Tile { id: i, letter: 65 }) }
+        b.quake()
+        assert b.tile(1).id == 0
+        assert b.tile(size.width()+1).id == size.width()+1
+        for k in 1..4*(size.width()-1) { b.quake() }
+        for i in 0..b.len() { assert b.tile(i).id == i }
+    }
+}
+
+test "rejected paths do not spend a turn, a cancellation does" {
+    let d = small()
+    let s = fixture(d)
+    s.stage = 23
+    assert s.play(d,[0,1,0]) is .None
+    assert s.play(d,[0,1,16]) is .None
+    assert s.play(d,[0,1,2]) is .Some(r) && r.points == 0
+    assert s.gig.phase is .Play(.One(a)) && a.award is .ShortCircuit
+    assert s.play(d,[0,1,2]) is .None
+    assert s.score() == 0 && s.cash == 6
+    assert s.play(d,[0,1,2,3]) is .Some(_)
+    assert s.play(d,[4,5,6,7]) is .Some(_)
+    assert s.play(d,[8,9,10,11]) is .Some(_)
+    assert s.play(d,[12,13,14,15]) is .Some(_)
+    assert s.status() == .Lost && s.total() == 354
+    assert !s.next(d) && !s.shake(d,[]) && s.preview(d,[0,1,2]) is .None
+}
+
+test "the score cap precedes settlement and a shop cannot be paid twice" {
+    let d = small()
+    let s = fixture(d)
+    s.levels = [99;5]
+    assert !s.next(d) && !s.buy(0,0)
+    assert s.play(d,[8,9,10,11]) is .Some(r) && r.points == 10000
+    assert s.status() == .Shopping && s.total() == 10000
+    assert s.play(d,[0,1,2]) is .None
+    assert s.buy(0,0) && !s.buy(0,0)
+    assert s.next(d)
+    assert s.score() == 0 && s.total() == 10000 && !s.next(d)
+}
+
+test "a hostile bag still gives the crew a fresh word" {
+    let d = small()
+    let s = fixture(d)
+    for i in 0..s.bag.len() { s.bag[i].letter = Glyph(90) }
+    deal(d,mut s)
+    assert s.gig.swept
+    assert s.preview(d,[0,1,2,3]) is .Some(p) && p.word == "BAND"
+    assert !s.shake(d,[1,1])
+    assert s.shake(d,[]) && s.shake(d,[]) && s.shake(d,[])
+    assert !s.shake(d,[])
+}

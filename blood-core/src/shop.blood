@@ -1,0 +1,108 @@
+namespace frantic
+
+@derive(Copy)
+priv enum Cutout { Swap, Wild, Copy, Wash, Razor }
+priv type Issue = u64 where self < 5
+@derive(Copy)
+priv enum Item { Hire(BandId), Zine(Issue), Cut(Cutout), Pack([Tile;3]), Sold }
+priv struct Shop { rolls: u64, shown: [u64;2], items: [Item;6] }
+priv fn cost(item: Item) -> u64 {
+    match item {
+        .Hire(id) => [5u64,5,4,6,5,4,5,5,6,7,5,5][id],
+        .Zine(_) | .Cut(.Swap) | .Cut(.Razor) => 3,
+        .Sold => 0,
+        _ => 4,
+    }
+}
+priv fn stock(s: Tour, rolls: u64, shown: Vec<u64>) -> Shop {
+    let r = series(s,"shop$rolls")
+    let cats: Vec<u64> = []
+    for i in 0..12u64 { if !has(s,i) && !shown.contains(i) { cats.push(i) } }
+    shuffle(mut r,mut cats)
+    let issues: Vec<u64> = [0,1,2,3,4]
+    shuffle(mut r,mut issues)
+    let cuts: [Cutout;5] = [.Swap,.Wild,.Copy,.Wash,.Razor]
+    let cut = cuts[roll(mut r,5)]
+    let blends: Vec<u8> = [91,92,93,94,95,96]
+    let singles = std.bytes.of_str("AESTRNLKZXJVW")
+    let mods: Vec<Finish> = [.Foil,.Hot,.Glass,.Lead,.Wild,.Mosh]
+    shuffle(mut r,mut blends)
+    shuffle(mut r,mut singles)
+    shuffle(mut r,mut mods)
+    let last = if roll(mut r,2) == 1 { singles[1] } else { blends[1] }
+    let id = s.serial
+    Shop { rolls, shown: [cats[0],cats[1]], items: [
+        .Hire(BandId(cats[0])),.Hire(BandId(cats[1])),
+        .Zine(Issue(issues[0])),.Zine(Issue(issues[1])),.Cut(cut),
+        .Pack([Tile { id, letter: Glyph(blends[0]) },
+               Tile { id, letter: Glyph(singles[0]), ink: mods[0] },
+               Tile { id, letter: Glyph(last), ink: mods[1] }]),
+    ] }
+}
+
+priv fn offers(shop: Shop) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for item in shop.items { if item is .Hire(id) { out.push(id+0) } }
+    out
+}
+pub fn Tour.reroll(mut s: Tour) -> bool {
+    let .Shop(win,shop) = s.gig.phase else { return false }
+    if s.cash < 4+shop.rolls { return false }
+    s.cash -= 4+shop.rolls
+    s.gig.phase = .Shop(win.clone(),stock(s,shop.rolls+1,[shop.shown[0],shop.shown[1]]))
+    true
+}
+pub fn Tour.buy(mut s: Tour, i: u64, pick: u64) -> bool {
+    let .Shop(win,shop) = s.gig.phase else { return false }
+    if i >= 6 { return false }
+    let item = shop.items[i]
+    if cost(item) > s.cash { return false }
+    match item {
+        .Sold => return false,
+        .Hire(id) => {
+            if s.band.len() == 5 { return false }
+            s.band.push(Cat { id })
+        },
+        .Zine(k) => s.levels[k] += 1,
+        .Cut(id) => {
+            if s.pocket.len() == 2 { return false }
+            s.pocket.push(id)
+        },
+        .Pack(choices) => {
+            if pick >= 3 { return false }
+            s.bag.push(choices[pick])
+            s.gig.reserve.push(s.serial)
+            s.serial += 1
+        },
+    }
+    s.cash -= cost(item)
+    let current = shop.clone()
+    current.items[i] = .Sold
+    s.gig.phase = .Shop(win.clone(),current)
+    true
+}
+pub fn Tour.sell(mut s: Tour, i: u64) -> bool {
+    if i >= s.band.len() { return false }
+    let cat = take(mut s.band,i)
+    s.cash += cost(.Hire(cat.id))/2
+    if cat.id == 7 { s.gig.hunt = .Free }
+    true
+}
+
+pub fn Tour.discard(mut s: Tour, index: u64) -> bool {
+    if index >= s.pocket.len() { return false }
+    take(mut s.pocket,index)
+    true
+}
+
+// Both indices are absolute. Moving a voice keeps its accumulated power.
+pub fn Tour.reorder(mut s: Tour, from: u64, to: u64) -> bool {
+    if from >= s.band.len() || to >= s.band.len() || from == to { return false }
+    let i = from
+    while i != to {
+        let next = if i < to { i+1 } else { i-1 }
+        s.band.swap(i,next)
+        i = next
+    }
+    true
+}

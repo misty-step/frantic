@@ -1,3 +1,5 @@
+import engine from "./public/frantic-8424bf22e1b5.wasm";
+import { installBlood } from "./public/blood.js";
 import { DurableObject } from "cloudflare:workers";
 import { deliver, initReminders, reminder, reminderHealth, schedule } from "./reminders.js";
 import { newRoom, move, availability } from "./game.js";
@@ -8,6 +10,9 @@ import { failure } from "./telemetry.js";
 import { RuleError } from "./public/round.js";
 import { sharedPage } from "./ticket.js";
 import { handleRequest } from "./router.js";
+
+// All Durable Objects and the router share the precompiled Cloudflare module.
+installBlood(engine);
 
 export class Table extends DurableObject {
   async alarm() {

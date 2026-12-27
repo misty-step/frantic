@@ -1,0 +1,71 @@
+namespace frantic
+
+priv fn descend(d: Lexicon, node: u64, text: str) -> u64 {
+    let at = node
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c < 65 || c > 90 { return 0 }
+        at = d.child(at,(c-65).to_u64())
+        if at == 0 { break }
+    }
+    at
+}
+pub fn Lexicon.rarity(d: Lexicon, word: str) -> u64 {
+    if word.len() > 26 { return 0 }
+    d.tier(d.end(descend(d,0,word)))
+}
+priv struct Hit { id: u64, path: Vec<u64> }
+priv struct Search {
+    letters: [u8; 36] = [0; 36],
+    edges: [u64; 36] = [0; 36],
+    hits: Vec<Hit> = [],
+    path: Vec<u64> = [],
+    seen: Set<u64> = Set.new(),
+    unique: bool,
+    limit: u64,
+}
+priv fn visit(d: Lexicon, mut q: Search, node: u64, available: u64, i: u64) {
+    let c = q.letters[i]
+    let low = if c == 42 { 65u8 } else { c }
+    let high = if c == 42 { 90u8 } else { c }
+    for l in low..=high {
+        if q.hits.len() >= q.limit { break }
+        let child = if l > 90 { descend(d,node,glyph(l)) }
+            else { d.child(node,(l-65).to_u64()) }
+        if child == 0 { continue }
+        let depth = q.path.len()
+        q.path.push(i)
+        let id = d.end(child)
+        if id != 0 && (!q.unique || q.seen.insert(id)) {
+            q.hits.push(Hit { id, path: q.path.clone() })
+        }
+        let free = available ^ (1u64 << i)
+        let edges = q.edges[i] & free
+        loop {
+            if edges == 0 || q.hits.len() >= q.limit { break }
+            let j = edges.trailing_zeros()
+            edges = edges & (edges-1)
+            visit(d,mut q,child,free,j)
+        }
+        q.path.truncate(depth)
+    }
+}
+// Deal/marks use first paths and ignore wilds. Play sees every path.
+priv fn search(d: Lexicon, b: Board, unique: bool, limit: u64) -> Vec<Hit> {
+    let q = Search { unique, limit }
+    let open = 0u64
+    for i in 0..b.len() {
+        let t = b.tile(i)
+        if t.face != .Open || (unique && t.ink == .Wild) { continue }
+        q.letters[i] = if t.ink == .Wild { 42 } else { t.letter }
+        open = open | (1u64 << i)
+        for j in 0..b.len() {
+            if adjacent(i,j,b.size().width()) { q.edges[i] = q.edges[i] | (1u64 << j) }
+        }
+    }
+    for i in 0..b.len() {
+        if q.hits.len() >= limit { break }
+        if q.letters[i] != 0 { visit(d,mut q,0,open,i) }
+    }
+    q.hits
+}

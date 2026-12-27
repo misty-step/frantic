@@ -1,0 +1,8 @@
+Package {
+    name: "frantic",
+    entry: "frantic.main",
+    ffi: Ffi {
+        symbols: ["round_board","word_points","tour_start","tour_replay","tour_preview"],
+        common: Link { ld_flags: ["--export-memory"] },
+    },
+}

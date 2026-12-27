@@ -1,0 +1,91 @@
+namespace frantic
+
+@derive(Copy, Eq)
+pub enum Size { Four, Five, Six }
+pub fn Size.width(size: Size) -> u64 {
+    match size { .Four => 4, .Five => 5, .Six => 6 }
+}
+
+@derive(Copy, Eq)
+pub enum Finish { Plain, Foil, Hot, Glass, Lead, Wild, Mosh }
+@derive(Copy, Eq)
+pub enum Face { Open, Covered, Burnt }
+
+pub type Glyph = u8 where self >= 65 && self <= 97
+@derive(Copy)
+pub struct Tile {
+    id: u64,
+    letter: Glyph,
+    ink: Finish = .Plain,
+    face: Face = .Open,
+}
+
+// There is no size field that can disagree with the actual board.
+priv enum Grid { Small([Tile; 16]), Medium([Tile; 25]), Large([Tile; 36]) }
+pub struct Board { priv grid: Grid }
+pub fn Board.size(b: Board) -> Size {
+    match b.grid { .Small(_) => .Four, .Medium(_) => .Five, .Large(_) => .Six }
+}
+pub fn Board.len(b: Board) -> u64 { b.size().width() * b.size().width() }
+pub fn Board.tile(b: Board, i: u64) -> Tile {
+    match b.grid { .Small(a) => a[i], .Medium(a) => a[i], .Large(a) => a[i] }
+}
+priv fn put(mut b: Board, i: u64, t: Tile) {
+    b.grid = match b.grid {
+        .Small(a) => { let v = a; v[i] = t; Grid.Small(v) },
+        .Medium(a) => { let v = a; v[i] = t; Grid.Medium(v) },
+        .Large(a) => { let v = a; v[i] = t; Grid.Large(v) },
+    }
+}
+priv fn fresh(size: Size) -> Board {
+    let t = Tile { id: 0, letter: 65 }
+    Board { grid: match size {
+        .Four => .Small([t; 16]),
+        .Five => .Medium([t; 25]),
+        .Six => .Large([t; 36]),
+    } }
+}
+
+// A..Z, then the pack's six blends in stock order and the legacy AT link.
+priv fn glyph(c: u8) -> str {
+    if c < 91 { let s = ""; s.push_byte(c); return s }
+    ["TH","ER","CH","ING","ST","QU","AT"][(c - 91).to_u64()].clone()
+}
+priv fn near(a: u64, b: u64) -> bool { a <= b + 1 && b <= a + 1 }
+priv fn adjacent(a: u64, b: u64, n: u64) -> bool { near(a % n,b % n) && near(a / n,b / n) }
+priv fn edge(i: u64, n: u64) -> bool {
+    i < n || i >= n * (n - 1) || i % n == 0 || i % n == n - 1
+}
+
+pub fn Board.quake(mut b: Board) {
+    let n = b.size().width()
+    let last = b.len() - 1
+    let before = b.clone()
+    for i in 0..n-1 {
+        put(mut b,i+1, before.tile(i))
+        put(mut b,n-1+n*(i+1), before.tile(n-1+n*i))
+        put(mut b,last-i-1, before.tile(last-i))
+        put(mut b,n*i, before.tile(n*(i+1)))
+    }
+}
+
+pub fn Board.trace(b: Board, path: [u64]) -> Option<str> {
+    let used = 0u64
+    let word = ""
+    let prev = 0u64
+    for i in path {
+        if i >= b.len() || (used & (1u64 << i)) != 0 { return .None }
+        if used != 0 && !adjacent(i,prev,b.size().width()) { return .None }
+        let t = b.tile(i)
+        if t.face != .Open { return .None }
+        word.push(if t.ink == .Wild { "*" } else { glyph(t.letter) })
+        used = used | (1u64 << i)
+        prev = i
+    }
+    if used == 0 { return .None }
+    .Some(word)
+}
+
+pub fn points(n: u64) -> u64 {
+    match n { 0 | 1 | 2 => 0, 3 | 4 => 1, 5 => 2, 6 => 3, 7 => 5, _ => 11 }
+}

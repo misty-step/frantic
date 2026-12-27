@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.12.0 — 2026-12-27
+
+- Use the same Blood engine in the browser and on Cloudflare. Keep existing Tour codes, saves and Daily boards playable. Replay Tour actions in Blood before issuing a shared scorecard.
 
 - Start loading the cover earlier and keep the display font and cat strips ready for repeat visits.
 - Make the game chooser respond more smoothly while a game loads.

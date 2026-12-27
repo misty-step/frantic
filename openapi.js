@@ -30,7 +30,7 @@ export function openapiSpec(origin = "https://frantic.mistystep.io") {
     openapi: "3.1.0",
     info: {
       title: "Frantic Headless API",
-      version: "0.11.0",
+      version: "0.12.0",
       summary:
         "Headless-by-Default JSON HTTP contract for Frantic — Solo, Daily, Tour roguelike, and 2P–24P Party word games.",
       description:
