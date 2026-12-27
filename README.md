@@ -49,6 +49,7 @@ Use Node 24 and npm. Run `npm ci` and `npm run dev` to start a local Worker with
 
 ```sh
 npm test
+node scripts/live-feel.mjs http://localhost:8787
 npx playwright install chromium
 node scripts/smoke.mjs http://127.0.0.1:8787
 node scripts/variants.mjs http://127.0.0.1:8787
@@ -65,6 +66,20 @@ node scripts/reminder.mjs http://localhost:8787
 node scripts/friends.mjs http://localhost:8787
 node scripts/invites.mjs http://localhost:8787
 ```
+
+### Release checks
+
+[Player promises](intent/) use permanent `file/number` IDs. The [design guide](intent/design/DESIGN.md) can change independently. [Orders](automations/) inherit the studio packs. Keep each [visitor story](automations/simulacra/) separate from the observer checks. Validate committed revisions with `hands inspect . /path/to/supercortex`. An empty `unwalked` list means every promise has a scheduled check. It says nothing about the last result.
+
+With the local Worker running, `node scripts/live-feel.mjs` opens Google Chrome at 1440×900 and 390×844. It checks the cover waterfall, immutable files and conditional requests, opens six sheets from a scrolled page, starts Classic and saves screenshots under `test-results/live-feel/`. Run timing checks separately from CPU-heavy simulations.
+
+For the deployed revision, match `/api/health` to the release. From the pinned Supercortex checkout, run the inherited Live Feel probe on the HTTPS preview. Play solo opens the chooser without starting a game.
+
+```sh
+LIVE_FEEL_HEADERS='{"User-Agent":"MistyStep-QA/1.0"}' node scripts/live-feel-probe.mjs "$PREVIEW_URL" --selector '[data-action=solo]'
+```
+
+Keep the Barlow TTF for poster rendering and older clients. The browser uses a full WOFF2 copy of the same font. For an update, compress the original with FontTools, put the first twelve hex digits of the WOFF2 SHA-256 in the filename and update the preload and CSS together.
 
 ### Daily replay
 

@@ -35,7 +35,7 @@ export function home() {
     ) +
     "</div>" +
     '<div class="side">' +
-    btn("solo", icon("solo", 20) + "Play solo", "text") +
+    btn("solo", icon("solo", 20) + "Play solo", "text", "data-live-feel") +
     btn("trailer", icon("play", 18) + "Watch trailer", "text", 'aria-haspopup="dialog"') +
     "</div></div></section>"
   );

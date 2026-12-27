@@ -1,6 +1,8 @@
 @font-face {
   font-family: Race;
-  src: url(/fonts/BarlowCondensed-BlackItalic.ttf) format("truetype");
+  src:
+    url(/fonts/barlow-4930343919da.woff2) format("woff2"),
+    url(/fonts/BarlowCondensed-BlackItalic.ttf) format("truetype");
   font-display: swap;
 }
 :root {
@@ -797,8 +799,7 @@ summary span + svg:last-child {
   }
 }
 dialog::backdrop {
-  background: #121216a8;
-  backdrop-filter: blur(4px);
+  background: #121216bc;
 }
 dialog h2 {
   font-size: 38px;
@@ -2172,6 +2173,12 @@ li strong {
     radial-gradient(#201fca 1px, transparent 1px) 0 0/6px 6px,
     var(--violet);
   color: white;
+}
+/* Keep the pressed state visible until the chosen mode finishes loading. */
+.solo-menu button[data-busy] {
+  cursor: progress;
+  opacity: 0.75;
+  box-shadow: none;
 }
 .solo-choice .avatar {
   width: 62px;

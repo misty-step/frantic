@@ -5,9 +5,15 @@
   Permissions-Policy: microphone=(), camera=(), geolocation=()
   X-Frame-Options: DENY
   Cache-Control: no-cache
-/fonts/*
+/fonts/BarlowCondensed-BlackItalic.ttf
+  ! Cache-Control
   Cache-Control: public, max-age=604800
+/fonts/barlow-*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 /cats/portraits-*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /tour-cats/band-*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

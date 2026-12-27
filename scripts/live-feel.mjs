@@ -1,0 +1,117 @@
+// Local complement to Supercortex's deployed HTTPS probe. Exercise a scrolled
+// cover and real game controls. No persistent profile or public scores.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+import { CAT_SPRITE, BAND_SPRITE } from "../public/avatars.js";
+
+const origin = new URL(process.argv[2] || "http://localhost:8787").origin;
+assert(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
+const out = process.env.FRANTIC_EVIDENCE || "test-results/live-feel";
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" }),
+});
+try {
+  for (const width of [1440, 390]) {
+    const mobile = width === 390;
+    const page = await browser.newPage({
+      viewport: { width, height: mobile ? 844 : 900 },
+      hasTouch: mobile,
+      isMobile: mobile,
+      colorScheme: "light",
+      userAgent: "Mozilla/5.0 Chrome/" + browser.version() + " MistyStep-QA/1.0",
+    });
+    let documents = 0;
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (req) => {
+      if (req.resourceType() === "document") documents++;
+    });
+    page.setDefaultTimeout(10000);
+    await page.goto(origin, { waitUntil: "networkidle" });
+    const load = await page.evaluate(() => {
+      const [nav] = performance.getEntriesByType("navigation");
+      const resources = performance.getEntriesByType("resource");
+      const find = (path) => resources.filter((r) => new URL(r.name).pathname === path);
+      const cover = find("/copy-cats.webp");
+      return {
+        ttfb: Math.round(nav.responseStart - nav.requestStart),
+        covers: cover.length,
+        coverStart: cover[0].startTime,
+        appEnd: find("/app.js")[0].responseEnd,
+        font: document.querySelector('link[as="font"]').getAttribute("href"),
+      };
+    });
+    assert.equal(load.covers, 1);
+    assert(load.coverStart < load.appEnd, "Cover must not wait for the module graph");
+    for (const path of [load.font, CAT_SPRITE, BAND_SPRITE]) {
+      const url = origin + path;
+      const response = await page.request.get(url);
+      assert.equal(response.status(), 200);
+      const { etag, "cache-control": cache } = response.headers();
+      assert.match(cache, /max-age=31536000/);
+      assert.match(cache, /\bimmutable\b/);
+      assert.doesNotMatch(cache, /no-cache|no-store/);
+      assert(etag);
+      const check = await page.request.get(url, { headers: { "If-None-Match": etag } });
+      assert.equal(check.status(), 304, path);
+    }
+    const shot = async (label) => {
+      await page.evaluate(() => document.fonts.ready);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.screenshot({ path: out + "/" + width + "-" + label + ".png", animations: "disabled" });
+    };
+    const act = async (id) => {
+      const button = page.locator('[data-action="' + id + '"]:visible').first();
+      await (mobile ? button.tap() : button.click());
+    };
+    await shot("light");
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await shot("dark");
+    await page.evaluate(() => {
+      scrollTo(0, 10);
+      window.maxJump = 0;
+      const start = scrollY;
+      window.onscroll = () => { window.maxJump = Math.max(window.maxJump, Math.abs(scrollY - start)); };
+      window.feedback = {};
+      window.addEventListener("click", (e) => {
+        const id = e.target.closest("[data-action]")?.dataset.action;
+        queueMicrotask(() => {
+          if (document.querySelector("dialog[open]")) window.feedback[id] = performance.now() - e.timeStamp;
+        });
+      });
+    });
+    const dialog = page.locator("dialog[open]");
+    for (const id of ["host", "join", "daily", "solo", "games", "prefs"]) {
+      await act(id);
+      await dialog.waitFor();
+      if (id === "daily" || id === "games") await page.locator(".loading-sheet").waitFor({ state: "hidden" });
+      if (id === "solo") await shot("solo");
+      await act("close");
+      await dialog.waitFor({ state: "hidden" });
+    }
+    const checks = await page.evaluate(() => ({ jump: window.maxJump, timings: window.feedback, y: scrollY }));
+    console.log(width, load, checks);
+    assert.equal(checks.jump, 0);
+    assert.equal(checks.y, 10);
+    assert.equal(Object.keys(checks.timings).length, 6);
+    assert(Math.max(...Object.values(checks.timings)) < 100);
+    await page.evaluate(() => scrollTo(0, 0));
+    await act("solo");
+    await act("classic");
+    await act("practice");
+    const tile = page.locator(".live .tile").first();
+    await tile.waitFor();
+    const finish = page.locator("#finish button");
+    const before = await finish.boundingBox();
+    await (mobile ? tile.tap() : tile.click());
+    await shot("practice");
+    assert.deepEqual(await finish.boundingBox(), before);
+    assert.equal(documents, 1);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

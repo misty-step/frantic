@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Start loading the cover earlier and keep the display font and cat strips ready for repeat visits.
+- Make the game chooser respond more smoothly while a game loads.
+
 ## v0.11.0 — 2026-12-22
 
 Frantic is pre-1.0, so releases are numbered v0 from here. Earlier v1 tags stay as published.
