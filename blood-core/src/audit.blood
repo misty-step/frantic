@@ -1,0 +1,167 @@
+namespace frantic
+
+// Default tour-audit.mjs policy. No engine state or play traces cross the boundary.
+priv fn rank(order: [u64], id: u64) -> u64 {
+    for i in 0..order.len() { if order[i] == id { return i } }
+    order.len()
+}
+priv fn arrange(mut s: Tour) {
+    let order: Vec<u64> = [6,2,1,3,9,0,10,5,4,11,7]
+    for i in 1..s.band.len() {
+        let j = i
+        while j > 0 && rank(order,s.band[j].id) < rank(order,s.band[j-1].id) {
+            assert s.reorder(j,j-1)
+            j -= 1
+        }
+    }
+    if !has(s,8) { return }
+    let last = s.band.len()-1
+    if last > 0 && rank(order,s.band[last-1].id) >= 7 { assert s.reorder(last,last-1) }
+}
+priv fn shopTour(mut s: Tour, taste: [u64], lengths: [u64;5]) {
+    let reserve = if s.city() <= 2 { 0u64 } else { 10u64 }
+    let favorite = 0u64
+    for k in 1..5u64 { if lengths[k] > lengths[favorite] { favorite = k } }
+    for pass in 0..3 {
+        let .Shop(_,shop) = s.gig.phase else { assert false; return }
+        for i in 0..6u64 {
+            let item = shop.items[i]
+            match item {
+                .Hire(id) => {
+                    if s.band.len() == 5 {
+                        let worst = 0u64
+                        for j in 1..5u64 {
+                            if rank(taste,s.band[j].id) > rank(taste,s.band[worst].id) { worst = j }
+                        }
+                        if rank(taste,id) < rank(taste,s.band[worst].id) { s.sell(worst) }
+                    }
+                },
+                .Zine(k) => { if !near(k,favorite) || s.cash < reserve+3 { continue } },
+                .Cut(_) => { if s.pocket.len() != 0 || s.cash < reserve+cost(item) { continue } },
+                .Pack(_) => { if s.cash < reserve+12 { continue } },
+                .Sold => continue,
+            }
+            s.buy(i,0)
+        }
+        if s.band.len() == 5 && has(s,taste[0]) && has(s,taste[1]) { break }
+        if s.cash < 10+shop.rolls+reserve || !s.reroll() { break }
+    }
+    arrange(mut s)
+}
+
+priv struct Move { path: Vec<u64>, id: u64, points: u64 }
+priv fn best(d: Lexicon, s: Tour, h: Hand, familiar: bool, limit: u64) -> Option<Move> {
+    let t = turn(s,h)
+    let winner: Option<Move> = .None
+    for hit in move search(d,s.gig.board,false,limit) {
+        if hit.path.len() < 2 { continue }
+        let wild = for i in hit.path {
+            if s.gig.board.tile(i).ink == .Wild { break true }
+        } else { false }
+        let id = hit.id
+        let points = 0u64
+        if wild {
+            let .Some(r) = resolve(d,s,t,hit.path) else { continue }
+            id = r.id+0
+            points = amount(r.award)
+        } else {
+            if played(h,id) || familiar && d.words[id].tier > 50 { continue }
+            points = amount(score(d,s,t,hit.path,id))
+        }
+        if familiar && d.words[id].tier > 50 { continue }
+        if winner is .Some(w) && (points < w.points || points == w.points && d.words[id].text >= d.words[w.id].text) { continue }
+        winner = .Some(Move { path: hit.path.clone(), id, points })
+    }
+    winner
+}
+priv fn rescue(d: Lexicon, mut s: Tour, h: Hand) -> bool {
+    for k in 0..s.pocket.len() {
+        let pair = s.pocket[k] is .Swap | .Copy
+        for a in 0..s.gig.board.len() {
+            for b in 0..(if pair { s.gig.board.len() } else { 1u64 }) {
+                let p: Vec<u64> = [a]
+                if pair { p.push(b) }
+                let trial = s.clone()
+                if trial.useCutout(d,k,p) && best(d,trial,h,true,std.u64.MAX) is .Some(_) { s = trial; return true }
+            }
+        }
+    }
+    false
+}
+@derive(Show)
+pub struct Lockout { code: str, stage: u64 }
+priv fn audit(d: Lexicon, code: str, x: u32, scout: bool, mut balance: Balance) -> str fails { Lockout } {
+    let .Some(setup) = parse(code) else { assert false; return "" }
+    let s = start(d,setup)
+    let rng = Dice { state: x, kind: .Daily }
+    let taste: Vec<u64> = [0,1,2,3,4,5,6,7,8,9,10,11]
+    shuffle(mut rng,mut taste)
+    let lengths: [u64;5] = [0;5]
+    let out = ""
+    for stage in 0..24u64 {
+        let band: Vec<u64> = []
+        for cat in s.band { band.push(cat.id+0) }
+        let id = if s.number() == 3 { headliner(s.seed,s.city()) } else { -1 }
+        out.push("$code ${s.city()}.${s.number()} $id ${s.goal()} [${ids(band)}]")
+        let previous = s.total()
+        let rescues = 0u64
+        while s.gig.phase is .Play(h) {
+            let choice = best(d,s,h,true,if scout { 8 } else { std.u64.MAX })
+            if scout && choice is .None { choice = best(d,s,h,true,std.u64.MAX) }
+            if choice is .None {
+                if s.shake(d,[]) || rescue(d,mut s,h) { continue }
+                choice = best(d,s,h,false,std.u64.MAX)
+            }
+            let .Some(m) = choice else { fail Lockout { code: code.clone(), stage } }
+            if m.points*(5-count(h)) < s.goal()-subtotal(h) {
+                let pins: Vec<u64> = []
+                if s.gig.hunt is .Mark { index, .. } { pins.push(index) }
+                if s.shake(d,pins) { continue }
+            }
+            let .Some(r) = s.play(d,m.path) else { assert false; break }
+            assert r.points == m.points && r.word == d.words[m.id].text
+            balance.plays += 1
+            if r.swept { rescues += 1 }
+            lengths[level(r.word.len())] += 1
+            out.push(" ${r.word}:${ids(m.path)}:${r.points}")
+        }
+        let score = s.score()
+        assert s.total() == std.num.min(999999999999,previous+score)
+        let won = !(s.gig.phase is .Lost(_))
+        balance.gigs += 1
+        if won { balance.cleared[stage] += 1 }
+        assert won == (score >= s.goal())
+        out.push(" = $score ${s.cash} $won ${3-left(s.gig.shakes)} ${s.gig.swept} $rescues")
+        if !won || stage == 23 { out.push(" []\n"); break }
+        if s.gig.phase is .Milestone(_) { assert s.next(d) }
+        let .Shop(_,shop) = s.gig.phase else { assert false; break }
+        out.push(" [${ids(offers(shop))}]\n")
+        shopTour(mut s,taste,lengths)
+        assert s.next(d)
+    }
+    balance.runs += 1
+    out
+}
+
+// A survival curve: cleared[i] counts Tours that won the (i+1)th gig.
+// An interrupted or stranded Tour never yields a successful report.
+priv struct Balance {
+    runs: u64 = 0,
+    gigs: u64 = 0,
+    plays: u64 = 0,
+    cleared: [u64;24] = [0;24],
+}
+
+priv fn report(b: Balance) -> str {
+    let out = "${b.runs} Tours, ${b.gigs} gigs, ${b.plays} plays, 0 lockouts. Cleared by stage"
+    let reached = b.runs
+    let expected = 0u64
+    for n in b.cleared {
+        assert n <= reached
+        expected += reached
+        reached = n
+        out.push(" $n")
+    }
+    assert b.runs > 0 && expected == b.gigs
+    out
+}

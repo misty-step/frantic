@@ -1,0 +1,148 @@
+namespace frantic
+
+priv type PaidPoints = u64 where self > 0 && self <= 999999999999
+priv type Banked = u64 where self <= 999999999999
+priv type WordId = u64 where self > 0
+priv type Links = u64 where self <= 4
+priv type BandId = u64 where self < 12
+priv type Power = u64 where self <= 8
+
+// A cancelled play consumes a slot but cannot carry points, cash or power.
+@derive(Copy)
+priv enum Award { ShortCircuit, Heckled, Paid { points: PaidPoints, chain: Links, bounty: bool } }
+@derive(Copy)
+priv struct Receipt { id: WordId, award: Award }
+priv fn amount(a: Award) -> u64 {
+    match a { .Paid { points, .. } => points, _ => 0 }
+}
+
+// Only a live hand can take a turn. A loss has exactly five receipts.
+// Score, last word and turn number are projections, never writable counters.
+@derive(Copy)
+priv enum Hand { Start, One(Receipt), Two([Receipt;2]), Three([Receipt;3]), Four([Receipt;4]) }
+// Even within the module, a cancellation cannot be the winning play.
+priv struct Win { before: Hand, word: WordId, points: PaidPoints }
+priv enum Phase { Play(Hand), Shop(Win, Shop), Milestone(Win), Lost([Receipt;5]) }
+priv fn count(h: Hand) -> u64 {
+    match h { .Start => 0, .One(_) => 1, .Two(_) => 2, .Three(_) => 3, .Four(_) => 4 }
+}
+priv fn receipt(h: Hand, i: u64) -> Receipt {
+    match h {
+        .One(a) => a, .Two(a) => a[i], .Three(a) => a[i], .Four(a) => a[i],
+        .Start => { assert false; Receipt { id: 1, award: .Heckled } },
+    }
+}
+priv fn subtotal(h: Hand) -> u64 {
+    let n = 0u64
+    for i in 0..count(h) { n += amount(receipt(h,i).award) }
+    n
+}
+priv fn played(h: Hand, id: u64) -> bool {
+    for i in 0..count(h) { if receipt(h,i).id == id { return true } }
+    false
+}
+priv fn advance(h: Hand, r: Receipt, s: Tour) -> Phase {
+    if r.award is .Paid { points, .. } && subtotal(h)+points >= s.goal() {
+        let win = Win { before: h, word: r.id, points }
+        return if s.stage == 11 || s.stage == 23 { .Milestone(win) } else { .Shop(win,stock(s,0,[])) }
+    }
+    match h {
+        .Start => .Play(.One(r)),
+        .One(a) => .Play(.Two([a,r])),
+        .Two(a) => .Play(.Three([a[0],a[1],r])),
+        .Three(a) => .Play(.Four([a[0],a[1],a[2],r])),
+        .Four(a) => .Lost([a[0],a[1],a[2],a[3],r]),
+    }
+}
+@derive(Copy, Eq)
+priv enum Hunt { Free, Mark { index: u64, length: u64 }, Claimed }
+@derive(Copy, Eq)
+priv enum Shakes { Three, Two, One, None }
+priv fn left(k: Shakes) -> u64 {
+    match k { .Three => 3, .Two => 2, .One => 1, .None => 0 }
+}
+@derive(Copy)
+priv struct Cat { id: BandId, power: Power = 0 }
+priv struct Gig {
+    board: Board,
+    reserve: Vec<u64> = [],
+    phase: Phase = .Play(.Start),
+    shakes: Shakes = .Three,
+    marks: Vec<u64> = [],
+    hunt: Hunt = .Free,
+    used: Vec<u64> = [],
+    overlays: Vec<Tile> = [],
+    swept: bool = false,
+}
+pub struct Tour {
+    priv seed: str,
+    priv remix: bool,
+    priv stage: u64 = 0,
+    priv bag: Vec<Tile>,
+    priv serial: u64,
+    priv band: Vec<Cat> = [],
+    priv levels: [u64;5] = [0;5],
+    priv banked: Banked = 0,
+    priv cash: u64 = 6,
+    priv pocket: Vec<Cutout> = [],
+    priv gig: Gig,
+}
+pub fn Tour.board(s: Tour) -> Board { s.gig.board.clone() }
+pub fn Tour.city(s: Tour) -> u64 { s.stage/3+1 }
+pub fn Tour.number(s: Tour) -> u64 { s.stage%3+1 }
+priv fn series(s: Tour, key: str) -> Dice {
+    random("${s.seed}/${s.city()}/${s.number()}/$key")
+}
+priv fn lineup(seed: str, cycle: u64) -> Vec<u64> {
+    let r = random("${seed}boss$cycle")
+    let ids: Vec<u64> = [0,1,2,3,4,5,6,7]
+    shuffle(mut r,mut ids)
+    ids
+}
+priv fn headliner(seed: str, city: u64) -> i64 {
+    let cycle = (city-1)/8
+    let ids = lineup(seed,cycle)
+    if cycle > 0 && ids[0] == lineup(seed,cycle-1)[7] { ids.swap(0,1) }
+    ids[(city-1)%8].to_i64()
+}
+@derive(Copy, Eq)
+priv enum Boss { None, ShortCircuit, Censor, Quake, Scorched, Heckler, Metronome, StageFright, Blackout }
+priv fn boss(s: Tour) -> Boss {
+    if s.number() != 3 { return .None }
+    let lineup: [Boss;8] = [.ShortCircuit,.Censor,.Quake,.Scorched,.Heckler,.Metronome,.StageFright,.Blackout]
+    lineup[headliner(s.seed,s.city()).to_u64()]
+}
+pub fn Tour.goal(s: Tour) -> u64 {
+    let city = s.city()
+    let base = [400u64,960,1600,2200,3200,4600,6200,8300,10500,12500,15200,18200,
+                21000,24000,27800,31500,35400,40000,44300,49400,55000,61000,67500,75000]
+    let remix = if !s.remix { 1.0 } else if city == 1 { [2.6f64,1.8,1.5][s.stage] } else { 1.3 }
+    let scale = (1.0+(s.gig.board.size().width()-4).to_f64()*0.15)*remix
+    let unit = if city > 8 { 100.0 } else { 10.0 }
+    let extra = if city > 8 { city-8 } else { 0 }
+    let goal = base[(city-1-extra)*3+s.stage%3].to_f64()*scale*1.48f64.pow(extra.to_f64())
+    std.num.min(999999999999.0,(goal/unit).round()*unit).to_u64()
+}
+
+@derive(Copy, Eq)
+pub enum Status { Playing, Shopping, Milestone, Lost }
+pub fn Tour.status(s: Tour) -> Status {
+    match s.gig.phase {
+        .Play(_) => .Playing, .Shop(_,_) => .Shopping,
+        .Milestone(_) => .Milestone, .Lost(_) => .Lost,
+    }
+}
+pub fn Tour.score(s: Tour) -> u64 {
+    match s.gig.phase {
+        .Play(h) => subtotal(h),
+        .Shop(win,_) | .Milestone(win) => subtotal(win.before)+win.points,
+        .Lost(all) => {
+            let sum = 0u64
+            for r in all { sum += amount(r.award) }
+            sum
+        },
+    }
+}
+
+// Bank only completed gigs. Advancing through a milestone cannot pay twice.
+pub fn Tour.total(s: Tour) -> u64 { std.num.min(999999999999,s.banked+s.score()) }

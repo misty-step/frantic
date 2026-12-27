@@ -1,0 +1,154 @@
+namespace frantic
+
+priv fn replace(mut s: Tour, i: u64, cut: bool) {
+    let id = s.gig.board.tile(i).id
+    if cut {
+        for j in 0..s.gig.overlays.len() {
+            if s.gig.overlays[j].id == id { take(mut s.gig.overlays,j); break }
+        }
+        for j in 0..s.bag.len() {
+            if s.bag[j].id != id { continue }
+            if s.bag.len() > s.gig.board.len() { take(mut s.bag,j); break }
+            s.bag[j].ink = .Plain
+            s.gig.reserve.push(id)
+            break
+        }
+    } else { s.gig.reserve.push(id) }
+    let next = take(mut s.gig.reserve,0)
+    let tile = draw(s,next)
+    put(mut s.gig.board,i,tile)
+}
+
+pub fn Tour.useCutout(mut s: Tour, d: Lexicon, index: u64, path: [u64]) -> bool {
+    let .Play(h) = s.gig.phase else { return false }
+    if index >= s.pocket.len() { return false }
+    let kind = s.pocket[index]
+    let pair = kind is .Swap | .Copy
+    if path.len() != (if pair { 2u64 } else { 1u64 }) || pair && path[0] == path[1] { return false }
+    for i in path { if i >= s.gig.board.len() || s.gig.board.tile(i).face != .Open { return false } }
+    let a = path[0]
+    let t = s.gig.board.tile(a)
+    match kind {
+        .Swap => {
+            let other = s.gig.board.tile(path[1])
+            put(mut s.gig.board,a,other)
+            put(mut s.gig.board,path[1],t)
+        },
+        .Wild => {
+            t.ink = .Wild
+            overlay(mut s,t)
+            put(mut s.gig.board,a,t)
+        },
+        .Copy => {
+            if !adjacent(a,path[1],s.gig.board.size().width()) { return false }
+            t.id = s.gig.board.tile(path[1]).id
+            overlay(mut s,t)
+            put(mut s.gig.board,path[1],t)
+        },
+        .Wash => {
+            if t.ink != .Plain { return false }
+            let r = series(s,"ink${t.id}")
+            let inks: [Finish;4] = [.Foil,.Hot,.Glass,.Lead]
+            t.ink = inks[roll(mut r,4)]
+            for j in 0..s.bag.len() {
+                if s.bag[j].id != t.id { continue }
+                if s.bag[j].ink != .Plain { return false }
+                s.bag[j].ink = t.ink
+            }
+            overlay(mut s,t)
+            put(mut s.gig.board,a,t)
+        },
+        .Razor => {
+            if s.bag.len() <= s.gig.board.len() { return false }
+            replace(mut s,a,true)
+        },
+    }
+    take(mut s.pocket,index)
+    refresh(d,mut s,h,false)
+    sweep(d,mut s,h)
+    true
+}
+
+priv fn pay(mut s: Tour, t: Turn, path: [u64], bounty: bool) {
+    if bounty { s.gig.hunt = .Claimed; s.cash += 4 }
+    for j in 0..t.voices.len() {
+        if t.voices[j] == .Pyro { s.band[j].power = Power(gain(s.band[j])) }
+    }
+    let r = series(s,"glass${count(t.hand)+1}")
+    for i in path {
+        let tile = s.gig.board.tile(i)
+        if !s.gig.used.contains(tile.id) { s.gig.used.push(tile.id) }
+        if t.boss == .Censor {
+            for j in 0..s.gig.board.len() {
+                if !adjacent(i,j,s.gig.board.size().width()) { continue }
+                let u = s.gig.board.tile(j)
+                u.face = .Open
+                put(mut s.gig.board,j,u)
+            }
+        }
+        let last = i == path[path.len()-1]
+        if tile.ink == .Glass && roll(mut r,4) == 0 { replace(mut s,i,true) }
+        else if tile.ink == .Mosh || last && t.voices.contains(.Pyro) { replace(mut s,i,false) }
+        if t.boss == .Scorched && (i == path[0] || last) {
+            let u = s.gig.board.tile(i)
+            u.face = .Burnt
+            put(mut s.gig.board,i,u)
+        }
+    }
+}
+
+priv fn loot(s: Tour, t: Turn) -> u64 {
+    let earned = [4u64,5,7][s.number()-1]+std.num.min(5,s.cash/5)+4-count(t.hand)
+    for v in t.voices {
+        if v != .Hoarder { continue }
+        let bonus = 0u64
+        for i in 0..s.gig.board.len() {
+            let u = s.gig.board.tile(i)
+            if u.face == .Open && vowel(u.letter) && !s.gig.used.contains(u.id) { bonus += 1 }
+        }
+        earned += std.num.min(5,bonus)
+    }
+    earned
+}
+
+pub struct Play { word: str, points: u64, swept: bool }
+pub fn Tour.preview(s: Tour, d: Lexicon, path: [u64]) -> Option<Play> {
+    let .Play(h) = s.gig.phase else { return .None }
+    let .Some(r) = resolve(d,s,turn(s,h),path) else { return .None }
+    .Some(Play { word: d.words[r.id].text.clone(), points: amount(r.award), swept: false })
+}
+pub fn Tour.play(mut s: Tour, d: Lexicon, path: [u64]) -> Option<Play> {
+    let .Play(h) = s.gig.phase else { return .None }
+    let t = turn(s,h)
+    let .Some(r) = resolve(d,s,t,path) else { return .None }
+    if r.award is .Paid { bounty, .. } { pay(mut s,t,path,bounty) }
+    if t.boss == .Blackout {
+        for i in 0..s.gig.board.len() {
+            let u = s.gig.board.tile(i)
+            u.face = if i == path[path.len()-1] { .Covered } else { .Open }
+            put(mut s.gig.board,i,u)
+        }
+    }
+    if t.boss == .Quake && count(h) == 1 { s.gig.board.quake() }
+    s.gig.phase = advance(h,r,s)
+    let swept = false
+    match s.gig.phase {
+        .Play(next) => { refresh(d,mut s,next,false); swept = sweep(d,mut s,next) },
+        .Lost(_) => {},
+        _ => { let earned = loot(s,t); s.cash += earned },
+    }
+    .Some(Play { word: d.words[r.id].text.clone(), points: amount(r.award), swept })
+}
+
+pub fn Tour.next(mut s: Tour, d: Lexicon) -> bool {
+    match s.gig.phase {
+        .Milestone(win) => s.gig.phase = .Shop(win.clone(),stock(s,0,[])),
+        .Shop(_,_) => {
+            s.banked = Banked(s.total())
+            s.stage += 1
+            deal(d,mut s)
+        },
+        _ => return false,
+    }
+    true
+}

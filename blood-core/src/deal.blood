@@ -1,0 +1,104 @@
+namespace frantic
+
+pub struct Setup { priv seed: str, priv size: Size, priv remix: bool }
+pub fn parse(code: str) -> Option<Setup> {
+    if code.len() != 6 && code.len() != 9 { return .None }
+    for i in 0..6 {
+        let c = code.byte(i)
+        if !(c >= 50 && c <= 57 || c >= 65 && c <= 90 && c != 73 && c != 79) { return .None }
+    }
+    let size = match code[6..code.len()] {
+        "" | "-4R" => Size.Four, "-5C" | "-5R" => Size.Five,
+        "-6C" | "-6R" => Size.Six, _ => return .None,
+    }
+    .Some(Setup { seed: code[0..6].clone(), size, remix: code.len() == 9 && code.ends_with("R") })
+}
+
+@derive(Copy)
+priv enum Stream { Tour, Daily }
+@derive(Copy)
+priv struct Dice { state: u32, kind: Stream = .Tour }
+priv fn random(key: str) -> Dice {
+    let x = 2166136261u32
+    for i in 0..key.len() { x = (x ^ key.byte(i).to_u32()).wrapping_mul(16777619) }
+    Dice { state: x }
+}
+priv fn roll(mut r: Dice, n: u64) -> u64 {
+    if r.kind is .Daily {
+        r.state = r.state.wrapping_mul(1664525).wrapping_add(1013904223)
+        return r.state.to_u64()*n >> 32
+    }
+    r.state = r.state.wrapping_add(0x6d2b79f5)
+    let a = r.state
+    a = (a ^ (a >> 15)).wrapping_mul(a | 1)
+    a = a ^ a.wrapping_add((a ^ (a >> 7)).wrapping_mul(a | 61))
+    (a ^ (a >> 14)).to_u64()*n >> 32
+}
+priv fn shuffle<T>(mut r: Dice, mut v: Vec<T>) {
+    for k in 1..v.len() {
+        let i = v.len()-k
+        v.swap(i,roll(mut r,i+1))
+    }
+}
+priv fn take<T: Copy>(mut a: Vec<T>, i: u64) -> T {
+    let t = a[i].clone()
+    for j in i+1..a.len() { a.swap(j-1,j) }
+    a.truncate(a.len()-1)
+    t
+}
+priv fn drawDaily(size: Size, mut r: Dice) -> Board {
+    let v = std.bytes.of_str("AAAAAAEEEEEEEEIIIIIOOOOOUU")
+    let c = std.bytes.of_str("BBCCCDDDDFFGGGHHHJKLLLLMMNNNNNPPQRRRRRRSSSSSSTTTTTTVWWXYYZ")
+    let b = fresh(size)
+    let x = roll(mut r,4294967296)
+    let count = (b.len().to_f64()*0.4+x.to_f64()/2147483648.0-0.5).floor().to_u64()
+    for i in 0..b.len() {
+        let j = roll(mut r,if i < count { v.len() } else { c.len() })
+        let l = if i < count { take(mut v,j) } else { take(mut c,j) }
+        let slot = roll(mut r,i+1)
+        let old = b.tile(slot)
+        put(mut b,i,old)
+        put(mut b,slot,Tile { id: i, letter: if l == 81 { 96 } else { Glyph(l) } })
+    }
+    b
+}
+@derive(Copy)
+pub enum Minimum { Three, Four, Five, Six }
+pub fn daily(d: Lexicon, size: Size, min: Minimum, seed: u32) -> Board {
+    let r = Dice { state: seed, kind: .Daily }
+    let n = size.width()
+    let k = match min { .Three => 0u64, .Four => 1, .Five => 2, .Six => 3 }
+    let target = [[16u64,16,12,8],[40,40,28,12],[72,72,48,24]][n-4][k]
+    let best = fresh(size)
+    let high = 0u64
+    for attempt in 0..10 {
+        let b = drawDaily(size,mut r)
+        let found = 0u64
+        let stretch = false
+        for hit in search(d,b,true,std.u64.MAX) {
+            let w = d.words[hit.id]
+            if w.tier > 50 || w.text.len() < k+3 { continue }
+            found += 1
+            if w.text.len() >= 6 { stretch = true }
+        }
+        let quality = if stretch { found } else { 0 }
+        if quality >= target { return b }
+        if attempt == 0 || quality > high { high = quality; best = b }
+    }
+    if high < 6 {
+        let patch = ["CPSDARET","LCEDNART","DELPTNIS","HRNSTODE","PATSRLEE"][roll(mut r,5)]
+        let start = roll(mut r,n-1)*n + roll(mut r,n-3)
+        for j in 0..8 {
+            let i = start+j/4*n+j%4
+            let id = best.tile(i).id
+            put(mut best,i,Tile { id, letter: Glyph(patch.byte(j)) })
+        }
+    }
+    best
+}
+
+pub fn Setup.code(setup: Setup) -> str {
+    if setup.size == .Four && !setup.remix { return setup.seed.clone() }
+    let mode = if setup.remix { "R" } else { "C" }
+    "${setup.seed}-${setup.size.width()}$mode"
+}
