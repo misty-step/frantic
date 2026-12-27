@@ -25,6 +25,11 @@ try {
     let documents = 0;
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    page.on("response", (response) => {
+      if (response.status() >= 400) {
+        errors.push(response.status() + " " + new URL(response.url()).pathname);
+      }
+    });
     page.on("request", (req) => {
       if (req.resourceType() === "document") documents++;
     });
@@ -82,12 +87,21 @@ try {
         });
       });
     });
+    // A loading message counts as immediate feedback, even if a request later
+    // fails. Require the usable destination separately before closing the sheet.
+    const destinations = {
+      host: '#entry[data-kind="host"] #nickname',
+      join: ".code-input",
+      daily: "[data-action=daily-start]",
+      solo: "[data-action=tour-start]",
+      games: ".guest-label",
+      prefs: "[data-action=daily-key]",
+    };
     const dialog = page.locator("dialog[open]");
-    for (const id of ["host", "join", "daily", "solo", "games", "prefs"]) {
+    for (const [id, selector] of Object.entries(destinations)) {
       await act(id);
-      await dialog.waitFor();
-      if (id === "daily" || id === "games") await page.locator(".loading-sheet").waitFor({ state: "hidden" });
-      if (id === "solo") await shot("solo");
+      await dialog.locator(selector).waitFor();
+      if (["solo", "daily", "games"].includes(id)) await shot(id);
       await act("close");
       await dialog.waitFor({ state: "hidden" });
     }
@@ -95,7 +109,7 @@ try {
     console.log(width, load, checks);
     assert.equal(checks.jump, 0);
     assert.equal(checks.y, 10);
-    assert.equal(Object.keys(checks.timings).length, 6);
+    assert.deepEqual(Object.keys(checks.timings), Object.keys(destinations));
     assert(Math.max(...Object.values(checks.timings)) < 100);
     await page.evaluate(() => scrollTo(0, 0));
     await act("solo");
