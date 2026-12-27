@@ -1,0 +1,64 @@
+namespace frantic
+
+priv fn ids(v: Vec<u64>) -> str {
+    let out = ""
+    for i in 0..v.len() {
+        if i > 0 { out.push(",") }
+        out.push("${v[i]}")
+    }
+    out
+}
+priv fn stamp(t: Tile) -> str {
+    let ink = match t.ink {
+        .Plain => "", .Hot => "hot", .Foil => "foil", .Mosh => "mosh",
+        .Glass => "glass", .Wild => "wild", .Lead => "lead",
+    }
+    "${t.id}${glyph(t.letter)}$ink"
+}
+priv fn layout(b: Board) -> str {
+    let out = ""
+    for i in 0..b.len() {
+        if i > 0 { out.push(",") }
+        out.push(glyph(b.tile(i).letter))
+    }
+    out
+}
+priv fn matrix(d: Lexicon, seed: str, x: u32) -> str {
+    let out = ""
+    for suffix in ["","-4R","-5C","-5R","-6C","-6R"] {
+        let code = "$seed$suffix"
+        let .Some(setup) = parse(code) else { assert false; continue }
+        let s = start(d,setup)
+        out.push("${setup.code()} ${s.goal()} ")
+        for i in 0..s.gig.board.len() { out.push("${stamp(s.gig.board.tile(i))},") }
+        out.push(" ${ids(s.gig.reserve)} ")
+        for t in s.bag { out.push("${stamp(t)},") }
+        out.push("\n")
+    }
+    for size in [Size.Four,Size.Five,Size.Six] {
+        for min in [Minimum.Three,Minimum.Four,Minimum.Five,Minimum.Six] {
+            let b = daily(d,size,min,x)
+            out.push("$seed ${layout(b)} ")
+            b.quake()
+            out.push("${layout(b)}\n")
+        }
+    }
+    out
+}
+pub fn main() fails { std.sys.IoError, std.Malformed, std.Overflow, Lockout } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let d = lexicon(std.sys.Fs.read_text("../public/words.js")?)
+        if args.len() == 1 && args[0] == "edges" { std.sys.Stdio.write_out(edges(d))?; return }
+        assert args.len() == 2 && (args[0] == "matrix" || args[0] == "audit" || args[0] == "scout")
+        let balance = Balance {}
+        for line in std.sys.Fs.read_text(args[1])?.lines() {
+            if line.len() == 0 { continue }
+            let row = line.split(" ")
+            let result = if args[0] == "matrix" { matrix(d,row[0],std.num.parse_u32(row[2])?) }
+                else { audit(d,row[0],std.num.parse_u32(row[1])?,args[0] == "scout",mut balance)? }
+            std.sys.Stdio.write_out(result)?
+        }
+        if args[0] != "matrix" { std.sys.Stdio.eprintln(report(balance)) }
+    }
+}

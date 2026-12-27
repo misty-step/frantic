@@ -1,0 +1,40 @@
+namespace frantic
+
+// Node zero doubles as the root and the missing edge. Terminals index
+// the original dictionary order, which breaks ties between wild spellings.
+priv struct Node { next: [u32; 26] = [0; 26], end: u64 = 0 }
+priv struct Entry { text: str, tier: u64 }
+pub struct Lexicon { priv nodes: Vec<Node>, priv words: Vec<Entry> }
+
+pub fn lexicon(source: str) -> Lexicon {
+    let d = Lexicon { nodes: [], words: [] }
+    d.nodes.push(Node {})
+    d.words.push(Entry { text: "", tier: 0 })
+    for line in source.lines() {
+        if !line.starts_with("  \"") { continue }
+        let fields = line.split("\"")
+        for tail in fields[3].split(" ") {
+            if tail.len() < 2 { continue }
+            let n = tail.len() - 2
+            let text = "${fields[1]}${tail[0..n]}"
+            let tier = (tail.byte(n)-48).to_u64()*10 + (tail.byte(n+1)-48).to_u64()
+            let node = 0u64
+            for i in 0..text.len() {
+                let k = (text.byte(i)-65).to_u64()
+                if d.nodes[node].next[k] == 0 {
+                    let child = d.nodes.len().to_u32()
+                    d.nodes[node].next[k] = child
+                    d.nodes.push(Node {})
+                }
+                node = d.nodes[node].next[k].to_u64()
+            }
+            d.nodes[node].end = d.words.len()
+            d.words.push(Entry { text, tier })
+        }
+    }
+    d
+}
+pub fn Lexicon.child(d: Lexicon, node: u64, k: u64) -> u64 { d.nodes[node].next[k].to_u64() }
+pub fn Lexicon.end(d: Lexicon, node: u64) -> u64 { d.nodes[node].end }
+pub fn Lexicon.tier(d: Lexicon, id: u64) -> u64 { d.words[id].tier }
+pub fn Lexicon.text(d: Lexicon, id: u64) -> str { d.words[id].text.clone() }

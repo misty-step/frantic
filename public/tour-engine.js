@@ -1,5 +1,6 @@
+import { blood } from "./blood.js";
 import { common, pathWord, paths, quake, solve, valid } from "./rules.js";
-import { parseCode, seedPattern } from "./tour-code.js";
+import { parseCode, seedPattern, tourCode } from "./tour-code.js";
 import { cities, gigs, bands, bosses } from "./tour-meta.js";
 import dictionary from "./words.js";
 
@@ -149,14 +150,18 @@ export function finalizeTourStats(s) {
   }
   return st;
 }
+function initialBag(size) {
+  let type = "AAAEEEEIIOOOUBCDDFGHLLMNNPRRSSTT";
+  if (size >= 5) type += "AAEEIOUCDGHKLNRSTW";
+  if (size >= 6) type += "AAEEEIIOOBCDFGHLMNRSTV";
+  return [...type].map((letter, id) => ({ id, letter }));
+}
 export function run(seed = newSeed(), { size = 4, remix = false } = {}) {
   if (typeof seed !== "string" || !seedPattern.test(seed))
     throw Error("Use a six-character tour code.");
   if (![4, 5, 6].includes(size) || typeof remix !== "boolean") throw Error("Invalid tour setup.");
-  let type = "AAAEEEEIIOOOUBCDDFGHLLMNNPRRSSTT";
-  if (size >= 5) type += "AAEEIOUCDGHKLNRSTW";
-  if (size >= 6) type += "AAEEEIIOOBCDFGHLMNRSTV";
-  const bag = [...type].map((letter, id) => ({ id, letter }));
+  const opening = blood?.start(tourCode({ seed, size, remix }), size);
+  const bag = opening?.bag ?? initialBag(size);
   const s = {
     seed,
     size,
@@ -176,7 +181,9 @@ export function run(seed = newSeed(), { size = 4, remix = false } = {}) {
     log: [],
   };
   ensureStats(s);
-  deal(s);
+  resetGig(s);
+  if (opening) return Object.assign(s, opening);
+  drawGig(s);
   // Keep the same opening letters as plain type, with finishes on both halves.
   if (remix) {
     const roll = series(s, "remix");
@@ -218,9 +225,12 @@ const adjacent = (i, j, size = 4) =>
 const edge = (i, size = 4) =>
   i < size || i >= size * (size - 1) || i % size === 0 || i % size === size - 1;
 export function deal(s) {
+  resetGig(s);
+  drawGig(s);
+}
+function resetGig(s) {
   s.size ??= 4;
   s.remix ??= false;
-  const count = s.size ** 2;
   Object.assign(s, {
     phase: "play",
     goal: target(s.city, s.gig, s),
@@ -241,6 +251,9 @@ export function deal(s) {
     loot: null,
     swept: -1,
   });
+}
+function drawGig(s) {
+  const count = s.size ** 2;
   const roll = series(s, "deal");
   const ids = s.bag.map((t) => t.id);
   for (let i = 0; i < 8; i++) {
@@ -732,6 +745,13 @@ export function preview(s, path) {
   if (s.phase !== "play" || !Array.isArray(path) || path.length < 2) return;
   const pattern = pathWord(letters(s), path);
   if (pattern.length < 3 || pattern.includes("#")) return;
+  if (blood) {
+    // Blood chooses the spelling and final award. Keep the existing detailed
+    // animation steps, cat effects and statistics in the presentation model.
+    const award = blood.preview(s, path);
+    if (!award) return;
+    return { ...score(s, path, award.word), total: award.total };
+  }
   let best;
   for (const w of candidates(pattern)) {
     if (s.words.includes(w)) continue;
@@ -1021,5 +1041,6 @@ export function verifyTourReplay(seedCode, log) {
       return null;
     }
   }
+  if (blood && !blood.agrees(seedCode, s)) return null;
   return s;
 }

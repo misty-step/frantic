@@ -1,0 +1,184 @@
+namespace frantic
+
+priv fn vowel(c: u8) -> bool { c is 65 | 69 | 73 | 79 | 85 | 92 | 94 | 96 | 97 }
+priv fn draw(s: Tour, id: u64) -> Tile {
+    for t in s.gig.overlays { if t.id == id { return t } }
+    for t in s.bag { if t.id == id { return t } }
+    assert false
+    s.bag[0]
+}
+priv fn overlay(mut s: Tour, t: Tile) {
+    for i in 0..s.gig.overlays.len() {
+        if s.gig.overlays[i].id == t.id { s.gig.overlays[i] = t; return }
+    }
+    s.gig.overlays.push(t)
+}
+priv fn has(s: Tour, id: u64) -> bool {
+    for cat in s.band { if cat.id == id { return true } }
+    false
+}
+priv fn refresh(d: Lexicon, mut s: Tour, h: Hand, redraw: bool) {
+    let hunting = s.gig.hunt != .Claimed && has(s,7)
+    let mark = redraw && boss(s) == .Heckler
+    if !hunting && !mark { return }
+    let found: Vec<Hit> = []
+    for hit in move search(d,s.gig.board,true,std.u64.MAX) {
+        if d.tier(hit.id) <= 50 && !played(h,hit.id) { found.push(hit) }
+    }
+    let r = series(s,"marks${left(s.gig.shakes)}")
+    if mark {
+        let ids: Vec<u64> = []
+        for hit in found { ids.push(hit.id) }
+        shuffle(mut r,mut ids)
+        ids.truncate(std.num.min(8,std.num.max(1,ids.len())-1))
+        s.gig.marks = ids
+    }
+    if !hunting { return }
+    let options: Vec<Hunt> = []
+    for hit in found {
+        let n = d.text(hit.id).len()
+        if n < 4 || n > 6 || s.gig.marks.contains(hit.id) { continue }
+        if !redraw && s.gig.hunt is .Mark { index, length } && length == n && hit.path.contains(index) { return }
+        options.push(.Mark { index: hit.path[0], length: n })
+    }
+    s.gig.hunt = if options.len() == 0 { .Free } else { options[roll(mut r,options.len())] }
+}
+priv fn ready(d: Lexicon, s: Tour, h: Hand) -> bool {
+    // Most boards are live on the first hit. Only exhaust the trie when
+    // that path fails (a repeat, a single blend or an obscure Scorched word).
+    let t = turn(s,h)
+    for limit in [1u64,std.u64.MAX] {
+        let hits = search(d,s.gig.board,false,limit)
+        if hits.len() == 0 { return false }
+        for hit in hits {
+            if played(h,hit.id) || hit.path.len() < 2 { continue }
+            if t.boss != .Scorched { return true }
+            if resolve(d,s,t,hit.path) is .Some(r) && d.tier(r.id) <= 50 { return true }
+        }
+    }
+    false
+}
+priv fn slots(b: Board) -> Vec<u64> {
+    let ids: Vec<u64> = []
+    for i in 0..b.len() { ids.push(i) }
+    ids
+}
+priv fn redraw(d: Lexicon, mut s: Tour, h: Hand, open: Vec<u64>, key: str) {
+    let reserve = s.gig.reserve.clone()
+    let board = s.board()
+    for k in 0..8 {
+        let r = if k == 0 { series(s,key) } else { series(s,"$key/$k") }
+        let pool = reserve.clone()
+        shuffle(mut r,mut pool)
+        let back: Vec<u64> = []
+        for i in open { back.push(board.tile(i).id) }
+        shuffle(mut r,mut back)
+        for id in back { pool.push(id) }
+        for i in open {
+            let t = draw(s,take(mut pool,0))
+            if board.tile(i).face == .Covered { t.face = .Covered }
+            put(mut s.gig.board,i,t)
+        }
+        shuffle(mut r,mut pool)
+        s.gig.reserve = pool
+        if ready(d,s,h) { return }
+    }
+}
+priv fn sweep(d: Lexicon, mut s: Tour, h: Hand) -> bool {
+    if ready(d,s,h) { return false }
+    let open = slots(s.gig.board)
+    redraw(d,mut s,h,open,"crew${count(h)}")
+    s.gig.swept = true
+    if !ready(d,s,h) {
+        for word in ["BAND","SONG","STAR","SHOW","CATS"] {
+            if played(h,d.end(descend(d,0,word))) { continue }
+            for i in 0..4 {
+                let t = Tile { id: s.gig.board.tile(i).id, letter: Glyph(word.byte(i)) }
+                overlay(mut s,t)
+                put(mut s.gig.board,i,t)
+            }
+            break
+        }
+    }
+    refresh(d,mut s,h,true)
+    true
+}
+pub fn Tour.shake(mut s: Tour, d: Lexicon, pins: [u64]) -> bool {
+    let .Play(h) = s.gig.phase else { return false }
+    if pins.len() > 4 || s.gig.shakes == .None { return false }
+    let pinned: Vec<u64> = []
+    for i in pins {
+        if i >= s.gig.board.len() || pinned.contains(i) { return false }
+        pinned.push(i)
+    }
+    let open: Vec<u64> = []
+    for i in slots(s.gig.board) {
+        if !pinned.contains(i) && s.gig.board.tile(i).face != .Burnt { open.push(i) }
+    }
+    if open.len() == 0 { return false }
+    let key = "shake${left(s.gig.shakes)}"
+    s.gig.shakes = match s.gig.shakes { .Three => .Two, .Two => .One, _ => .None }
+    redraw(d,mut s,h,open,key)
+    s.gig.swept = false
+    refresh(d,mut s,h,true)
+    sweep(d,mut s,h)
+    true
+}
+priv fn deal(d: Lexicon, mut s: Tour) {
+    s.gig = Gig { board: fresh(s.gig.board.size()) }
+    let n = s.gig.board.len()
+    let r = series(s,"deal")
+    for attempt in 0..8 {
+        let deck: Vec<u64> = []
+        for t in s.bag { deck.push(t.id) }
+        shuffle(mut r,mut deck)
+        let vowels = 0u64
+        for i in 0..n {
+            let t = draw(s,take(mut deck,0))
+            if vowel(t.letter) { vowels += 1 }
+            put(mut s.gig.board,i,t)
+        }
+        s.gig.reserve = deck
+        if vowels*4 >= n && search(d,s.gig.board,true,n+2).len() >= n+2 { break }
+    }
+    if boss(s) == .Censor {
+        let order = slots(s.gig.board)
+        shuffle(mut r,mut order)
+        for j in 1..s.gig.board.size().width() {
+            let i = order[j-1]
+            let t = s.gig.board.tile(i)
+            t.face = .Covered
+            put(mut s.gig.board,i,t)
+        }
+    }
+    refresh(d,mut s,.Start,true)
+    let _ = sweep(d,mut s,.Start)
+}
+pub fn start(d: Lexicon, setup: Setup) -> Tour {
+    let letters = "AAAEEEEIIOOOUBCDDFGHLLMNNPRRSSTT"
+    let n = setup.size.width()
+    if n >= 5 { letters.push("AAEEIOUCDGHKLNRSTW") }
+    if n == 6 { letters.push("AAEEEIIOOBCDFGHLMNRSTV") }
+    let bag: Vec<Tile> = []
+    for id in 0..letters.len() { bag.push(Tile { id, letter: Glyph(letters.byte(id)) }) }
+    let s = Tour { seed: setup.seed.clone(), remix: setup.remix, bag, serial: letters.len(), gig: Gig { board: fresh(setup.size) } }
+    deal(d,mut s)
+    if setup.remix {
+        let r = series(s,"remix")
+        let on: Vec<u64> = []
+        for i in 0..n*n { on.push(s.gig.board.tile(i).id) }
+        for half in [on,s.gig.reserve.clone()] {
+            let ids = half.clone()
+            let mods: Vec<Finish> = [.Foil,.Hot,.Wild,.Mosh,.Foil,.Mosh]
+            mods.truncate(n)
+            shuffle(mut r,mut mods)
+            shuffle(mut r,mut ids)
+            for i in 0..n { s.bag[ids[i]].ink = mods[n-1-i] }
+        }
+        for i in 0..n*n {
+            let t = draw(s,s.gig.board.tile(i).id)
+            put(mut s.gig.board,i,t)
+        }
+    }
+    s
+}

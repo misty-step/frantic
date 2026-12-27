@@ -1,9 +1,12 @@
 {
   "name": "frantic",
+  "version": "0.12.0",
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --import ./blood-core/install.mjs --test test/*.test.js",
+    "test:js": "node --test test/*.test.js",
+    "build:blood": "sh blood-core/build.sh",
     "dev": "wrangler d1 migrations apply DB --local && wrangler dev --infer-origin-from-routes=false",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
   },

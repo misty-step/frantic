@@ -10,7 +10,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const errors = [];
 async function check(phone, theme) {
   const label = (phone ? "phone" : "desktop") + "-" + theme;
-  const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 860 };
+  const viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 };
   const dir = out + "/" + label;
   await mkdir(dir, { recursive: true });
   const ctx = await browser.newContext({
@@ -83,6 +83,7 @@ async function check(phone, theme) {
     assert.equal(await p.locator(".band-cat").count(), 0);
     assert.equal(await p.locator(".band-slot").count(), 5);
     const initial = await state();
+    assert(await p.evaluate(async () => !!(await import("/blood.js")).blood), "Blood WASM loaded");
     assert.deepEqual(initial.band, []);
     assert.equal(initial.goal, 400);
     await shot("stage");

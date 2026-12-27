@@ -1,0 +1,131 @@
+namespace frantic
+
+// IDs belong to the catalog. A Copycat with no neighbor contributes nothing.
+@derive(Copy, Eq)
+priv enum Voice { Echo, Alley, Minimalist, Anthem, Chain, Heavyweight, DoubleTake, Bounty, Silent, Pyro, Hoarder, Quake }
+priv fn voice(s: Tour, j: u64) -> Voice {
+    let voices: [Voice;12] = [.Echo,.Alley,.Minimalist,.Anthem,.Chain,.Heavyweight,
+                             .DoubleTake,.Bounty,.Silent,.Pyro,.Hoarder,.Quake]
+    for i in j..s.band.len() { if s.band[i].id != 8 { return voices[s.band[i].id] } }
+    .Silent
+}
+priv fn value(c: u8) -> u64 {
+    match c {
+        94 => 14, 91 | 92 | 93 | 95 | 96 | 97 => 10,
+        75 | 74 | 88 | 81 | 90 => 12,
+        65 | 69 | 73 | 79 | 85 | 78 | 82 | 84 | 76 | 83 => 4,
+        _ => 7,
+    }
+}
+priv fn level(n: u64) -> u64 { std.num.min(n,7)-3 }
+priv fn gain(c: Cat) -> u64 { std.num.min(c.power+1,8) }
+// A turn snapshot amortizes boss selection and band lookups over all paths.
+// Live previews need only the earlier word IDs and the last paid chain.
+priv struct Turn {
+    prior: Vec<u64> = [], links: u64 = 0, boss: Boss, limit: u64,
+    echoes: u64 = 0, doubles: u64 = 0, voices: Vec<Voice> = [],
+}
+priv fn turn(s: Tour, h: Hand) -> Turn {
+    let t = snapshot(s,boss(s),s.goal())
+    for i in 0..count(h) {
+        let r = receipt(h,i)
+        t.prior.push(r.id+0)
+        if r.award is .Paid { chain: n, .. } { t.links = n+0 }
+    }
+    t
+}
+priv fn snapshot(s: Tour, boss: Boss, goal: u64) -> Turn {
+    let t = Turn { boss, limit: std.num.min(999999999999,std.num.max(10000,goal*4)) }
+    for j in 0..s.band.len() {
+        let v = voice(s,j)
+        t.voices.push(v)
+        if v == .Echo { t.echoes += 1 }
+        if v == .DoubleTake { t.doubles += 1 }
+    }
+    t
+}
+priv fn score(d: Lexicon, s: Tour, t: Turn, path: [u64], id: u64) -> Award {
+    let w = d.text(id)
+    let n = w.len()
+    if t.boss == .ShortCircuit && n == 3 { return .ShortCircuit }
+    if s.gig.marks.contains(id) { return .Heckled }
+    let k = level(n)
+    let lv = s.levels[k]
+    let p = [10u64,20,35,55,85][k]+[10u64,15,22,30,40][k]*lv
+    let m = ([1u64,2,3,4,6][k]+[1u64,1,2,2,3][k]*lv).to_f64()
+    let rare = 0u64
+    let doubles = 0u64
+    for i in 0..n {
+        let c = w.byte(i)
+        if i > 0 && c == w.byte(i-1) { doubles = t.doubles }
+        if c is 81 | 90 | 88 | 74 | 75 | 86 | 87 { rare += 1 }
+    }
+    let offset = 0u64
+    let edges = 0u64
+    let mask = 0u64
+    let bounty = false
+    let width = s.gig.board.size().width()
+    for j in 0..path.len() {
+        let i = path[j]
+        mask = mask | (1u64 << i)
+        if edge(i,width) { edges += 1 }
+        if s.gig.hunt is .Mark { index, length } && index == i && length == n { bounty = true }
+        let tile = s.gig.board.tile(i)
+        let c = if tile.ink == .Wild { w.byte(offset) } else { tile.letter + 0 }
+        offset += if c == 94 { 3 } else if c > 90 { 2 } else { 1 }
+        let reps = 1+doubles+if j == 0 || j+1 == path.len() { t.echoes } else { 0 }
+        let bonus: u64 = match tile.ink { .Foil => 25, .Mosh => 15, _ => 0 }
+        p += reps*(value(c)+bonus)
+        if tile.ink == .Hot { m += 5.0*reps.to_f64() }
+        if tile.ink == .Glass { m *= 2.0 }
+    }
+    for i in 0..s.gig.board.len() {
+        let tile = s.gig.board.tile(i)
+        if tile.ink == .Lead && tile.face == .Open && (mask & (1u64 << i)) == 0 { m *= 1.5 }
+    }
+    let prior = t.prior.len()
+    let last = if prior == 0 { "" } else { d.text(t.prior[prior-1]) }
+    let links = t.links + if last.len() > 0 && last.byte(last.len()-1) == w.byte(0) { 1u64 } else { 0u64 }
+    for j in 0..t.voices.len() {
+        match t.voices[j] {
+            .Alley => m += edges.to_f64(),
+            .Minimalist => m += if n == 3 { 3.0 } else if n == 4 { 1.0 } else { 0.0 },
+            .Anthem if n > 4 => { p += (n-4)*10; m += (n-4).to_f64()*2.0 },
+            .Chain => m *= 1.0+links.to_f64()*0.5,
+            .Heavyweight => { p += rare*30; m *= 1.5f64.pow(rare.to_f64()) },
+            .DoubleTake if doubles > 0 => m += 3.0,
+            .Bounty if bounty => m *= if s.band[j].id == 8 { 1.5 } else { 3.5 },
+            .Pyro => m += gain(s.band[j]).to_f64(),
+            .Quake => m *= [1.0f64,1.2,1.4,1.6][3-left(s.gig.shakes)],
+            _ => {},
+        }
+    }
+    if t.boss == .StageFright && edge(path[0],width) ||
+       t.boss == .Metronome && prior > 0 && last.len() == n { m /= 2.0 }
+    let points = std.num.min(t.limit.to_f64(),(p.to_f64()*m).round()).to_u64()
+    .Paid { points: PaidPoints(points), chain: Links(links), bounty }
+}
+
+priv fn consider(d: Lexicon, s: Tour, t: Turn, path: [u64], id: u64, mut best: Option<Receipt>) {
+    if id == 0 || t.prior.contains(id) { return }
+    let award = score(d,s,t,path,id)
+    if best is .Some(b) && amount(b.award) >= amount(award) { return }
+    best = .Some(Receipt { id: WordId(id), award })
+}
+priv fn spell(d: Lexicon, s: Tour, t: Turn, path: [u64], pattern: str, i: u64, node: u64, mut best: Option<Receipt>) {
+    if i == pattern.len() { consider(d,s,t,path,d.end(node),mut best); return }
+    let c = pattern.byte(i)
+    let lo = if c == 42 { 0u64 } else { (c-65).to_u64() }
+    let hi = if c == 42 { 25u64 } else { lo }
+    for j in lo..=hi {
+        let child = d.child(node,j)
+        if child != 0 { spell(d,s,t,path,pattern,i+1,child,mut best) }
+    }
+}
+priv fn resolve(d: Lexicon, s: Tour, t: Turn, path: [u64]) -> Option<Receipt> {
+    if path.len() < 2 { return .None }
+    let .Some(pattern) = s.gig.board.trace(path) else { return .None }
+    let best: Option<Receipt> = .None
+    spell(d,s,t,path,pattern,0,0,mut best)
+    best
+}
