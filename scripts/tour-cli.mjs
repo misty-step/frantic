@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Headless Tour for agents and quick balance checks. No browser, no bot: you choose every move.
-//   node scripts/tour-cli.mjs new [SEED] [--size 4|5|6] [--remix]
+//   node scripts/tour-cli.mjs new [CODE] [--size 4|5|6] [--remix]
 //   node scripts/tour-cli.mjs words 10          best playable words with exact scores
 //   node scripts/tour-cli.mjs play CHEAP        or play 0,1,5,6 to trace a tile path
 //   node scripts/tour-cli.mjs help              every command
@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline";
 import { paths } from "../public/rules.js";
+import { parseCode, tourCode } from "../public/tour-code.js";
 import {
   bands,
   bosses,
@@ -78,7 +79,7 @@ export function bill(s, n = 3) {
 
 export function view(s) {
   const out = [
-    `Tour ${s.seed} · ${s.size}×${s.size} ${s.remix ? "remix" : "plain"} · City ${s.city} ${place(s.city)} · Gig ${s.gig}/3 ${gigs[s.gig - 1]} · phase ${s.phase}`,
+    `Tour ${tourCode(s)} · ${s.size}×${s.size} ${s.remix ? "remix" : "plain"} · City ${s.city} ${place(s.city)} · Gig ${s.gig}/3 ${gigs[s.gig - 1]} · phase ${s.phase}`,
     `Score ${num(s.score)} / ${num(s.goal)} · words left ${5 - s.words.length} · shakes ${s.shakes} · cash $${s.cash} · tour total ${num(s.total)}`,
     "Band (scores left to right): " +
       (s.band
@@ -134,7 +135,7 @@ export function view(s) {
 }
 
 const help = `Commands (state persists between calls):
-  new [SEED] [--size 4|5|6] [--remix]  start a tour (random six-character code if none)
+  new [CODE] [--size 4|5|6] [--remix]  replay a code (e.g. M3WJ5X-6R) or deal a random tour
   look | json                          show the state, or the raw engine JSON
   words [N]                            best N playable words with exact totals and paths
   play WORD | play i,j,k               play WORD on its highest-scoring path, or trace exact tiles
@@ -219,9 +220,16 @@ export function command(s, [cmd = "look", ...args]) {
 }
 
 function start(args) {
-  const size = args.includes("--size") ? +args[args.indexOf("--size") + 1] : 4;
-  const seed = args[0] && !args[0].startsWith("--") ? args[0].toUpperCase() : newSeed();
-  return run(seed, { size, remix: args.includes("--remix") });
+  const code = args[0] && !args[0].startsWith("--") ? args[0].toUpperCase() : newSeed();
+  const setup = parseCode(code);
+  if (!setup) throw Error("Enter the full Tour code, like M3WJ5X or M3WJ5X-6R.");
+
+  // Bare seeds also support the original setup flags. A suffix fixes both choices.
+  const size = args.includes("--size") ? Number(args[args.indexOf("--size") + 1]) : setup.size;
+  const remix = args.includes("--remix") || setup.remix;
+  if (code !== setup.seed && (size !== setup.size || remix !== setup.remix))
+    throw Error("Setup flags conflict with the Tour code.");
+  return run(setup.seed, { size, remix });
 }
 
 async function main(argv) {
@@ -241,7 +249,7 @@ async function main(argv) {
     if (lines.length > 1) console.log("> " + line);
     try {
       if (cmd === "new") console.log(view((s = start(args))));
-      else if (!s) console.log(`No tour in ${file}. Start one with: new [SEED]\n${help}`);
+      else if (!s) console.log(`No tour in ${file}. Start one with: new [CODE]\n${help}`);
       else console.log(command(s, [cmd, ...args]));
     } catch (e) {
       console.log("Refused: " + e.message);

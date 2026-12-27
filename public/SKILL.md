@@ -34,16 +34,20 @@ Read `intent/*.md` for player promises, `intent/design/DESIGN.md` for visual cra
 
 ## Simulation & balance workflow
 
-Run all checks without skips before pushing:
+Use Node 24 and run `npm ci` from the repository root. Run all checks before release. The comparison needs the `v1.5.0` Git tag for the original engine. A missing tag leaves the comparison unverified.
 
 ```sh
 npm test                                  # Unit, Daily replay, Tear statechart, Tour, telemetry, art tests
 node scripts/headless-play.mjs            # Zero-DOM full HTTP gameplay & parity proof (all 4 modes)
-node scripts/tour-cli.mjs new M3WJ5X      # Interactive headless Tour playtester
+node scripts/tour-cli.mjs new M3WJ5X-6R   # Replay the full code from a 6×6 Remix
+node scripts/tour-cli.mjs shake 0,5       # Pin two tiles and shake
+node scripts/tour-cli.mjs words 5         # Inspect five paths and exact scores
 node scripts/tour-audit.mjs               # 500-seed Monte Carlo sweep; exits 1 on any softlock
 node scripts/tour-audit.mjs --lab         # Controlled solo-cat & combo power matrix
 node scripts/tour-balance.mjs --compare   # 4-policy seeded before/after regression gate
 ```
+
+The CLI saves to `tour-run.json`. Set `TOUR_FILE` to a fresh path before `new` to preserve another run. A bare code such as `M3WJ5X` deals plain 4×4. Keep the suffix on shared codes to reproduce the size and finishes. Use `bill` for the headliners and `help` for all commands.
 
 - **Balance guardrails:** Never weaken assertions or tune blind. Reproduce balance edges (e.g., `Bounty Cat × Copycat`, `Glass × Echo/Double-Take`, `Scorched Earth + Quake/Pyro` zero-shake lockouts) on identical frozen seeds before and after tuning, proving controlled p95/p99 tails and **zero** stranded boards while preserving fun synergies.
 
@@ -54,9 +58,14 @@ node scripts/tour-balance.mjs --compare   # 4-policy seeded before/after regress
 
 ## Verification & release
 
-1. Start local Worker (`npm run dev -- --port 8787`) and verify headed Chrome at **1280px+ desktop** and **390px phone** in **both Light and Dark OS themes** plus `prefers-reduced-motion: reduce`:
+Use a disposable checkout with Chrome installed. Set `CHROME_PATH` to its executable. For the local passkey check, put a freshly generated `BETTER_AUTH_SECRET` of at least 32 random characters in the ignored `.dev.vars` file. Without it guest play works but the member navigation check fails. Keep production credentials out of previews.
+
+1. Start the local Worker with `npm run dev -- --port 8787`. Run the timing check separately from balance sweeps. Verify Chrome at **1280px+ desktop** and **390px phone** in **both Light and Dark OS themes** plus `prefers-reduced-motion: reduce`:
+   - `node scripts/live-feel.mjs http://localhost:8787`
+   - `node scripts/headless-play.mjs http://localhost:8787 --wait-party`
    - `node scripts/tour-layout.mjs http://localhost:8787`
    - `node scripts/navigation.mjs http://localhost:8787`
+   - For email links and cross-device merges, replace the local server with `node scripts/preview.mjs` and run `node scripts/accounts.mjs http://localhost:8787`. Keep the simulated inbox local.
    - Walk through Tour gig play (pin, reject shake, Balatro score tally, word-length calculator, cat modal Prev/Next + arrow keys, Merch Table, Light/Dark live switch) with `MistyStep-QA/1.0` User-Agent.
 2. Require an independent blind verification PASS (zero blockers) on the neutral preview before merging to `master`.
 3. Cut semantic version tag (`vX.Y.Z`), update `CHANGELOG.md` (and `releases.js` for notable player-facing releases), deploy from clean `master`, and confirm live SHA + smoke checks:

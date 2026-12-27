@@ -14,6 +14,7 @@ try {
     const viewport = mobile ? { width: 390, height: 844 } : { width: 1366, height: 860 };
     const format = mobile ? "phone" : "desktop";
     const page = await browser.newPage({
+      userAgent: "Mozilla/5.0 Chrome/" + browser.version() + " MistyStep-QA/1.0",
       viewport,
       isMobile: mobile,
       hasTouch: mobile,
