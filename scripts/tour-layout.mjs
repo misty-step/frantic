@@ -12,6 +12,7 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 const phone = { width: 375, height: 667 };
 const p = await browser.newPage({
+  userAgent: "Mozilla/5.0 Chrome/" + browser.version() + " MistyStep-QA/1.0",
   viewport: phone,
   isMobile: true,
   hasTouch: true,

@@ -25,6 +25,7 @@ const capture = (page, name) => page.screenshot({ path: join(out, name + ".png")
 async function phone(width, height, colorScheme, reducedMotion) {
   const viewport = { width, height };
   const context = await browser.newContext({
+    userAgent: "Mozilla/5.0 Chrome/" + browser.version() + " MistyStep-QA/1.0",
     viewport,
     colorScheme,
     reducedMotion,
