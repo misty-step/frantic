@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Frantic / Blood 0.0.24 · Verification</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#123eb2;--ink:#101f40;--dim:#415477;--line:#c1cde5;--pale:#f0f5ff;--green:#00634c;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+body{color:var(--ink);margin:0;background:#fcfdff;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:930px;padding:26px 28px 56px;margin:auto}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer,.kicker,th,.meta{font:600 12px/1.4 var(--mono);letter-spacing:.055em;text-transform:uppercase;color:var(--blue)}
+header{border-bottom:2px solid var(--blue);padding-bottom:14px}
+.logo{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:.025em}
+.logo b{width:26px;height:22px;background:repeating-linear-gradient(90deg,var(--blue) 0 6px, transparent 6px 10px);transform:skew(-16deg);margin-left:4px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(35px,5.6vw,59px);line-height:1.04;letter-spacing:-.055em;margin:32px 0 14px}
+h2{font-size:26px;letter-spacing:-.035em;line-height:1.18;margin-bottom:10px}
+p{color:var(--dim);max-width:76ch}
+.lead{font-size:18px;max-width:71ch}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);margin:25px 0 34px;border-block:1px solid var(--line);padding:17px 0}
+.metrics div{display:grid;gap:1px;padding-left:20px;border-left:1px solid var(--line)}
+.metrics div:first-child{border:0;padding:0}
+.metrics b{font-size:clamp(28px,4vw,40px);letter-spacing:-.045em;line-height:1.2}
+.metrics small,.note,footer{color:var(--dim);font-size:13px}
+.metrics b,.good{color:var(--green)}
+.metrics div:last-child b{color:var(--ink)}
+section{margin:32px 0}
+.panel{border:1px solid #9badce;display:grid;grid-template-columns:46% 1fr;margin:15px 0 10px}
+.board{display:grid;place-items:center;padding:19px;background:radial-gradient(#c2d0eb .85px,transparent 1px) 0 0 / 12px 12px,var(--pale)}
+svg{display:block;width:100%;max-width:300px;overflow:visible;font:700 25px var(--mono)}
+.inspector{padding:22px 25px;border-left:1px solid #9badce}
+.buttons{display:flex;gap:8px;justify-content:space-between}
+.group{display:flex}
+button{font:600 14px/1.2 var(--mono);background:#fff;border:1px solid #8ea5d6;padding:10px;color:var(--blue);cursor:pointer}
+button+button{margin-left:-1px}
+button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}
+button:hover{box-shadow:inset 0 0 0 2px #96b8ff}
+button:focus-visible,summary:focus-visible{outline:3px solid #f28e32;outline-offset:3px;z-index:1}
+#word{font:700 34px/1.2 var(--mono);letter-spacing:.045em;color:var(--blue);margin:5px 0 8px}
+#code{margin-top:20px}
+dl{margin:0 0 10px}
+dl div{border-top:1px solid var(--line);display:flex;justify-content:space-between;padding:5px 0}
+dt{color:var(--dim)}
+dd{margin:0;font-weight:650}
+#outcome{color:var(--green);font-weight:650}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:15px;margin:13px 0}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child{font:600 14px var(--mono)}
+th:last-child,td:last-child{padding-right:0}
+tr:first-child td{border-top:1px solid var(--line)}
+tr.selected{background:var(--pale);color:var(--blue)}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.lanes h3{font-size:19px;letter-spacing:-.025em;margin-bottom:7px}
+.lanes p,details p{font-size:15px}
+details{border-top:1px solid var(--line);padding:13px 0}
+summary{color:var(--blue);cursor:pointer;font-weight:620}
+details p{margin:10px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 var(--mono);color:var(--dim)}
+footer{border-top:2px solid var(--blue);padding-top:15px;margin-top:15px;font-size:11px}
+@media(max-width:710px){
+main{padding:18px 16px 36px}.lead{font-size:16px}.metrics{grid-template-columns:1fr 1fr;row-gap:16px;margin:19px 0 26px}
+.metrics div:nth-child(3){padding:0;border:0}.metrics div{padding-left:12px}.metrics small{font-size:12px}
+.panel,.lanes{grid-template-columns:1fr}.lanes{gap:18px}
+.inspector{border:0;border-top:1px solid #9badce;padding:14px}
+.board{padding:12px}svg{max-width:240px}button{padding:10px 8px;font-size:13px}
+td:first-child,td{font-size:13px}th{font-size:10px}td,th{padding:6px 3px}
+header{font-size:10px}.logo{font-size:13px}h2{font-size:23px}section{margin:25px 0}}
+@media print{main{padding:0}.panel,table,.lanes,details{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<main>
+<header><span class="logo"><b></b>Frantic / Blood 0.0.24</span><span>27 Dec 2026 · Core review</span></header>
+<h1>Every score matched.</h1>
+<p class="lead">Blood and JavaScript agreed on all <strong id="plays"></strong> plays across 3,500 Tours. Keep Blood for offline balance checks. The audit ran faster, but the core grew by 63 lines.</p>
+<div class="metrics">
+<div><b>0</b><small>byte differences</small></div>
+<div><b>0</b><small>lockouts</small></div>
+<div><b id="speed"></b><small>audit speedup</small></div>
+<div><b>+6.5%</b><small>core line count</small></div>
+</div>
+
+<section>
+<h2>One path, two outcomes</h2>
+<p>Switch between Classic and Remix. On the 5×5 board a wild tile turns MULLETS into MALLETS. Both earn 696 points. Only Classic opens the shop.</p>
+<div class="panel">
+<div class="board"><svg viewBox="0 0 300 300" id="grid" role="img"></svg></div>
+<div class="inspector">
+<div class="buttons">
+<div class="group" role="group" aria-label="Board size"><button data-size="4">4×4</button><button data-size="5">5×5</button><button data-size="6">6×6</button></div>
+<div class="group" role="group" aria-label="Tour type"><button data-mode="0">Classic</button><button data-mode="1">Remix</button></div>
+</div>
+<div aria-live="polite">
+<div id="code" class="meta"></div>
+<div id="word"></div>
+<dl><div><dt>JavaScript</dt><dd id="js"></dd></div><div><dt>Blood</dt><dd id="blood"></dd></div><div><dt>Gig goal</dt><dd id="goal"></dd></div></dl>
+<p id="outcome"></p>
+</div>
+</div>
+</div>
+<p class="note">Recorded openings from seed SXYVNV. Numbers mark the gesture in order. Green marks wild ink on the path. The two engines scored each gesture independently.</p>
+</section>
+<section>
+<h2>How far did each player get?</h2>
+<p>On plain 4×4, full search cleared all 24 gigs on 310 of 500 seeds. Scout cleared just one. Both engines reproduced that gap. These are simulated players, so their win rates say little about human difficulty.</p>
+<table><thead><tr><th>Tour</th><th>Gigs</th><th>Plays</th><th>Won gig 1</th><th>Won all 24</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note">Each row uses the same 500 seeds. Scout ranks the first eight paths and searches further if no familiar move qualifies. The last row uses full search on plain 4×4. A loss after five words is legal. A lockout means the player ran out of moves and rescues before the gig ended.</p>
+</section>
+<div class="lanes">
+<div><h3>500 seeds in <span id="duration"></span></h3>
+<p id="timing"></p></div>
+<div><h3>963 → 1,026 lines</h3>
+<p>The eight Blood modules add 63 lines over the corresponding JavaScript functions. The 48,418 → 28,000 app estimate remains untested. Production and intent are unchanged.</p></div>
+<div><h3>One word left</h3>
+<p>In a forced last-turn rescue on K7PQ2M, the crew reprinted CATS on a barren board. The Heckler blocked CAT and CATS. Both engines found TAX for 30 points.</p></div>
+<div><h3>145 + 5 tests passed</h3>
+<p>All existing tests and all five Blood tests passed. The compiler also rejected six invalid examples, including a 15-tile board, a four-word loss and a zero-point win.</p></div>
+</div>
+<section>
+<details><summary>What matched byte for byte?</summary>
+<p id="coverage"></p>
+<p>For each gig, the trace includes boss, goal, band order, every word, path and score, cash, win or loss, shakes, sweeps, rescues and offered cats. The audit also matched the count of survivors after each stage. This checks recorded decisions and outcomes. It leaves UI, networking, full replay logs and unobserved states outside the claim.</p>
+<p>Blood stores fixed-size boards, a live hand of up to four receipts, and losses of exactly five. A cancelled word can spend a turn but cannot carry points. The engine checks adjacency, repeats, dictionary membership and crossing the goal at runtime.</p>
+</details>
+<details><summary>How were size and speed measured?</summary>
+<p>Physical lines include comments and blanks. The JavaScript count includes entire mixed functions with embedded statistics and score presentation. Both sides exclude the dictionary, audit driver and tests. The baseline is JavaScript at 0c05a4c. No TypeScript files implement this slice.</p>
+<pre>public/rules.js         1–190
+public/tour-code.js     1–2, 4–22
+public/tour-engine.js   7–62, 68–87, 152–203, 211–255,
+                        261–339, 343–615, 731–952
+daily-replay.js         15–19
+
+Blood   rules, deal, search, turn, stage, play, score, shop</pre>
+<p>One sequential pair on Linux x86-64, AMD EPYC. Wall time includes startup, dictionary load and output. Node writes richer JSON statistics. Blood writes compact traces. Compilation, seed file preparation and comparison are excluded. This measures the workflow and does not isolate language speed.</p>
+</details>
+<details><summary>Trace sizes and SHA-256 fingerprints</summary>
+<p>The harness compared bytes before hashing. Run node verify.mjs in blood-core to generate a fresh report.</p>
+<pre id="hashes"></pre>
+</details>
+</section>
+<footer><span>Frantic · Exploration 4be17c8</span><span id="versions"></span></footer>
+</main>
+<script type="application/json" id="data">{"version":"blood 0.0.24 (store vintage #e480e909)","node":"v24.22.1","loc":{"js":963,"blood":1026},"edges":{"bytes":2834,"sha256":"0b59fc6da5bf4697da5f2db51b543b707d018238a697f2d43508edf54ed344be"},"matrix":{"bytes":1889368,"sha256":"95192ea585c63f6b322c961b3ff2b8af3d51723149eb17cef74030f637485a41"},"examples":[{"code":"SXYVNV","tiles":["11O","6E","30T","19H","29S","7I","12U","9O","4E","25P","20L","24N","23N","31T","17F","8I"],"path":[8,9,4,5,10,7,11],"word":"EPSILON","points":696,"goal":400,"cash":15,"phase":"shop"},{"code":"SXYVNV-4R","tiles":["11O","6Efoil","30T","19H","29Shot","7I","12U","9O","4E","25P","20L","24Nmosh","23N","31T","17F","8Iwild"],"path":[8,9,4,5,10,7,11],"word":"EPSILON","points":1441,"goal":1040,"cash":15,"phase":"shop"},{"code":"SXYVNV-5C","tiles":["22M","44L","21L","30T","42H","12U","29S","0A","35E","47S","7I","26R","11O","28S","10O","33A","40D","39C","16D","46R","25P","27R","2A","34E","14C"],"path":[0,5,1,2,8,3,9],"word":"MULLETS","points":696,"goal":460,"cash":15,"phase":"shop"},{"code":"SXYVNV-5R","tiles":["22M","44L","21L","30T","42H","12Uwild","29S","0A","35E","47S","7Ihot","26R","11O","28S","10O","33A","40D","39C","16Dmosh","46R","25Pfoil","27R","2A","34Efoil","14C"],"path":[0,5,1,2,8,3,9],"word":"MALLETS","points":696,"goal":1200,"cash":6,"phase":"play"},{"code":"SXYVNV-6C","tiles":["26R","32A","41G","51A","33A","65L","36I","66M","40D","69S","50A","71V","55I","59B","43K","63G","15D","56I","58O","30T","7I","44L","29S","62F","35E","68R","49W","39C","13B","17F","52E","45N","8I","16D","25P","19H"],"path":[6,1,7,13,20,27,22],"word":"IAMBICS","points":732,"goal":520,"cash":15,"phase":"shop"},{"code":"SXYVNV-6R","tiles":["26R","32A","41G","51Afoil","33A","65L","36I","66M","40D","69S","50A","71V","55Imosh","59Bhot","43K","63G","15D","56Iwild","58O","30T","7I","44Lmosh","29S","62F","35E","68R","49W","39C","13B","17F","52E","45N","8Ifoil","16D","25P","19H"],"path":[6,1,7,13,20,27,22],"word":"IAMBICS","points":1342,"goal":1350,"cash":6,"phase":"play"}],"audit":{"gigs":10561,"plays":30032,"wins":10371,"clears":310,"cleared":[500,500,498,498,498,490,488,485,470,468,466,447,443,437,408,404,398,383,375,372,350,346,337,310],"bytes":1440265,"sha256":"fd0bc062342438bb8cccc032a971814ce853c0b5d2537b0caf94c2d0a9d16c0c"},"seconds":{"node":153.594588359,"blood":2.754390948999993},"4C":{"gigs":3144,"plays":11151,"wins":2645,"clears":1,"cleared":[498,456,374,343,283,206,168,123,58,42,31,15,10,7,6,5,5,3,3,2,2,2,2,1],"bytes":411746,"sha256":"043a65990ab6d4f0769e0a1c5e1ab12715eef132f575548eeff5e7c4c1133f16"},"4R":{"gigs":4302,"plays":14006,"wins":3802,"clears":0,"cleared":[489,475,446,440,427,361,317,249,164,133,101,67,45,36,16,13,9,6,4,2,1,1,0,0],"bytes":582007,"sha256":"d85e5831d8333515e4b063aa9e56423df3745bcbfde0282aa817972438bd2713"},"5C":{"gigs":3243,"plays":11327,"wins":2743,"clears":0,"cleared":[498,463,394,366,315,229,174,120,54,38,27,17,12,11,5,5,5,3,2,2,1,1,1,0],"bytes":449075,"sha256":"4c0bcbf5e969431dc400dc68dae0e13b14abdf12dbe92f6f54f47d3772db6e1a"},"5R":{"gigs":3929,"plays":12855,"wins":3429,"clears":0,"cleared":[480,455,414,404,376,314,273,216,144,112,85,52,35,27,14,10,8,5,2,2,1,0,0,0],"bytes":553189,"sha256":"04f4534e923d1d1cfcc66292d1d1dbaa733b8468fc4fa30991f2f31d2011c02f"},"6C":{"gigs":2892,"plays":10239,"wins":2392,"clears":0,"cleared":[487,431,349,320,266,183,138,93,48,32,23,13,6,3,0,0,0,0,0,0,0,0,0,0],"bytes":409127,"sha256":"2e8dab9e37f61160a0f9580565fde1227a5d81e4dcd96271c9ba3b15ea49365c"},"6R":{"gigs":3026,"plays":10247,"wins":2527,"clears":1,"cleared":[452,398,336,318,286,224,183,117,71,52,33,18,13,9,4,2,2,2,2,1,1,1,1,1],"bytes":437125,"sha256":"b2224a4aad372fd50265c0c2f5928f2e27693a2284f0e1c11bf072c610581014"}}</script>
+<script>
+const el=id=>document.getElementById(id), text=(id,value)=>el(id).textContent=value;
+const r=JSON.parse(el('data').textContent), fmt=n=>n.toLocaleString('en-US');
+const keys=['4C','4R','5C','5R','6C','6R','audit'];
+const sum=field=>keys.reduce((n,k)=>n+r[k][field],0);
+const sec=n=>n.toFixed(2)+' s';
+text('plays',fmt(sum('plays')));
+text('speed',(r.seconds.node/r.seconds.blood).toFixed(1)+'×');
+text('duration',sec(r.seconds.blood));
+text('timing','Node took '+sec(r.seconds.node)+' on the same full-search 4×4 audit. Both played '+fmt(r.audit.plays)+' words over '+fmt(r.audit.gigs)+' gigs. This timing includes startup and output.');
+text('versions','Node '+r.node+' / Blood 0.0.24');
+text('coverage','All 6,174,736 bytes matched. The engines agreed on 3,000 opening deals with goals, tile IDs, letters, finishes, bag and reserve order. They also matched on 6,000 seeded boards before and after a perimeter shift, 100 rule and scoring rows, and '+fmt(sum('gigs'))+' gig traces.');
+text('hashes',['edges','matrix',...keys].map(k=>k+' · '+fmt(r[k].bytes)+' bytes\n'+r[k].sha256).join('\n\n'));
+for(const key of keys){
+  const row=el('rows').insertRow(), a=r[key];
+  row.id=key;
+  const label=key==='audit'?'4×4 audit':key==='4C'?'4×4 plain':'-'+key;
+  for(const v of [label,fmt(a.gigs),fmt(a.plays),a.cleared[0],a.clears]) row.insertCell().textContent=v;
+}
+let size=5, remix=1;
+function show(){
+  const i=2*(size-4)+remix, a=r.examples[i];
+  for(const b of document.querySelectorAll('button')){
+    const on=b.dataset.size ? size===+b.dataset.size : remix===+b.dataset.mode;
+    b.setAttribute('aria-pressed',on);
+  }
+  for(const key of keys)el(key).classList.toggle('selected',key===keys[i]);
+  text('code',a.code+'  /  Opening gig');
+  text('word',a.word);
+  for(const id of ['js','blood']) text(id,fmt(a.points));
+  text('goal',fmt(a.goal));
+  text('outcome',a.phase==='shop'?'Shop opens  ·  $'+a.cash+' in hand':'Keep playing  ·  '+fmt(a.goal-a.points)+' points to go');
+  const g=el('grid'), step=300/size, x=j=>step*(j%size+.5), y=j=>step*(Math.floor(j/size)+.5);
+  const tiles=a.tiles.map(t=>t.match(/^(\d+)([A-Z]+)([a-z]*)$/));
+  g.setAttribute('aria-label',a.code+' spells '+a.word+' on tiles '+a.path.join(', ')+', counting from zero.');
+  let background='', letters='';
+  tiles.forEach(([,id,letter,mod],j)=>{
+    const k=a.path.indexOf(j), selected=k>=0, wild=mod==='wild';
+    const color=wild?'#00634c':selected?'#123eb2':'#bdcdea';
+    const s=step-6, corner=step/2-8;
+    const title='Tile '+id+' · '+letter+' '+mod;
+    background+='<g transform="translate('+x(j)+' '+y(j)+')"><title>'+title+'</title><rect x="'+(-s/2)+'" y="'+(-s/2)+'" width="'+s+'" height="'+s+'" rx="6" fill="'+(wild?'#ccf6e2':selected?'#dce8ff':'white')+'" stroke="'+color+'" stroke-width="'+(selected?1.8:1)+'"/></g>';
+    letters+='<g transform="translate('+x(j)+' '+y(j)+')"><title>'+title+'</title>';
+    if(selected)letters+='<circle r="'+step*.27+'" fill="'+color+'"/><text x="'+(-corner)+'" y="'+(8-corner)+'" fill="'+color+'" font-size="10">'+(k+1)+'</text>';
+    letters+='<text text-anchor="middle" y=".33em" font-size="'+step*.38+'" fill="'+(selected?'white':'#435b88')+'">'+(wild?(selected?a.word[k]:'★'):letter)+'</text>';
+    if(mod && (!wild||selected)) letters+='<text text-anchor="end" x="'+corner+'" y="'+(wild?corner:8-corner)+'" font-size="11" fill="#00634c">'+({foil:'+',wild:'★',hot:'×',mosh:'↻'}[mod])+'</text>';
+    letters+='</g>';
+  });
+  g.innerHTML=background+'<polyline points="'+a.path.map(j=>x(j)+','+y(j)).join(' ')+'" fill="none" stroke="#123eb2" stroke-linejoin="round" stroke-width="4"/>'+letters;
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+  if(b.dataset.size)size=+b.dataset.size;
+  else remix=+b.dataset.mode;
+  show();
+};
+show();
+</script>
+</html>
