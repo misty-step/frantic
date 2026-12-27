@@ -2,6 +2,12 @@
 
 Elevate Frantic's Tour Mode feel, visual legibility, navigation, and tactile delight based on direct owner playtesting:
 
+1. Earn the first cat after a bare Opening Gig.
+2. Each portrait makes its ability recognizable.
+3. Browse cats by touch or keyboard without leaving the inspector.
+4. Pins, shakes, purchases, Cutouts and triggers have distinct reduced-motion-aware feedback.
+5. Follow Chips × Mult in band order and consult the live Score Table throughout Tour.
+
 ## 1. Earned Opening Band (No Arbitrary Starter Cat)
 - Start a fresh Tour with an **empty band** on City 1 Opening Gig (like Balatro Ante 1 Small Blind — tune Opening Gig target cleanly if needed so a bare band wins comfortably with good words) so buying your very first cat in the shop feels earned and strategic rather than arbitrary.
 

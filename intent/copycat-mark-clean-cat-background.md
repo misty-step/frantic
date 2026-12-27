@@ -1,5 +1,7 @@
 # Copycat Mark: Clean Bold Cat Background
 
+1. The real, unadorned Copycat identifies Frantic from a tiny tab to a shared poster in both themes.
+
 ## Why
 Phaedrus reviewed the Frantic Copycat mark playground (`https://frantic-copycat-marks-7f92aa.overmind-labs.pages.dev`, run `7f92aa081bd068c74ff3ab0a1b7a3d1beb1fe0a7ec4961919cf111f2da6cfe19`) and chose the cleanest, boldest direction: strip the glasses and crown — just the clean, bold Copycat cutout in the background.
 

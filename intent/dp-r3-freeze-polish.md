@@ -2,6 +2,11 @@
 
 **Goal:** Resolve the 3 concrete defects found in Dark Phaedrus Round 3 (`8.5/10`, live post-`0cb6ee2d`) to push `https://frantic.mistystep.io` to **9+/10 ready to freeze**.
 
+1. Invite and Copy link stay readable and tappable down to 320px.
+2. Short phones can reach the entire standings list by scrolling the page.
+3. An unknown page returns a themed HTTP 404 with a way home.
+4. Help, word counts, feedback punctuation and points labels remain legible at the specified sizes.
+
 ## Required Changes (all measured on desktop 1440×900 + mobile 390×844, 390×664, 320×568, Light & Dark)
 
 1. **N1 (HIGH) — Lobby `"Invite"` / `"Copy link"` button wraps mid-word on phones ≤414px:**

@@ -1,5 +1,9 @@
 # Frantic Tactile Juice: Zero-File Adaptive WebAudio Synth, Combo Hitstop & Verified Share Cards
 
+1. Gesture-gated WebAudio respects stored mute and volume.
+2. Combo impact affects presentation alone and respects reduced motion.
+3. Only verified saved scores determine shared images.
+
 ## Why
 Phaedrus's favorite player feedback on Frantic highlighted how fun combos already are (*"Bounty Cat x Copy Cat combo is too broken"*), while asking for even richer Balatro-caliber animations, feel, and shareability. Inspired by `tibo.dog` (`X:2117043478140276847`) and `gamedev-cheatsheet` (`X:2116601766410326177`), let's level up Frantic's tactile game feel and share cards cleanly without touching core game-state determinism.
 

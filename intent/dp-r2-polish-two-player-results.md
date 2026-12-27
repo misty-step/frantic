@@ -1,5 +1,10 @@
 # Frantic — Dark Phaedrus R2 Polish (Two-Player Results & Input Cues)
 
+1. Every digit fits in the standings.
+2. Awards tell the truth about ties and use the correct singular and plural.
+3. An unreachable keystroke is visible and blocks submission of a shorter word.
+4. Long names, chips, history and volume controls fit small screens.
+
 ## Why
 Dark Phaedrus Round 2 rated live `https://frantic.mistystep.io` (v1.10.0) **8/10** (up from 7/10; 10 PASS, 2 PARTIAL, 0 FAIL). Every Cycle-1 blocker passed, and the audit said three small polish fixes on the two-player payoff screen and input feedback would freeze the game at ≥8.5/10.
 

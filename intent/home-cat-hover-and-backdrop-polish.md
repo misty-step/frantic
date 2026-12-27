@@ -1,5 +1,8 @@
 # Frantic Homepage Cat Hover & Subtle Backdrop Polish
 
+1. The cover lifts calmly on hover and stays still with reduced motion.
+2. The textured backdrop keeps the actions readable in light and dark.
+
 ## Why
 Phaedrus playtested live `Frantic v1.4.0` and spotted two small homepage visual rough edges (`U75`):
 1. Hovering the cat artwork on the homepage triggers an overly frantic / jumpy hover motion ("goes crazy").

@@ -1,0 +1,4 @@
+# Playing with friends
+
+1. Let signed-in players send a request to an exact @handle. Connect only on acceptance. Keep requests and friendships private and tied to accounts across handle changes. Allow declining, withdrawing and removing. Rank only the player and accepted friends in the Friends view of each Daily leaderboard. Keep global standings available.
+2. Let players with a public handle share a reusable friend invite by link or QR code. Opening a new shared Daily result from a named player also offers a friend request. Show the current profile before sending. Preserve the invitation through account setup. Opening a link never sends a request or starts a game. Keep older scores and guest shares anonymous. Retiring the profile or resetting the invite disables the friend action on those links while leaving the score playable.

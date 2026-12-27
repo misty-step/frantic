@@ -2,6 +2,10 @@
 
 Add Better Auth parity to Frantic while preserving instant anonymous/local play seamlessly, letting players optionally sign in to sync daily streaks, tours, stats, and push preferences across phone and desktop.
 
+1. Optional Better Auth email links and passkeys protect saved progress on D1.
+2. Start as a guest immediately, merge across devices without duplicates or loss, then sign out into a private guest session.
+3. The compact account controls follow the system theme live on phone and desktop.
+
 ## Outcomes
 
 1. **Better Auth Integration (Misty Step Parity)**

@@ -1,0 +1,4 @@
+# Alerts on this device
+
+1. Offer a Daily push reminder per device, off by default. Send it at the player’s chosen local time only if they have yet to start that puzzle. Ask for notification permission only after a deliberate tap. Make it easy to change the time or turn reminders off. A notification opens the free Daily preview. A signed-in player can send one immediate test to the current subscribed device, even after playing. Never change reminder times, friend alerts or puzzle state for a test. Distinguish acceptance by the push service from receipt on the device.
+2. Offer an independent, opt-in push when a friend finishes the same puzzle after you with a higher score. Skip ties and repeats. Open the relevant friends leaderboard from the alert. Use each device’s local day for Daily reminders. Keep the shared calendar board and the one-attempt rule when clocks change, including travel and daylight saving.

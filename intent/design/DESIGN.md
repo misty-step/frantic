@@ -62,3 +62,12 @@ Play the score like a song. Touch a tile and hear a pitch, retrigger it and get 
 Fit each active gig in the visible viewport. Put both Cutouts within thumb reach beside the word count, even against a headliner. Keep the rule on a compact ticket with a tap for details and claimed words. Give the square board the space left after the controls, and split the stage in landscape. Lift a dragged cat above the band, slide neighbors into place and keep tap controls as an alternative.
 
 Print each skyline in its own ink on the venue and ticket. Carry the same landmarks into the route. Treat each headliner as a rival act with a die-cut emblem that hints at the rule. Leave the playing area and all letters clear. In the Tour film, cut between live play and full-frame gig posters to the beat of an original song. Give vertical and wide screens their own framing.
+
+## Changing the look
+
+Start with the [cover](../../public/copy-cats.webp) and [identity](../../IDENTITY.md). Change the type, paper, ink, portraits and motion together. Keep the [word race](../word-race.md), [Tour](../tour.md), [response times](../live-feel.md), input paths, scores, accessible names and saved games intact. Manaburn supplies the controls, focus and theme behavior. A gig flyer belongs on the cover. Keep the board free of newspaper columns and editorial chrome.
+
+In [Marmalade](https://marmalade.mistystep.io/), look up the [Honkish studies](https://benji.org/honkish) by their studio reference IDs.
+
+- `ref-honkish-multiplayer-onboarding-presence-and-signature` shows attention moving to a newly occupied seat. Pair the arrival sound with the cat where it joins. Keep private rematches immediate.
+- `ref-honkish-scoring-winning-line-and-crown-drop` shows a short pause between a locked result and the celebration. Keep points and ties visible through that beat. Players can skip the reveal.

@@ -1,5 +1,11 @@
 # Frantic — Night Shift Input, Focus, Mobile Stability & Honest Results Craft
 
+1. Type or navigate by keyboard to spell, undo, clear and submit.
+2. Join focuses the code and sends one request for a bad code.
+3. Spelling leaves Finish round fixed in place.
+4. History and results explain actual progress and keep the five best misses easy to see.
+5. The passkey controls align, the cover loads cleanly and the identity holds in both themes.
+
 ## Why
 Dark Phaedrus rated Frantic `7/10` — praising its bold cat/torn-type art direction, instant swipe feedback, honest daily lock warnings, and word-detail path replay — while catching four crisp playability flaws: desktop keyboard typing doesn't spell words, Join focuses the close button and sends triple 409s, tap-to-spell shoves `"Finish round"` down `28px` on mobile, `My Games` is bloated for 1 game, and results hype a 1-point minimum find.
 

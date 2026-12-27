@@ -1,0 +1,4 @@
+# One puzzle per local date
+
+1. Daily puzzle gives everyone the same board and rules, refreshed at each player’s local midnight for the same calendar date. Start with Classic, 4×4, three letters and two minutes. Each account gets one attempt per puzzle. Opening the preview costs nothing. Starting commits the attempt, and leaving or reloading never stops the clock. A started run can finish across midnight. Check words and scores on the server. Rank finished runs by points with equal ranks for ties. Share results and an invitation without giving away letters or words.
+2. When a player shares a daily score, send one link with one illustrated preview. Keep public previews limited to the result and an invitation to play. Opening the link should let a friend take their own shot at today’s puzzle. Keep a separate image download.

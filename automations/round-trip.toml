@@ -1,0 +1,4 @@
+trigger = "pre-stage"
+action = "Run npm test and node scripts/headless-play.mjs against the candidate. Start a local Worker with disposable storage and run node scripts/headless-play.mjs http://localhost:8787 --wait-party. Run scripts/live-feel.mjs, scripts/navigation.mjs and scripts/tour-layout.mjs with Node and Chrome against that origin. Check a two-player reconnect, a resumed Daily and a Tour shake against the browser."
+fence = "Use localhost and invented players only. Tag browser requests MistyStep-QA/1.0. Keep credentials, names, invite URLs and words out of artifacts. Never start ranked runs on the public service."
+proof = "Record the revision, test totals, four mode outcomes, reconnect and replay results, and light and dark screenshots at 1440×900 and 390×844. Preserve any failure as a reproducible case."

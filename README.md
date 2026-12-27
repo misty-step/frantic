@@ -49,6 +49,7 @@ Use Node 24 and npm. Run `npm ci` and `npm run dev` to start a local Worker with
 
 ```sh
 npm test
+node scripts/live-feel.mjs http://localhost:8787
 npx playwright install chromium
 node scripts/smoke.mjs http://127.0.0.1:8787
 node scripts/variants.mjs http://127.0.0.1:8787
@@ -66,6 +67,20 @@ node scripts/friends.mjs http://localhost:8787
 node scripts/invites.mjs http://localhost:8787
 ```
 
+### Release checks
+
+[Player promises](intent/) use permanent `file/number` IDs. The [design guide](intent/design/DESIGN.md) can change independently. [Orders](automations/) inherit the studio packs. Keep each [visitor story](automations/simulacra/) separate from the observer checks. Validate committed revisions with `hands inspect . /path/to/supercortex`. An empty `unwalked` list means every promise has a scheduled check. It says nothing about the last result.
+
+With the local Worker running, `node scripts/live-feel.mjs` opens Google Chrome at 1440×900 and 390×844. It checks the cover waterfall, immutable files and conditional requests, opens six sheets from a scrolled page, starts Classic and saves screenshots under `test-results/live-feel/`. Run timing checks separately from CPU-heavy simulations.
+
+For the deployed revision, match `/api/health` to the release. From the pinned Supercortex checkout, run the inherited Live Feel probe on the HTTPS preview. Play solo opens the chooser without starting a game.
+
+```sh
+LIVE_FEEL_HEADERS='{"User-Agent":"MistyStep-QA/1.0"}' node scripts/live-feel-probe.mjs "$PREVIEW_URL" --selector '[data-action=solo]'
+```
+
+Keep the Barlow TTF for poster rendering and older clients. The browser uses a full WOFF2 copy of the same font. For an update, compress the original with FontTools, put the first twelve hex digits of the WOFF2 SHA-256 in the filename and update the preload and CSS together.
+
 ### Daily replay
 
 The ledger assigns one server-only seed and ruleset per date at the first start. The client sends tile paths, never a trusted total. Every accepted path triggers a full replay before the score can be stored, including the last move before a timeout. Early finish replays again. A mismatched score or version returns a conflict without consuming a move or ending the run.
@@ -76,7 +91,7 @@ The ledger assigns one server-only seed and ruleset per date at the first start.
 
 Run `node scripts/tour-balance.mjs` to check all four bots, or add `--compare` with the v1.5.0 tag available to reproduce the [before/after report](docs/balance-report.md). The suite tests 250 Tours per strategy, including spending every shake before playing, and fails on stranded gigs or runaway copied bounties.
 
-`node scripts/tour-cli.mjs new [CODE]` starts a headless Tour in `tour-run.json`. Then run `words`, `play WORD`, `shake 0,5`, `buy 0`, `move 1 -1`, `next` or `bill`, or pipe one command per line after `-`. Each reply prints the board, band, Merch Table, exact word scores and upcoming headliners, so a person or a reasoning agent can play a whole tour from a terminal. `node scripts/tour-audit.mjs` plays 500 seeded tours, prints the target curve, headliner, cat and pairing tables and exits with an error on any stranded gig. Add `--lab` to measure each cat on identical gigs. The findings are in [the balance audit](docs/tour-balance-audit.md). Blind playtest personas for Overmind Simulacra live in `.overmind/personas`.
+`node scripts/tour-cli.mjs new [CODE]` starts a headless Tour in `tour-run.json`. Then run `words`, `play WORD`, `shake 0,5`, `buy 0`, `move 1 -1`, `next` or `bill`, or pipe one command per line after `-`. Each reply prints the board, band, Merch Table, exact word scores and upcoming headliners, so a person or a reasoning agent can play a whole tour from a terminal. `node scripts/tour-audit.mjs` plays 500 seeded tours, prints the target curve, headliner, cat and pairing tables and exits with an error on any stranded gig. Add `--lab` to measure each cat on identical gigs. The findings are in [the balance audit](docs/tour-balance-audit.md). Blind playtest personas for Overmind Simulacra live in `automations/simulacra`.
 
 The reminder tests also replay seeded consent changes and overlapping alarms with Tear’s standalone property runner. Its optional Effect integration is unused; npm keeps Parlor’s Effect version.
 
@@ -130,7 +145,7 @@ Check the health revision against master and repeat a multiplayer round. Keep th
 
 Every cat has an 800px master: 24 players in `public/cats` and 12 Tour bandmates in `public/tour-cats`. Small portraits share one strip per cast. Anything drawn larger than about 90px loads its master over the strip.
 
-The art direction for a new or redrawn cat is in [DESIGN.md](DESIGN.md#the-cats). Draw it on a flat `#0000ff` sheet, then:
+The art direction for a new or redrawn cat is in [intent/design/DESIGN.md](intent/design/DESIGN.md#the-cats). Draw it on a flat `#0000ff` sheet, then:
 
 ```sh
 node scripts/cat-cutout.mjs sheet.png 3 cats 0,1,2,3,4,5,6,7,-   # cut a 3×3 sheet into masters, skipping the last cell

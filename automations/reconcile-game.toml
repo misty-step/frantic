@@ -1,0 +1,4 @@
+trigger = "promise"
+action = "Read the changed Frantic intent IDs and master diff supplied with this event. Trace each change through the affected browser, JSON and replay paths. Reproduce the gap, make the smallest correction and rerun the affected walks and npm test. Leave a working behavior alone."
+fence = "Join existing work for the same revision. Preserve prior promises, routes, saves, tests and replay versions. Leave intent and the blind walks unchanged. Use only disposable local fixtures. Never send mail, push notifications or publish."
+proof = "Record the revision, each changed ID, the before and after behavior, test results and a separate independent observation. Identify anything untried."
