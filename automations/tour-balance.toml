@@ -1,0 +1,4 @@
+trigger = "0 5 * * sun"
+action = "Run node scripts/tour-audit.mjs and node scripts/tour-balance.mjs --compare. Reproduce any stranded gig with scripts/tour-cli.mjs and compare Bounty Cat with Copycat and the shake burners against Scorched Earth on identical seeds."
+fence = "Stay offline with disposable saves. Keep the four policies, historical rulesets and seeds fixed. Report outliers without changing rewards or softening assertions."
+proof = "Give the revision, gig counts, lockouts, crew sweeps, score tails and a replayable seed for each failure. Distinguish a missing comparison tag from a passing comparison."

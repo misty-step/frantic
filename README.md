@@ -76,7 +76,7 @@ The ledger assigns one server-only seed and ruleset per date at the first start.
 
 Run `node scripts/tour-balance.mjs` to check all four bots, or add `--compare` with the v1.5.0 tag available to reproduce the [before/after report](docs/balance-report.md). The suite tests 250 Tours per strategy, including spending every shake before playing, and fails on stranded gigs or runaway copied bounties.
 
-`node scripts/tour-cli.mjs new [CODE]` starts a headless Tour in `tour-run.json`. Then run `words`, `play WORD`, `shake 0,5`, `buy 0`, `move 1 -1`, `next` or `bill`, or pipe one command per line after `-`. Each reply prints the board, band, Merch Table, exact word scores and upcoming headliners, so a person or a reasoning agent can play a whole tour from a terminal. `node scripts/tour-audit.mjs` plays 500 seeded tours, prints the target curve, headliner, cat and pairing tables and exits with an error on any stranded gig. Add `--lab` to measure each cat on identical gigs. The findings are in [the balance audit](docs/tour-balance-audit.md). Blind playtest personas for Overmind Simulacra live in `.overmind/personas`.
+`node scripts/tour-cli.mjs new [CODE]` starts a headless Tour in `tour-run.json`. Then run `words`, `play WORD`, `shake 0,5`, `buy 0`, `move 1 -1`, `next` or `bill`, or pipe one command per line after `-`. Each reply prints the board, band, Merch Table, exact word scores and upcoming headliners, so a person or a reasoning agent can play a whole tour from a terminal. `node scripts/tour-audit.mjs` plays 500 seeded tours, prints the target curve, headliner, cat and pairing tables and exits with an error on any stranded gig. Add `--lab` to measure each cat on identical gigs. The findings are in [the balance audit](docs/tour-balance-audit.md). Blind playtest personas for Overmind Simulacra live in `automations/simulacra`.
 
 The reminder tests also replay seeded consent changes and overlapping alarms with Tear’s standalone property runner. Its optional Effect integration is unused; npm keeps Parlor’s Effect version.
 
@@ -130,7 +130,7 @@ Check the health revision against master and repeat a multiplayer round. Keep th
 
 Every cat has an 800px master: 24 players in `public/cats` and 12 Tour bandmates in `public/tour-cats`. Small portraits share one strip per cast. Anything drawn larger than about 90px loads its master over the strip.
 
-The art direction for a new or redrawn cat is in [DESIGN.md](DESIGN.md#the-cats). Draw it on a flat `#0000ff` sheet, then:
+The art direction for a new or redrawn cat is in [intent/design/DESIGN.md](intent/design/DESIGN.md#the-cats). Draw it on a flat `#0000ff` sheet, then:
 
 ```sh
 node scripts/cat-cutout.mjs sheet.png 3 cats 0,1,2,3,4,5,6,7,-   # cut a 3×3 sheet into masters, skipping the last cell

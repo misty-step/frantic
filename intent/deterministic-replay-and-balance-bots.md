@@ -1,5 +1,8 @@
 # Frantic Deterministic Daily Replay Verification & Adversarial Balance Simulation Bots
 
+1. Daily ranking requires a successful deterministic replay against the saved ruleset.
+2. Four seeded play styles expose runaway scoring and forced dead ends before balance changes ship.
+
 ## Why
 Real player feedback from Phaedrus's playtesters surfaced two concrete balance traps in Frantic Tour:
 1. **"Bounty Cat × Copy Cat combo is too broken"** (million-point runaway boards on a single word!).

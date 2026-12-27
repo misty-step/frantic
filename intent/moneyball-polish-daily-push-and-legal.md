@@ -2,6 +2,10 @@
 
 Polish Frantic's newly shipped Moneyball Stats experience and Daily puzzle wrap-up, ensure scheduled Daily puzzle reminders actually reach players' devices, and complete Misty Step's open-source and plain-English legal foundations.
 
+1. Share readable stats from a stable My games and Settings sheet.
+2. Daily results pair counts and highlights, and scheduled reminders reach subscribed players.
+3. Keep the MIT license, plain-language legal pages and shared studio libraries current.
+
 ## User Stories & Experience
 
 ### 1. Moneyball Stats Sharing & Visual Polish

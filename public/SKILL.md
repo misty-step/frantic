@@ -7,7 +7,7 @@ description: Build, balance, test, or verify Frantic (frantic.mistystep.io) — 
 
 Find the words your friends miss. Frantic is a zero-signup, phone-first word race hosted on Cloudflare Workers (`frantic.mistystep.io`) with four modes: **Party rooms** (up to 24 players on a shared clock), **Daily puzzle** (one global board per calendar day with server-replayed rankings, 5×5 on Saturdays), **Classic solo**, and **Tour** (an 8-city Balatro-inspired roguelike word game where you draft a 5-cat band, upgrade word-length zines, and clear Escalating Headliners with no clock).
 
-Read `PRODUCT.md` for user-facing promises, `DESIGN.md` for visual craft, and `intent/*.md` for active changes.
+Read `intent/*.md` for player promises, `intent/design/DESIGN.md` for visual craft and `automations/simulacra/` for the mapped walks.
 
 ## Architecture boundaries
 
@@ -25,9 +25,9 @@ Read `PRODUCT.md` for user-facing promises, `DESIGN.md` for visual craft, and `i
 
 ## Design & motion invariants
 
-- **Copy Cats print aesthetic (`DESIGN.md`):** Fluorescent chartreuse (`--lime`), carbon black (`--night`), warm white paper (`--cream`), and electric violet (`--violet`) with photocopied halftone ink texture and torn-paper typography (`Barlow Condensed` + Manaburn sans/mono).
+- **Copy Cats print aesthetic (`intent/design/DESIGN.md`):** Fluorescent chartreuse (`--lime`), carbon black (`--night`), warm white paper (`--cream`), and electric violet (`--violet`) with photocopied halftone ink texture and torn-paper typography (`Barlow Condensed` + Manaburn sans/mono).
 - **Live Light & Dark OS theme parity:** Use `color-scheme: light dark`, `light-dark(...)` tokens, and `public/manaburn/src/theme-init.js` before paint. Every screen, modal (including cat sleeves and Run Info), favicon, and icon reacts live to `prefers-color-scheme` and Settings overrides without reload.
-- **Persona-matched cat art:** Every cat matches the homepage cat (see The cats in `DESIGN.md`). 800px masters live in `public/cats/` (players) and `public/tour-cats/` (Tour bandmates); `node scripts/cats.mjs` packs both strips and the `public/tickets/` poster PNGs. Pass `large` to `avatar()` or `bandAvatar()` above about 90px. Every cat must read unmistakably at 44px rail, 74px roster, and 150px modal scales with clean transparent cutouts.
+- **Persona-matched cat art:** Every cat matches the homepage cat (see The cats in `intent/design/DESIGN.md`). 800px masters live in `public/cats/` (players) and `public/tour-cats/` (Tour bandmates); `node scripts/cats.mjs` packs both strips and the `public/tickets/` poster PNGs. Pass `large` to `avatar()` or `bandAvatar()` above about 90px. Every cat must read unmistakably at 44px rail, 74px roster, and 150px modal scales with clean transparent cutouts.
 - **Tactile controls & accessibility:** Minimum `44px` tap targets, real bordered/elevated tactile buttons (no ambiguous bare-text action links) with hover, active-press, `:focus-visible`, and `:disabled` states. Preserve keyboard focus and scroll position during modal navigation (Prev/Next + `ArrowLeft`/`ArrowRight` cat browsing) and in-place Score Table calculator updates (`aria-live="polite"`, `role="tablist"`/`role="tabpanel"`).
 - **Zero-CLS & upright board:** Tiles stay upright and square at all times (pressed, pinned, shaken, scored). Fit active Tour gigs inside the viewport with zero horizontal overflow across 390px phone and 1280px+ desktop.
 - **Reduced motion (`prefers-reduced-motion: reduce`):** Zero travel, zero hitstop delay, zero shake/confetti motion; preserve crisp color cues, instant state transitions, readable score summaries, and focus visibility.

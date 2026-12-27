@@ -1,5 +1,8 @@
 # Frantic PostHog Scoping, Pageviews & QA Tagging
 
+1. Production events identify Frantic and the page kind while distinguishing QA and simulated visits.
+2. Preview traffic stays local. Production failures reach Sentry when configured.
+
 ## Why
 Frantic is already emitting ~179 live PostHog events per week (`game_opened`, `round_started`, `results_viewed`, `daily_preview`, multiplayer rooms), but Overmind Vitals reports `0` because `telemetry.js` omits `$host`, `project`, and `repo` on product events (only setting `repo` on `failure()`) and never emits `$pageview`.
 

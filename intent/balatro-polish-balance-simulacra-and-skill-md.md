@@ -2,6 +2,12 @@
 
 Elevate Frantic's visual craft, tactile game feel, card clarity, and endgame balance per Phaedrus's live review, add a canonical project-owned `SKILL.md`, and run an empirical power-player balance evaluation in an isolated Boat harness.
 
+1. Each bandmate is recognizable at a glance in either theme.
+2. Browse adjacent cats with buttons or arrow keys and leave with a visible, tactile control.
+3. Follow the scoring beats, feel pins and shakes and preview length bonuses with the accessible calculator.
+4. Protect earned high rolls and playable boards with a seeded comparison of runaway combos and lockouts.
+5. The root `SKILL.md` keeps the game, craft, balance and release checks reproducible.
+
 ## Outcomes
 
 1. **Distinct, Expressive Cat Personas (Zero Generic Top-Hat Clones)**
